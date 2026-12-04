@@ -959,7 +959,12 @@ export class MatterActivityEditorComponent
     }
 
     // Adjourning to a new session completes (4) the edited one, as in the old screen.
-    if (isEdit && this.formlyModel?.isNewHearingSession) requestPayload.activityStatusId = 4;
+    // Adjourning = editing a session that had no adjournment reason, with one chosen now and the switch on. A session
+    // that was itself created by an adjournment carries the flag too, and must save as a normal edit.
+    const adjourning = isEdit && !!this.formlyModel?.isNewHearingSession && !!this.formlyModel?.law_AdjournmentReasonsId
+      && !(rowData?.adjournmentReasonId || rowData?.law_AdjournmentReasonsId);
+    const withNewSession = isEdit ? adjourning : !!this.formlyModel?.isNewHearingSession && !!newSessionModel;
+    if (adjourning) requestPayload.activityStatusId = 4;
 
     requestPayload.matterDocumentIds = currentHearingRefIds.map(Number);
     requestPayload.removeAttachmentIds = deletedHearingIds;
@@ -988,8 +993,9 @@ export class MatterActivityEditorComponent
       if (file) formData.append('files', file, file.name);
     });
 
-    if (this.formlyModel?.isNewHearingSession && newSessionModel) {
-      const ns = newSessionModel;
+    if (withNewSession) {
+      // The new session's fields may have their defaults on the controls only.
+      const ns = { ...(this.formly?.get('newSession')?.value ?? {}), ...(newSessionModel ?? {}) };
       // The default date is set on the control only, so fall back to it when the model has none.
       const rawDate = ns.newSessionStartDate || this.formly?.get('newSession.newSessionStartDate')?.value;
       const nsDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : null;
@@ -1127,17 +1133,17 @@ export class MatterActivityEditorComponent
       statusControl.setValue(4, { emitEvent: false });
     }
 
-    const newSessionControl = this.formly?.get('isNewHearingSession');
-    if (newSessionControl) {
-      if (newSessionControl.value === true) {
-        newSessionControl.setValue(false, { emitEvent: false });
-      }
-
-      setTimeout(() => {
-        newSessionControl.setValue(true, { emitEvent: true });
-        this._cdr.detectChanges();
-      }, 100);
-    }
+    // The New Hearing Session block is hidden until a reason is chosen, so its switch has no control yet at this
+    // point: the model is set, and the block then appears switched on.
+    setTimeout(() => {
+      this.formlyModel = {
+        ...this.formlyModel,
+        isNewHearingSession: true,
+        law_ActivityStatusId: 4, // the edited session: Completed
+        newSession: { ...this.formlyModel?.newSession, law_ActivityStatusId: 1 }, // the next one: Created
+      };
+      this._cdr.detectChanges();
+    }, 100);
   }
 
   private extractFilenameFromContentDisposition(

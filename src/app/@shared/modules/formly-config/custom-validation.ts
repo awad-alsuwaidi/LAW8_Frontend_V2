@@ -16,7 +16,7 @@ export function englishLettersValidator(control: AbstractControl): any {
 
 export function emailValidator(control: AbstractControl): any {
   return !control.value ||
-    /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/.test(control.value)
+    /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,})+$/.test(control.value)
     ? null
     : { email: true };
 }

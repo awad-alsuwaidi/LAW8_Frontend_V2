@@ -3,7 +3,7 @@
   <!-- Profile Button -->
   @if (hasUserData) {
   <button (click)="toggleMenu()" class="relative flex items-center gap-2" type="button">
-    <img [src]="userProfile.filePath" alt="" class="rounded-full size-10"
+    <img [src]="userProfile ? userProfile.filePath : 'assets/images/user-avatar.svg'" alt="" class="rounded-full size-10"
       onerror="this.src='assets/images/user-avatar.svg'">
     <p class="text-start leading-3	">
       <span class=" text-textSecondary font-bold text-sm block">{{userProfile.name}}</span>
@@ -35,7 +35,7 @@
   <li routerLink="/profile"
       class="flex cursor-pointer items-center gap-4 rounded-lg px-4 py-3 text-sm
              text-textTertairy hover:bg-bodyBg hover:text-primaryColor transition">
-    <img [src]="userProfile.filePath" class="rounded-full size-8"
+    <img [src]="userProfile ? userProfile.filePath : 'assets/images/user-avatar.svg'" class="rounded-full size-8"
          onerror="this.src='assets/images/user-avatar.svg'">
     <span>{{ 'topBar.editMyProfile' | translate }}</span>
   </li>

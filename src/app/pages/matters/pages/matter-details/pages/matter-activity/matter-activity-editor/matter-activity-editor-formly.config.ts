@@ -176,7 +176,7 @@ export function matterActivityEditorFields(
             //   THIS.formly?.get('law_ActivityStatusId')?.setValue(4);
             //   THIS.formly?.get('isNewHearingSession')?.setValue(true);
             // },
-            onChange: (field: FormlyFieldConfig) => {
+            onChange: (_event: unknown, field: FormlyFieldConfig) => {
               THIS.onAdjournmentReasonChange(field);
             },
           },

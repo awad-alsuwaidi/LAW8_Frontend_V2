@@ -281,9 +281,9 @@ export function taskManagementActivityEditorFields(
             'id',
             'name',
           ),
-          onChange: (field: FormlyFieldConfig) => {
-            THIS.formly?.get('law_ActivityStatusId')?.setValue(4);
-            THIS.formly?.get('isNewHearingSession')?.setValue(true);
+          // Same as the matter's activity screen: opens the New Hearing Session section.
+          onChange: (_event: unknown, field: FormlyFieldConfig) => {
+            THIS.onAdjournmentReasonChange(field);
           },
         },
         expressions: {

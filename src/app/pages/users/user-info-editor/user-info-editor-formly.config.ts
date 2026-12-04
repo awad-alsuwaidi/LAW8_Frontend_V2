@@ -96,16 +96,17 @@ export function userDetailsEditorFields(
                 required: true,
                 placeholder: 'Enter username',
                 minLength: 4,
-                maxLength: 20,
-                pattern: '^[a-zA-Z0-9_]+$',
+                maxLength: 256,
+                // The characters the login service accepts (a username may be an email address).
+                pattern: '^[a-zA-Z0-9._@+-]+$',
               },
               validation: {
                 messages: {
                   required: () => 'Username is required',
                   minlength: () => 'At least 4 characters',
-                  maxlength: () => 'Maximum 20 characters',
+                  maxlength: () => 'Maximum 256 characters',
                   pattern: () =>
-                    'Only letters, numbers, and underscore (_) allowed',
+                    'Only letters, numbers and . _ @ + - allowed',
                 },
               },
             },
@@ -116,12 +117,12 @@ export function userDetailsEditorFields(
                 label: THIS._languageService.getTransValue('common.initial'),
                 readonly: !isAddOrUpdate,
                 required: true,
-                maxLength: 4,
+                maxLength: 10,
               },
               validation: {
                 messages: {
                   required: () => 'Initial is required',
-                  maxlength: () => 'Maximum 4 characters only',
+                  maxlength: () => 'Maximum 10 characters only',
                 },
               },
             },
