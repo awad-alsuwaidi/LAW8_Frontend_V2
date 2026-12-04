@@ -75,7 +75,6 @@ export const timesheetEditorColumnsConfig = [
   },
 ];
 
-// ===== للـ Timesheet List page =====
 export const Timesheet_Columns = [
   { header: 'timesheet.matter', field: 'matterCode', sortable: true },
   { header: 'timesheet.date', field: 'date', sortable: true },

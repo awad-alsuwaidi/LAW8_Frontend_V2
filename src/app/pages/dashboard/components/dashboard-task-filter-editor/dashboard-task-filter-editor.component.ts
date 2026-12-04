@@ -31,7 +31,12 @@ export class DashboardTaskFilterEditorComponent
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res) => {
-          this.lookupsData = res;
+          console.log('Priority Result:', res.taskPriority.result);
+
+          this.lookupsData = {
+            taskPriority: res.taskPriority.result,
+          };
+
           this.initForm();
         },
       });
@@ -59,11 +64,11 @@ export class DashboardTaskFilterEditorComponent
             key: 'StatusId',
             className: 'p-dropdown-sm',
             props: {
-              optionsArr: getOptionsArray(
-                this.lookupsData.taskPriority?.result,
-                'id',
-                'name'
-              ),
+         optionsArr: getOptionsArray(
+  this.lookupsData.taskPriority?.items,
+  'id',
+  'nameEn',
+),
               showClear: false,
               onChange: () => {
                 this.onSubmit();
@@ -76,8 +81,8 @@ export class DashboardTaskFilterEditorComponent
     this.setFormData();
   }
   setFormData() {
-    this.formlyModel.beriod = DashboardDuration.today; 
-    this.formlyModel.StatusId = MatterTaskPriority.Urgent; 
+    this.formlyModel.beriod = DashboardDuration.today;
+    this.formlyModel.StatusId = MatterTaskPriority.Urgent;
     setTimeout(() => {
       const beriodField = findField(this.formlyFields, 'beriod');
       const priorityField = findField(this.formlyFields, 'StatusId');

@@ -6,8 +6,12 @@
     "databaseName": "اسم قاعدة البيانات",
     "taxes": "الضرائب",
     "fees": "الرسوم",
+        "setting": "الإعدادات",
+    "sapAccountinginformation": "معلومات المحاسبة في SAP",
     "disbursements": "المصروفات",
     "systemCurrency": "عملة النظام",
+    "companyLogo": "شعار الشركة",
+"activateCompanyLogo": "تفعيل شعار الشركة",
     "defaultCurrency": "العملة الافتراضية"
   }
 }

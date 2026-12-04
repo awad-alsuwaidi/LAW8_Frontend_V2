@@ -1,39 +1,24 @@
-// export interface NotificationDto {
-//   id: number;
-//   law_MatterId: number;
-//   lable: string;
-//   module: string;
-//   message: string;
-//   actionDate: string;
-//   seen?:boolean
-// }
-
-import { NotificationStatus } from "src/app/pages/notifications/notification-status.enum";
-
-
-
 export interface NotificationDto {
   id: number;
-  law_MatterId: number;
-  lable: string;
-  module: string;
-  message: string;
-  actionDate: string;
+  recipientUserId: string;
+  kind: string;      
+  category: string;  
+  action: string;    
+  title: string;
+  body: string;
+  titleEn?: string;
+  titleAr?: string;
+  actorName?: string;
+  linkEntityType?: string;
+  linkEntityId?: number;
+  matterId?: number | null;
+  isRead: boolean;
+  createdAtUtc: string;
+}
 
-  statusId: NotificationStatus;
-
-  sourceType?: 'Matter' | 'Activity' | 'Task';
-  sourceId?: number;
-
-  byUserName?: string;
-  matterNo?: string;
-  activityCode?: string;
-  priority?: string;
-  description?: string;
-
-  hasAccess?: boolean;
-  isDeleted?: boolean;
-  stageId?: number;
-
-  type?: string;
+export interface ApiEnvelope<T> {
+  data: T;
+  success: boolean;
+  message?: string;
+  error?: any;
 }

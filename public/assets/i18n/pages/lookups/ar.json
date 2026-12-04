@@ -4,6 +4,8 @@
     "addSubItem": "إضافة عنصر فرعي",
     "updateMainItem": "تعديل العنصر الرئيسي",
     "updateSubItem": "تعديل العنصر الفرعي",
+    "updateCategory": "تعديل مجموعه",
+    "deleteCategory": "مسح مجموعه",
     "nameAR": "الاسم العربي",
     "nameEN": "الاسم",
     "nameAR1": "الاسم",

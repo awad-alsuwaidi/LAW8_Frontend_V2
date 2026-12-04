@@ -216,13 +216,16 @@ export class AuthService {
 
   setTokens(accessToken: string, refreshToken?: string): void {
     this._accessToken.set(accessToken);
-    this._storage.setStorage('token', accessToken);
+
     this._storage.setSession('accessToken', accessToken);
 
     if (refreshToken) {
-      this._storage.setStorage('refreshToken', refreshToken);
       this._storage.setSession('refreshToken', refreshToken);
     }
+  }
+
+  getRefreshToken(): string | null {
+    return this._storage.getSession<string>('refreshToken');
   }
 
   getAccessToken(): string | null {
@@ -231,10 +234,6 @@ export class AuthService {
 
   getToken(): string | null {
     return this._accessToken();
-  }
-
-  getRefreshToken(): string | null {
-    return this._storage.get<string>('refreshToken');
   }
 
   hasToken(): boolean {

@@ -1,5 +1,7 @@
 <section class="p-6 rounded-2xl bg-white">
-    <h2 class="text-lg font-bold text-colorsTextTextPrimary mb-4">{{(moduleName?'common.'+moduleName:'')|translate}}</h2>
+    <h2 class="text-lg font-bold text-colorsTextTextPrimary mb-4">
+                        {{ "common." + moduleName.toLowerCase() | translate }}
+    </h2>
     <app-shared-table [columns]="columns" [data]="data" [pagination]="pagination"
     (onPageChange)="onPageChange($event)" [resizableColumns]="true">
     <ng-template #columnActions let-rowData let-rowIndex="rowIndex">

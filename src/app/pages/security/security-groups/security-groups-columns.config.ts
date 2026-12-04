@@ -1,6 +1,5 @@
 export const Group_Columns = [
-  // { header: '#', field: 'code' },
-  { header: 'Name', field: 'name' },
-  { header: 'Foreign Name', field: 'foreginName' },
-  { header: 'Assigned users', field: 'assignedUsers' },
+  { header: 'common.name',           field: 'name',      sortable: true },
+  { header: 'clients.foreignName',   field: 'nameAr',    sortable: true },
+  { header: 'common.assignedusers', field: 'userCount', sortable: true },
 ];

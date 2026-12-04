@@ -21,15 +21,15 @@ import { ApiRes } from 'src/app/@core/models/apiRes-model';
    <div class="flex flex-col h-full p-6">
 
   <div class="flex-1 flex flex-col gap-4">
-    <p-dropdown
-      [options]="templates"
-      optionLabel="name"
-      optionValue="id"
-      [(ngModel)]="selectedTemplateId"
-      placeholder="Select Template"
-      class="w-full"
-      [style]="{ height: '44px' }"
-    ></p-dropdown>
+<p-dropdown
+  [options]="templates"
+  optionLabel="nameEn"
+  optionValue="id"
+  [(ngModel)]="selectedTemplateId"
+  placeholder="Select Template"
+  class="w-full"
+  [style]="{ height: '44px' }"
+></p-dropdown>
   </div>
 
   <div class="flex justify-end gap-2 pt-4 border-t">
@@ -63,17 +63,18 @@ export class RecreateBillDialogComponent implements OnInit {
     this.loadTemplates();
   }
 
-  loadTemplates() {
-    this._apiService
-      .get(API_Config.general.getBillingTempletsList)
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.templates = res.result;
-          }
-        },
-      });
-  }
+loadTemplates() {
+  this._apiService
+    .get(API_Config.general.getBillingTempletsList)
+    .subscribe({
+      next: (res: any) => {
+        if (res?.isSuccess) {
+          this.templates = res.result?.items ?? [];
+        }
+      },
+      error: (err) => console.error('API ERROR:', err),
+    });
+}
 
   submit() {
     this.ref.close(this.selectedTemplateId);

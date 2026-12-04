@@ -12,6 +12,8 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { ChipModule } from 'primeng/chip';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { ApiService } from 'src/app/@core/api/api.service';
+import { API_Config } from 'src/app/@core/api/api-config/api.config';
+import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { MatterAddressComponent } from './components/matter-address/matter-address.component';
 import {
   MatterTradeMark,
@@ -25,7 +27,7 @@ import { PracticeArea } from 'src/app/pages/matters/enums/matter-practicearea';
 import { MatterService } from 'src/app/pages/matters/services/matter.service';
 import { PermissionService } from 'src/app/@core/services/permission.service';
 import { environment } from 'src/environments/environment';
-
+import { DialogModule } from 'primeng/dialog';
 @Component({
   selector: 'app-matter-detail-info',
   standalone: true,
@@ -38,6 +40,7 @@ import { environment } from 'src/environments/environment';
     MatterAddressComponent,
     SharedButtonComponent,
     RouterModule,
+    DialogModule,
   ],
   templateUrl: './matter-detail-info.component.html',
   styleUrl: './matter-detail-info.component.scss',
@@ -48,6 +51,9 @@ export class MatterDetailInfoComponent implements OnInit, OnDestroy {
   _apiService = inject(ApiService);
   _router = inject(Router);
   _matterService = inject(MatterService);
+  logoDialogVisible = false;
+  logoPreviewUrl = '';
+  logoLoaded = false;
   isAlsuwaidi = environment.brand === 'alsuwaidi';
   isInhouse = environment.brand === 'inhouse';
   data!: MatterDetailsDto;
@@ -55,28 +61,78 @@ export class MatterDetailInfoComponent implements OnInit, OnDestroy {
   statusConfig = matter_statusConfig;
   MatterTradeMarkLabels: any = MatterTradeMarkLabels;
   MatterTradeMark = MatterTradeMark;
+
+  @Input() set id(value: number) {
+    this.matterIdentifier = value;
+  }
   matterIdentifier: any;
-
-  @Input() requiredPermission?: string;
-
+  getMatterData = effect(() => {
+    if (this._matterService.getMatterDetails()) {
+      this.data = this._matterService.getMatterDetails() as MatterDetailsDto;
+    }
+  });
+  ngOnInit(): void {}
   hasPermission(permission: string): boolean {
     return this._permissionService.hasPermission(permission);
   }
 
-getMatterData = effect(() => {
-  const matterData = this._matterService.getMatterDetails();
-  if (matterData) {
-    this.data = matterData as any;
-    this.matterIdentifier = this.data?.id ?? null;   
+  getFileUrl(path: string): string {
+    if (!path) return '';
+    if (
+      path.startsWith('http') ||
+      path.startsWith('data:') ||
+      path.startsWith('blob:')
+    ) {
+      return path;
+    }
+    const base = (environment.baseUrl || '').replace(/\/$/, '');
+    return `${base}${path.startsWith('/') ? '' : '/'}${path}`;
   }
-});
+
+  viewLogo(path: string): void {
+    if (!path) return;
+    this.logoLoaded = false;
+    this.logoPreviewUrl = this.getFileUrl(path);
+    this.logoDialogVisible = true;
+  }
+
+  async downloadLogo(path: string): Promise<void> {
+    if (!path) return;
+    const fullUrl = this.getFileUrl(path);
+    try {
+      const response = await fetch(fullUrl);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `logo.${fullUrl.split('.').pop()?.split('?')[0] || 'png'}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(fullUrl, '_blank');
+    }
+  }
+
+  getMatterById() {
+    const params = {
+      id: this.matterIdentifier,
+      LoadFile: false,
+    };
+    this._apiService
+      .get(API_Config.matters.getById, params)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: ApiRes) => {
+          if (res && res.isSuccess) this.data = res.result as MatterDetailsDto;
+        },
+      });
+  }
+  @Input() requiredPermission?: string;
 
   get canShow(): boolean {
     if (!this.requiredPermission) return true;
     return this._permissionService.hasPermission(this.requiredPermission);
   }
-
-  ngOnInit(): void {}
 
   ngOnDestroy(): void {
     this._unsubscribe.destroy();

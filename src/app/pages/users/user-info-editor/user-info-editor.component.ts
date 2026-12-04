@@ -56,6 +56,8 @@ export class UserInfoEditorComponent
   override _route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
+  private lastLoadedUserId: string | null = null;
+
   ngOnInit(): void {
     const isViewMode =
       this._router.url.includes('view') || this._router.url.includes('details');
@@ -66,9 +68,7 @@ export class UserInfoEditorComponent
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((params) => {
           const userId = params.get('id') || this.userIdentifier();
-          if (userId) {
-            this.loadUserData(userId);
-          }
+          if (userId) this.loadUserData(userId);
         });
     } else {
       this.getLookupsData();
@@ -80,25 +80,22 @@ export class UserInfoEditorComponent
     if (!userId) return;
     const isViewMode =
       this._router.url.includes('view') || this._router.url.includes('details');
-    if (isViewMode || this.lookupsLoaded) {
+    if (isViewMode) {
       this.loadUserData(userId);
     }
   });
 
   override getLookupsData(): void {
-    if (this.lookupsLoaded) return;
-
     this.isLoading = true;
 
+    const userId =
+      this.userIdentifier() ?? this._route.snapshot.paramMap.get('id');
+
     combineLatest({
-      industry: this._apiService.get(API_Config.general.getIndustryModel),
-      rateType: this._apiService.get(API_Config.general.getRateTypeLookup),
-      department: this._apiService.get(API_Config.general.getDepartmentLookup),
-      users: this._apiService.get(API_Config.general.getAssignedUsersTimeSheet),
-      branches: this._apiService.get(API_Config.general.getAllBranches),
-      defUsrId: this._apiService.get(API_Config.general.getLawyerMyPermission, {
-        UserId: this.userIdentifier(),
+      lookups: this._apiService.get(API_Config.general.getLookups, {
+        types: ['industries', 'rateTypes', 'departments', 'branches'],
       }),
+      defUsrId: this._apiService.get(API_Config.general.getLawyerMyPermission),
     })
       .pipe(
         finalize(() => (this.isLoading = false)),
@@ -106,38 +103,49 @@ export class UserInfoEditorComponent
       )
       .subscribe({
         next: (res: any) => {
-          const unwrap = (r: any) => {
-            const body = r?.data ?? r?.result ?? r;
-            const items =
-              body?.items ??
-              body?.dataList ??
-              (Array.isArray(body) ? body : []);
-            return { result: items };
-          };
+          try {
+            const data =
+              res.lookups?.data ?? res.lookups?.result ?? res.lookups ?? {};
 
-          this.lookupsData = {
-            industry: unwrap(res.industry),
-            rateType: unwrap(res.rateType),
-            department: unwrap(res.department),
-            users: unwrap(res.users),
-            branches: unwrap(res.branches),
-            defUsrId: unwrap(res.defUsrId),
-          };
+            const mapName = (list: any) => {
+              if (!Array.isArray(list)) return [];
+              return list.map((x: any) => ({
+                ...x,
+                name: x.name || x.nameEn || x.nameAr || '',
+              }));
+            };
 
-          this.lookupsLoaded = true;
-          this.initForm();
+            this.lookupsData = {
+              industry: { result: mapName(data.industries) },
+              rateType: { result: mapName(data.rateTypes) },
+              department: { result: mapName(data.departments) },
+              branches: { result: mapName(data.branches) },
+              users: res.users,
+              defUsrId: res.defUsrId,
+            };
 
-          const userId = this.userIdentifier();
-          if (userId) this.loadUserData(userId);
+            this.lookupsLoaded = true;
+            this.initForm();
+
+            if (userId) {
+              this.loadUserData(userId);
+            }
+          } catch (e) {
+            console.error('[UserInfoEditor] lookups processing failed', e);
+            this.isLoading = false;
+          }
+        },
+        error: (err) => {
+          console.error('[UserInfoEditor] lookups request failed', err);
+          this.isLoading = false;
         },
       });
   }
 
-  initForm(): void {
-    this.formlyFields = userDetailsEditorFields(this);
-  }
-
   loadUserData(userId: string) {
+    if (this.lastLoadedUserId === userId) return;
+    this.lastLoadedUserId = userId;
+
     this.isLoading = true;
     this._userDetailsService.getUserById(userId).subscribe({
       next: (res: any) => {
@@ -150,9 +158,25 @@ export class UserInfoEditorComponent
       },
       error: (err) => {
         this.isLoading = false;
-        console.error(' loadUserData:', err);
+        this.lastLoadedUserId = null;
+        console.error('loadUserData:', err);
       },
     });
+  }
+
+  setBranshValue() {
+    const selectedBranches = this.lookupsData?.branches?.result.find(
+      (obj: any) => obj.id == this.formlyModel?.branchId,
+    );
+    if (!selectedBranches) return null;
+    return {
+      label: selectedBranches?.name,
+      value: selectedBranches?.id,
+    };
+  }
+
+  initForm(): void {
+    this.formlyFields = userDetailsEditorFields(this);
   }
 
   patchForm(data: any) {
@@ -327,11 +351,6 @@ export class UserInfoEditorComponent
     const request$ = isUpdate
       ? this._apiService.put(url, updatePayload)
       : this._apiService.post(url, createPayload);
-
-    console.log(
-      `📤 ${isUpdate ? 'PUT' : 'POST'} ${url}`,
-      isUpdate ? updatePayload : createPayload,
-    );
 
     request$
       .pipe(

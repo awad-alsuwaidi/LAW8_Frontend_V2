@@ -56,33 +56,61 @@ export class UserInfoEditorComponent
   ngOnInit(): void {
     this.getLookupsData();
   }
-  override getLookupsData(): void {
-    this.isLoading = true;
-    combineLatest({
-      industry: this._apiService.get(API_Config.general.getIndustryModel),
-      rateType: this._apiService.get(API_Config.general.getRateTypeLookup),
-      department: this._apiService.get(API_Config.general.getDepartmentLookup),
-      users: this._apiService.get(API_Config.general.getAssignedUsersTimeSheet),
-      branches: this._apiService.get(API_Config.general.getAllBranches),
-      defUsrId: this._apiService.get(API_Config.general.getLawyerMyPermission, {
-        UserId: this.userIdentifier(),
-      }),
-      // defUsrId: this._apiService.get(API_Config.general.getAssignedUsersTimeSheet),
-    })
-      .pipe(
-        finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
-      )
-      .subscribe({
-        next: (res: any) => {
-          this.lookupsData = res;
+override getLookupsData(): void {
+  this.isLoading = true;
+
+  combineLatest({
+    lookups: this._apiService.get(API_Config.general.getLookups, {
+      types: ['industries', 'rateTypes', 'departments', 'branches'],
+    }),
+    users: this._apiService.get(API_Config.general.getAssignedUsersTimeSheet),
+    defUsrId: this._apiService.get(API_Config.general.getLawyerMyPermission, {
+      UserId: this.userIdentifier(),
+    }),
+  })
+    .pipe(
+      finalize(() => (this.isLoading = false)),
+      this._unsubscribe.takeUntilDestroy(),
+    )
+    .subscribe({
+      next: (res: any) => {
+        try {
+          const data =
+            res.lookups?.data ?? res.lookups?.result ?? res.lookups ?? {};
+
+          const mapName = (list: any) => {
+            if (!Array.isArray(list)) return [];
+            return list.map((x: any) => ({
+              ...x,
+              name: x.name || x.nameEn || x.nameAr || '',
+            }));
+          };
+
+          this.lookupsData = {
+            industry: { result: mapName(data.industries) },
+            rateType: { result: mapName(data.rateTypes) },
+            department: { result: mapName(data.departments) },
+            branches: { result: mapName(data.branches) },
+            users: res.users,
+            defUsrId: res.defUsrId,
+          };
+
           this.initForm();
-        },
-      });
-    setTimeout(() => {
-      this.setBranshValue();
-    }, 100);
-  }
+        } catch (e) {
+          console.error('[UserInfoEditor] lookups processing failed', e);
+          this.isLoading = false;
+        }
+      },
+      error: (err) => {
+        console.error('[UserInfoEditor] lookups request failed', err);
+        this.isLoading = false;
+      },
+    });
+
+  setTimeout(() => {
+    this.setBranshValue();
+  }, 100);
+}
   openResetPasswordEditor() {
     this._dialogService.open(ResetPasswordEditorComponent, {
       header: this._languageService.getTransValue('auth.resetPassword'),

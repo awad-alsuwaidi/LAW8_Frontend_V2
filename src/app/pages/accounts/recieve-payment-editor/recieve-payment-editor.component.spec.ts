@@ -21,3 +21,7 @@ describe('RecievePaymentEditorComponent', () => {
     expect(component).toBeTruthy();
   });
 });
+
+function expect(component: RecievePaymentEditorComponent) {
+  throw new Error('Function not implemented.');
+}

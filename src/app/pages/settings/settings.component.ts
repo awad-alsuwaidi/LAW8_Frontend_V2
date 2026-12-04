@@ -6,32 +6,27 @@ import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [
-    TranslateModule,
-    SharedButtonComponent,
-    RouterModule
-  ],
+  imports: [TranslateModule, SharedButtonComponent, RouterModule],
   templateUrl: './settings.component.html',
-  styleUrl: './settings.component.scss'
+  styleUrl: './settings.component.scss',
 })
 export class SettingsComponent {
   menu: any[] = [
     {
-      label: 'SAP Integration',
-      routerLink: './general'
-    },
-     {
-      label: 'Taxes',
-      routerLink: './taxes'
+      label: 'common.sapIntegration',
+      routerLink: './general',
     },
     {
-      label: 'System Currency',
-      routerLink: './system-currency'
+      label: 'common.taxes',
+      routerLink: './taxes',
     },
     {
-      label: 'Company Logo',
-      routerLink: './company-logo'
+      label: 'common.systemCurrency',
+      routerLink: './system-currency',
     },
-   
-  ]
+    {
+      label: 'common.companyLogo',
+      routerLink: './company-logo',
+    },
+  ];
 }

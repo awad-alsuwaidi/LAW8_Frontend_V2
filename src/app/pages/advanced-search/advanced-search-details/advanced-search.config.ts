@@ -1,125 +1,91 @@
-import { GlobalSearch } from "../enum/global-search.enum";
-import { Activity_Columns } from "./columns-config/activity-columns.config";
-import { Applicant_Columns } from "./columns-config/applicants-columns.config";
-import { Clients_Columns } from "./columns-config/client-columns.config";
-import { Client_Contacts_Columns } from "./columns-config/client-contacts-columns.config";
-import { Matters_Columns } from "./columns-config/matter-columns.config";
-import { Matter_Contacts_Columns } from "./columns-config/matter-contacts-columns.config";
-import { Parties_Columns } from "./columns-config/parties-columns.config";
-import { Timesheet_Columns } from "./columns-config/timesheet-columns.config";
+import { GlobalSearch } from '../enum/global-search.enum';
+import { Activity_Columns } from './columns-config/activity-columns.config';
+import { Applicant_Columns } from './columns-config/applicants-columns.config';
+import { Clients_Columns } from './columns-config/client-columns.config';
+import { Client_Contacts_Columns } from './columns-config/client-contacts-columns.config';
+import { Matters_Columns } from './columns-config/matter-columns.config';
+import { Parties_Columns } from './columns-config/parties-columns.config';
+import { Search_Result_Columns } from './columns-config/search_result_columns.config';
 
-export const AdvancedSearch: any = {
-    [GlobalSearch.Clients]: {
-        columns: Clients_Columns,
-        routeParts: {
-            firstSegment: '/clients/view/',
-            lastSegment: '',
-        },
-        idkey:'id'
+export const AdvancedSearch: Record<string, any> = {
+  [GlobalSearch.Client]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/clients/view/',
+      lastSegment: '',
     },
-    [GlobalSearch.Matters]: {
-        columns: Matters_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '',
-        },
-        idkey:'id'
+    idkey: 'id',
+  },
+
+  [GlobalSearch.Matter]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '',
     },
-    [GlobalSearch.Applicants]: {
-        columns: Applicant_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/applicant',
-        },
-        idkey:'id'
+    idkey: 'id',
+  },
+
+  [GlobalSearch.Applicant]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '/applicant',
     },
-    [GlobalSearch.Client_Contacts]: {
-        columns: Client_Contacts_Columns,
-        routeParts: {
-            firstSegment: '/clients/view/',
-            lastSegment: '/contacts',
-        },
-        idkey:'clientId'
+    idkey: 'id',
+  },
+
+  [GlobalSearch.Contact]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/clients/view/',
+      lastSegment: '/contacts',
     },
-    [GlobalSearch.Hearing_Sessions]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
+    idkey: 'clientId',
+  },
+
+  [GlobalSearch.Party]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '/parties',
     },
-    [GlobalSearch.Matter_Contacts]: {
-        columns: Matter_Contacts_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/contacts',
-        },
-        idkey:'law_MatterId'
+    idkey: 'matterId',
+  },
+
+  [GlobalSearch.Hearing]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '/activities',
     },
-    [GlobalSearch.Parties]: {
-        columns: Parties_Columns,
-        route: '/matters',
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/parties',
-        },
-        idkey:'law_MatterId'
+    idkey: 'matterId',
+  },
+
+  [GlobalSearch.Activity]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '/activities',
     },
-    [GlobalSearch.TimeSheet]: {
-        columns: Timesheet_Columns,
-        routeParts: {
-            firstSegment: '/clients/view/',
-            lastSegment: '/timesheet',
-        },
-        idkey:'law_MatterId'
+    idkey: 'matterId',
+  },
+
+  [GlobalSearch.Timesheet]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '/timesheet',
     },
-    [GlobalSearch.Meetings]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
+    idkey: 'matterId',
+  },
+
+  [GlobalSearch.Note]: {
+    columns: Search_Result_Columns,
+    routeParts: {
+      firstSegment: '/matters/',
+      lastSegment: '/activities',
     },
-    [GlobalSearch.Judgments]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
-    },
-    [GlobalSearch.Phone]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
-    },
-    [GlobalSearch.Calls]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
-    },
-    [GlobalSearch.Expert_Meeting]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
-    },
-    [GlobalSearch.Note]:{
-        columns:Activity_Columns,
-        routeParts: {
-            firstSegment: '/matters/',
-            lastSegment: '/activities',
-        },
-        idkey:'law_MatterId'
-    },
-}
+    idkey: 'matterId',
+  },
+};

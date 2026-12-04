@@ -952,41 +952,44 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
     this.saveBatch(false);
   }
 
-  private buildBatchItems(isSubmit: boolean): BatchRowPayload[] {
-    const lastIdx = this.getFormArray.length - 1;
-    const payload: BatchRowPayload[] = [];
+private buildBatchItems(isSubmit: boolean): BatchRowPayload[] {
+  const lastIdx = this.getFormArray.length - 1;
+  const payload: BatchRowPayload[] = [];
 
-    this.getFormArray.controls.forEach((ctrl, i) => {
-      if (i === lastIdx) return;
-      const v = ctrl.value;
+  this.getFormArray.controls.forEach((ctrl, i) => {
+    if (i === lastIdx) return;
+    const v = ctrl.value;
 
-      if (v.hidden) return;
-      if (!v.matterId || !v.taskCodeId || !v.description?.trim()) return;
-      if (!v.userId) return;
+    if (v.hidden) return;
+    if (!v.matterId || !v.taskCodeId || !v.description?.trim()) return;
+    if (!v.userId) return;
 
-      if (isSubmit) {
-        const isSelected = this.selectedRows.some(
-          (r: any) => r._uid === v._uid,
-        );
-        if (!isSelected) return;
-      }
-      payload.push({
-        id: v.id ?? null,
-        matterId: v.matterId,
-        clientName: v.clientName ?? '',
-        userId: v.userId,
-        taskCodeId: v.taskCodeId,
-        date: this.formatDateOnly(v.date),
-        hours: v.hours ?? 0,
-        description: v.description.trim(),
-        notes: v.notes ?? '',
-        hold: v.hold ?? this.defaultHold(),
-        rateId: v.rateId ?? null,
-      });
+    if (isSubmit) {
+      const isSelected = this.selectedRows.some(
+        (r: any) => r._uid === v._uid,
+      );
+      if (!isSelected) return;
+    }
+
+    payload.push({
+      id: v.id ?? null,
+      matterId: v.matterId,
+      clientName: v.clientName ?? '',
+      userId: v.userId,
+      taskCodeId: v.taskCodeId,
+      date: this.formatDateOnly(v.date),
+      hours: v.hours ?? 0,
+      description: v.description.trim(),
+      notes: v.notes ?? '',
+      hold: v.hold ?? this.defaultHold(),
+      rateId: v.rateId ?? null,
+      rateAmount: v.rateAmount ?? null,    
+      amount: v.amount ?? 0,                
     });
+  });
 
-    return payload;
-  }
+  return payload;
+}
 
   private saveBatch(submit: boolean): void {
     const items = this.buildBatchItems(submit);

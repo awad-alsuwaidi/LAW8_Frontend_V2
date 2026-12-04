@@ -161,9 +161,9 @@ onSubmit() {
           meRes.message || 'Logged in successfully'
         );
 
-        this._router.navigateByUrl('/lookups').then((nav) => {
+        this._router.navigateByUrl('/dashboard').then((nav) => {
           if (!nav) {
-            console.error('❌ Navigation to /lookups failed — check guards');
+            console.error(' Navigation to /dashboard failed — check guards');
           }
         });
       },

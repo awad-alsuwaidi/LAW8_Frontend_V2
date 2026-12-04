@@ -41,7 +41,6 @@ export class ReportClientFilterEditorComponent
     this.loadLawyers();
   }
 
-  /** GET /lookups?types=clientGroups,countries */
   private loadBulkLookups(): void {
     const types = ['clientGroups', 'countries'].join(',');
 

@@ -36,14 +36,14 @@ export const Billing_Expenses_Columns = [
     header: 'Lawyer',
     field: 'lawyerName',
     isSort: true,
-  }, {
+  },
+  {
     header: 'Hold',
     field: 'holdName',
     isSort: true,
   },
   { field: 'userName', header: 'User' },
-{ field: 'check_Receipt', header: 'Check/Receipt' },
-{ field: 'quantity', header: 'Quantity' },
-{ field: 'price', header: 'Price' },
-
+  { field: 'check_Receipt', header: 'Check/Receipt' },
+  { field: 'quantity', header: 'Quantity' },
+  { field: 'price', header: 'Price' },
 ];

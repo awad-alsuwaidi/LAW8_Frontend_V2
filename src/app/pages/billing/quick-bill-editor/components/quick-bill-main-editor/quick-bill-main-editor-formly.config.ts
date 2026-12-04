@@ -24,7 +24,6 @@ export function quickBillMainEditorFields(
           className: 'col-span-1 sm:col-span-1',
           props: {
             label: THIS._languageService.getTransValue('matters.title'),
-            placeholder: 'Select matter...',
             virtualScroll: false,
             optionsArr: [],
             required: true,
@@ -46,7 +45,7 @@ export function quickBillMainEditorFields(
           props: {
             label: THIS._languageService.getTransValue(THIS.isInhouse ? 'billing.entityName' : 'billing.clientName'),
             disabled: true,
-            placeholder: THIS._languageService.getTransValue(THIS.isInhouse? 'billing.entityNameAuto': 'billing.clientNameAuto'),
+            // placeholder: THIS._languageService.getTransValue(THIS.isInhouse? 'billing.entityNameAuto': 'billing.clientNameAuto'),
           },
         },
         {
@@ -55,7 +54,6 @@ export function quickBillMainEditorFields(
           className: 'col-span-1 sm:col-span-1',
           props: {
             label: THIS._languageService.getTransValue('billing.invoiceNumber'),
-            placeholder: 'Enter invoice number',
             pKeyFilter: 'int',
             iconClassStyle: 'p-input-icon-right',
             onKeyUp: (e: number) => THIS.billInvoiceNumberCheck(e),
@@ -67,7 +65,6 @@ export function quickBillMainEditorFields(
           className: 'col-span-1 sm:col-span-1',
           props: {
             label: THIS._languageService.getTransValue('billing.template'),
-            placeholder: 'Choose template...',
             required: true,
             optionsArr: [],
             loading: true,

@@ -15,21 +15,42 @@ import { SharedModule } from 'src/app/@shared/shared.module';
   styleUrl: './settings-taxes.component.scss',
 })
 export class SettingsTaxesComponent extends FormBaseClass implements OnInit {
+  private originalModel: any = {};
+
+  isLoadingData = true; 
+
   ngOnInit(): void {
-    // TODO: Add initialization logic here
     this.getLookupsData();
   }
+
   override getLookupsData(): void {
+    this.isLoadingData = true; 
+
     this._apiService
-      .get(API_Config.general.getAllCurrencies)
-      .pipe(this._unsubscribe.takeUntilDestroy())
+      .get(API_Config.setting.getSettings)
+      .pipe(
+        this._unsubscribe.takeUntilDestroy(),
+        finalize(() => (this.isLoadingData = false))
+      )
       .subscribe({
         next: (res: any) => {
-          this.lookupsData = res;
+          const data = res?.data ?? res?.result ?? {};
+          this.originalModel = {
+            taxesEnabled: data.taxesEnabled ?? false,
+            defaultTaxRate: data.defaultTaxRate ?? 0,
+            defaultExpenseTaxRate: data.defaultExpenseTaxRate ?? 0,
+          };
           this.initForm();
+        },
+        error: (err) => {
+          console.error('Failed to load settings:', err);
+          this._toastrNotifiService.displayError(
+            err?.error?.message ?? 'Failed to load settings'
+          );
         },
       });
   }
+
   initForm(): void {
     this.formlyFields = [
       {
@@ -37,94 +58,98 @@ export class SettingsTaxesComponent extends FormBaseClass implements OnInit {
           'grid md:grid-cols-3 gap-4 bg-white p-6 rounded-lg mb-4',
         fieldGroup: [
           {
-            template: `<h5 class="text-grey500 mb-4 text-lg font-bold"> ${this._languageService.getTransValue(
-              // 'setting.systemCurrency'
-              'Taxes'
-            )}</h5>`,
+            template: `<h5 class="text-grey500 mb-4 text-lg font-bold">${this._languageService.getTransValue('setting.taxes')}</h5>`,
             className: 'col-span-3',
+          },
+          {
+            type: 'switch',
+            key: 'taxesEnabled',
+            defaultValue: false,
+            className: 'col-span-3',
+            props: {
+              label: this._languageService.getTransValue('setting.taxes'),
+            },
           },
           {
             className: 'col-span-2',
             fieldGroupClassName: 'grid md:grid-cols-2 gap-4',
             fieldGroup: [
               {
-                type: 'switch',
-                key: 'isTaxes',
-                defaultValue: false,
-                className: 'col-span-3',
+                type: 'input',
+                key: 'defaultTaxRate',
+                defaultValue: 0,
                 props: {
-                  label: this._languageService.getTransValue('Taxes'),
+                  label: this._languageService.getTransValue('setting.fees'),
+                  type: 'number',
+                  min: 0,
+                  max: 100,
                 },
               },
               {
-                className: 'col-span-2',
-                fieldGroupClassName: 'grid md:grid-cols-2 gap-4',
-                fieldGroup: [
-                  {
-                    type: 'input',
-
-                    key: 'fees',
-                    defaultValue: '0',
-                    props: {
-                      label:
-                        this._languageService.getTransValue('setting.fees'),
-                      pKeyFilter: 'int',
-                    },
-                  },
-                  {
-                    type: 'input',
-
-                    key: 'disbursements',
-                    defaultValue: '0',
-                    props: {
-                      label: this._languageService.getTransValue(
-                        'setting.disbursements'
-                      ),
-                      pKeyFilter: 'int',
-                    },
-                  },
-                ],
-                expressions: {
-                  hide: '!model.isTaxes',
+                type: 'input',
+                key: 'defaultExpenseTaxRate',
+                defaultValue: 0,
+                props: {
+                  label: this._languageService.getTransValue(
+                    'setting.disbursements'
+                  ),
+                  type: 'number',
+                  min: 0,
+                  max: 100,
                 },
               },
             ],
+            expressions: {
+              hide: '!model.taxesEnabled',
+            },
           },
         ],
       },
     ];
-    this.setFormValues();
+
+    this.formlyModel = { ...this.originalModel };
   }
 
-  setFormValues() {
-    this._apiService
-      .post(API_Config.setting.get, null)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          this.formlyModel = res['result'];
-        },
-      });
-  }
   reset() {
     this.formly.reset();
-    this.formlyModel = {};
+    this.formlyModel = { ...this.originalModel };
   }
+
   onSubmit(): void {
     if (this.formly.invalid) {
       this.formly.markAllAsTouched();
       return;
     }
+
+    const changed: any = {};
+    Object.keys(this.formlyModel).forEach((k) => {
+      if (this.formlyModel[k] !== this.originalModel[k]) {
+        changed[k] = this.formlyModel[k];
+      }
+    });
+
+    if (Object.keys(changed).length === 0) {
+      this._toastrNotifiService.displaySuccess(
+        this._languageService.getTransValue('common.noChanges')
+      );
+      return;
+    }
+
     this.isLoading = true;
     this._apiService
-      .post(API_Config.setting.create, this.formlyModel)
+      .put(API_Config.setting.updateSettings, changed)
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (res: ApiRes) => {
           if (res.isSuccess) {
+            this.originalModel = { ...this.formlyModel };
             this._toastrNotifiService.displaySuccess(res.message);
           }
         },
+        error: (err) =>
+          this._toastrNotifiService.displayError(
+            err?.error?.message ?? 'Failed to update'
+          ),
       });
   }
 }

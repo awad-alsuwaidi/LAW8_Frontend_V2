@@ -45,12 +45,34 @@ export class ApiService {
     if (params) url += this.getParams(params);
     return this.normalize<T>(this.http.post(this.getFullUrl(url), body));
   }
-
+  postFormData(
+    url: string,
+    body: FormData,
+    params?: {},
+    headers?: Record<string, string>,
+  ): Observable<any> {
+    if (params) {
+      url += this.getParams(params);
+    }
+    const options = headers ? { headers: new HttpHeaders(headers) } : {};
+    return this.http.post(this.getFullUrl(url), body, options);
+  }
   put<T = any>(url: string, body: any, params?: {}): Observable<T> {
     if (params) url += this.getParams(params);
     return this.normalize<T>(this.http.put(this.getFullUrl(url), body));
   }
-
+  putFormData(
+    url: string,
+    body: FormData,
+    params?: {},
+    headers?: Record<string, string>,
+  ): Observable<any> {
+    if (params) {
+      url += this.getParams(params);
+    }
+    const options = headers ? { headers: new HttpHeaders(headers) } : {};
+    return this.http.put(this.getFullUrl(url), body, options);
+  }
   get<T = any>(url: string, params?: {}, headers?: any): Observable<T> {
     if (params) url += this.getParams(params);
     const fullUrl = this.getFullUrl(url);

@@ -33,19 +33,33 @@ export class SettingsGeneralAddSapComponent extends FormBaseClass implements OnI
       }
     ]
   }
-  override onSubmit(): void {
-    if (this.formly.invalid) return;
-    this._apiService.post(API_Config.matters.sendMatterToSAP,{}, this.formlyModel)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this._toastrNotifiService.displaySuccess(res.message);
-            this._dynamicDialogRef.close()
-          }
+override onSubmit(): void {
+  if (this.formly.invalid) return;
+
+  this._apiService
+    .post(API_Config.matters.sendMatterToSAP, {}, this.formlyModel)
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe({
+      next: (res: ApiRes) => {
+        if (res.isSuccess) {
+          this._toastrNotifiService.displaySuccess(res.message);
+          this._dynamicDialogRef.close();
+        } else {
+          this._toastrNotifiService.displayError(
+            res.message ||
+              this._languageService.getTransValue('messages.signInError'),
+          );
         }
-      });
-  }
+      },
+      error: (err) => {
+        this._toastrNotifiService.displayError(
+          err?.error?.message ||
+            err?.message ||
+            this._languageService.getTransValue('messages.signInError'),
+        );
+      },
+    });
+}
   cancel() {
     this._dynamicDialogRef.close()
   }

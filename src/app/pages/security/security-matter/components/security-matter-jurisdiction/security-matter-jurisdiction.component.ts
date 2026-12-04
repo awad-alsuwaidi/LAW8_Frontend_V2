@@ -1,91 +1,126 @@
 import { Component, effect, inject, input, OnDestroy } from '@angular/core';
 import { PickListModule } from 'primeng/picklist';
 import { finalize } from 'rxjs';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { SharedModule } from 'src/app/@shared/shared.module';
+import { Matter_Security_API } from 'src/app/@core/api/api-config/security/matter-security';
 
 @Component({
   selector: 'app-security-matter-jurisdiction',
   standalone: true,
-  imports: [
-    PickListModule,
-    SharedModule,
-    SharedButtonComponent
-  ],
+  imports: [PickListModule, SharedModule, SharedButtonComponent],
   templateUrl: './security-matter-jurisdiction.component.html',
-  styleUrl: './security-matter-jurisdiction.component.scss'
+  styleUrl: './security-matter-jurisdiction.component.scss',
 })
 export class SecurityMatterJurisdictionComponent implements OnDestroy {
+  private _apiService          = inject(ApiService);
+  private _unsubscribe         = inject(UnsubscribeService);
+  private _languageService     = inject(LanguageService);
+  private _toastrNotifiService = inject(ToastrNotifiService);
 
+  userId   = input<string>('');
+  selected = input<any[]>([]);
 
-  private _apiService = inject(ApiService);
-  private _unsubscribe = inject(UnsubscribeService);
-  private _languageService = inject(LanguageService);
-  private _toastrNotifiService = inject(ToastrNotifiService)
-
-  userId = input<string>('');
-  isSubmitted!: boolean;
   source: any[] = [];
   target: any[] = [];
+  private available: any[] = [];
+  private availableFetched = false;
+  private lastUserId = '';
+  isSubmitted = false;
 
   signalEffect = effect(() => {
-    if (this.userId()) {
-      this.getByUser();
-      this.getList()
+    const uid = this.userId();
+    const sel = this.selected() || [];
+
+    if (!uid) {
+      this.source = [];
+      this.target = [];
+      this.available = [];
+      this.availableFetched = false;
+      this.lastUserId = '';
+      return;
+    }
+
+    this.target = [...sel];
+
+    if (uid !== this.lastUserId) {
+      this.lastUserId = uid;
+      this.fetchAvailable();
+    } else if (this.availableFetched) {
+      this.recomputeSource();
     }
   });
-  getList() {
+
+  // GET /api/v1/lookups?types=clients,jurisdictions  (بنستخدم jurisdictions منه)
+  private fetchAvailable() {
     this._apiService
-      .get(API_Config.MatterJurisdictionSecurity.get)
+      .get(Matter_Security_API.clientsAndJurisdictions)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          this.source = res['result'];
+        next: (res: any) => {
+          const data = res?.data ?? res?.result ?? {};
+          const jur: any[] = data.jurisdictions || [];
+
+          this.available = jur.map((j: any) => ({
+            ...j,
+            id:   j.id,
+            name: j.nameEn || j.nameAr || '',
+          }));
+
+          this.availableFetched = true;
+          this.recomputeSource();
         },
+        error: (err) => console.error('[Jurisdictions] available error', err),
       });
   }
-  getByUser() {
-    this._apiService
-      .get(API_Config.MatterJurisdictionSecurity.getById, { userId: this.userId() })
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          this.target = res['result'];
-          this.source = this.source.filter(
-            (sourceItem) =>
-              !this.target.some((targetItem) => targetItem.id === sourceItem.id)
-          );
-        },
-      });
+
+  private recomputeSource() {
+    const targetIds = new Set(this.target.map((t) => t.id));
+    this.source = this.available.filter((a) => !targetIds.has(a.id));
   }
+
+  // PUT /api/v1/MatterSecurity/users/{id}/jurisdictions  { ids }
   onSubmit() {
-    let model = {
-      userId: this.userId(),
-      ids: this.target.map((item) => item.id),
-    };
+    if (!this.userId()) return;
     this.isSubmitted = true;
+
     this._apiService
-      .post(API_Config.MatterJurisdictionSecurity.update, model)
+      .put(Matter_Security_API.saveJurisdictions(this.userId()), {
+        ids: this.target.map((t) => t.id),
+      })
       .pipe(
-        finalize(() => this.isSubmitted = false),
+        finalize(() => (this.isSubmitted = false)),
         this._unsubscribe.takeUntilDestroy()
       )
       .subscribe({
-        next: (res: ApiRes) => {
-          const text = this._languageService.getTransValue(
-            'messages.updateSuccessfully'
-          );
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          const data = res?.data ?? res?.result;
+          if (data?.jurisdictions) {
+            this.target = data.jurisdictions.map((j: any) => ({
+              ...j,
+              id:   j.id,
+              name: j.name,
+            }));
+            this.recomputeSource();
+          }
+
+          const text = this._languageService.getTransValue('messages.updateSuccessfully');
           this._toastrNotifiService.displaySuccess(text);
         },
+        error: (err) =>
+          this._toastrNotifiService.displayError(
+            err?.error?.message || 'Failed to save jurisdictions'
+          ),
       });
   }
+
   ngOnDestroy(): void {
     this._unsubscribe.destroy();
   }
 }
-

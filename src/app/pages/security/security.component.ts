@@ -32,27 +32,27 @@ export class SecurityComponent implements OnInit, OnDestroy {
 
   tabs: MyMenuItem[] = [
     {
-      label: this._languageService.getTransValue('Users'),
+      label: this._languageService.getTransValue('menu.users'),
       command: () => this._router.navigate(['./users'], { relativeTo: this._route }),
       requiredPermission: 'View_Security_Users'
     },
     {
-      label: this._languageService.getTransValue('Groups'),
+      label: this._languageService.getTransValue('common.groups'),
       command: () => this._router.navigate(['./groups'], { relativeTo: this._route }),
       requiredPermission: 'View_Security_Groups'
     },
     {
-      label: this._languageService.getTransValue('Calendar'),
+      label: this._languageService.getTransValue('common.calendar'),
       command: () => this._router.navigate(['./calendar'], { relativeTo: this._route }),
       requiredPermission: 'View_Security_Calendar'
     },
     {
-      label: this._languageService.getTransValue('Timesheet'),
+      label: this._languageService.getTransValue('common.timesheet'),
       command: () => this._router.navigate(['./timesheet'], { relativeTo: this._route }),
       requiredPermission: 'View_Security_Timesheet'
     },
     {
-      label: this._languageService.getTransValue('Matter'),
+      label: this._languageService.getTransValue('common.matters'),
       command: () => this._router.navigate(['./matter'], { relativeTo: this._route }),
       requiredPermission: 'View_Security_MatterAccess'
     },

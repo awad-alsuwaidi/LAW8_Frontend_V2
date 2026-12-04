@@ -1,73 +1,108 @@
 <div class="grid grid-cols-3 gap-4 bg-white p-6 rounded-2xl">
-
+  <!-- Left: sections -->
   <div class="flex flex-col gap-4">
-    <h1 class="text-colorsTextTextPrimary font-bold text-2xl"> Security Group Permissions
+    <h1 class="text-colorsTextTextPrimary font-bold text-2xl">
+      {{ 'common.securityGroupPermissions' | translate }}
     </h1>
-    <app-shared-search (searchValueChange)="onSearch($event)" />
-    <p-scrollPanel [style]="{ width: '100%', height: '300px' }">
 
+    <app-shared-search (searchValueChange)="onSearchChange($event)" />
+
+    <p-scrollPanel [style]="{ width: '100%', height: '500px' }">
       <div class="flex flex-col gap-2">
-
-        @for(item of permissionSections(); track $index){
-        <div
-          class="px-4 py-3 rounded-lg bg-white flex justify-between items-center gap-2 cursor-pointer hover:bg-blue50 hover:text-primary min-w-max group"
-          [routerLinkActive]="'active'" (click)="onMenuItemClick.emit(item.id);selectedItem=item"
-          [class]="item.id==selectedItem?.id?'bg-blue50 text-primary':''">
-          
-          <span class="text-sm font-medium">{{ item.name }}</span>
-          @if(!_router.url.includes('add')){
-
-          <span
-            class="inline-block size-8 leading-8 rounded-full text-greyScale100 bg-grey500 font-medium text-xs text-center group-hover:bg-primary">
-            {{ item.count }}
-          </span>
-          }
-        </div>
+        @for (section of filteredSections; track section.key) {
+          <div
+            class="px-4 py-3 rounded-lg flex justify-between items-center gap-2 cursor-pointer hover:bg-blue50 hover:text-primary min-w-max"
+            [class]="currentSection?.key === section.key ? 'bg-blue50 text-primary' : 'bg-white'"
+            (click)="selectSection(section.key)">
+            <span class="text-sm font-medium">{{ displayName(section) }}</span>
+            <span class="inline-block size-8 leading-8 rounded-full text-xs text-center bg-grey500 text-greyScale100">
+              {{ section.grantedCount || 0 }}
+            </span>
+          </div>
+        } @empty {
+          <div class="text-sm text-grey400 p-2">
+            {{ 'No sections match' | translate }}
+          </div>
         }
       </div>
     </p-scrollPanel>
   </div>
+
+  <!-- Right: permissions table -->
   <div class="col-span-2">
-    <div>
-      <p-accordion [multiple]="true" [activeIndex]="activeIndexes()">
+    @if (currentSection; as section) {
+      <div class="flex items-center gap-3 mb-4 pb-3 border-b border-grey200">
+        <p-triStateCheckbox
+          [ngModel]="sectionState"
+          (onChange)="toggleSectionAll($event.value === true)"
+          [disabled]="isReadonly()" />
+        <h2 class="text-lg font-bold">{{ displayName(section) }}</h2>
+      </div>
 
-        @for (section of permissionSectionsDetails(); track section.id; let i = $index) {
-        <p-accordionTab>
-          <!-- Custom Header -->
-          <ng-template pTemplate="header">
-            <div class="bg-bgColor flex w-full items-center gap-2">
-              <div [class]="section.mainChecked==false?'tri-checkbox':''">
-                <p-triStateCheckbox [(ngModel)]="section.mainChecked" [inputId]="section.id + '-main'"
-                  (onChange)="onMainCheckboxChange(i, $event)"
-                  [checkboxFalseIcon]="'icon-Checkbox text-grey500 text-xl'" (click)="stopPropagation($event)" />
-              </div>
-              <label [for]="section.id + '-main'" class="text-sm font-bold cursor-pointer"
-                (click)="stopPropagation($event)">
-                {{ section.name }}
-              </label>
-            </div>
-          </ng-template>
-
-          <!-- Accordion Content -->
-          @if (section.roleModulesItems && section.roleModulesItems.length > 0) {
-          <div class="flex w-full flex-wrap gap-6 py-2">
-            @for (permission of section.roleModulesItems; track permission.id; let j = $index) {
-            <div class="flex items-center gap-2">
-              <p-checkbox [binary]="true" [(ngModel)]="permission.isSelected"
-                [inputId]="section.id + '-' + permission.id" (onChange)="onPermissionChange(i, j, $event)"
-                (click)="stopPropagation($event)">
-              </p-checkbox>
-              <label [for]="section.id + '-' + permission.id" class="text-sm font-medium cursor-pointer"
-                (click)="stopPropagation($event)">
-                {{ permission.name }}
-              </label>
-            </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-gray-600">
+              <th class="text-start py-2 px-2">{{ 'Permission' | translate }}</th>
+              <th class="py-2 px-2">{{ 'Read' | translate }}</th>
+              <th class="py-2 px-2">{{ 'Update' | translate }}</th>
+              <th class="py-2 px-2">{{ 'Delete' | translate }}</th>
+              <th class="py-2 px-2">{{ 'Search' | translate }}</th>
+              <th class="py-2 px-2">{{ 'Print' | translate }}</th>
+              <th class="py-2 px-2">{{ 'Export' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (perm of section.permissions || []; track perm.permissionId) {
+              <tr class="border-t border-grey200">
+                <td class="py-3 px-2">{{ displayName(perm) }}</td>
+                <td class="text-center py-3 px-2">
+                  <p-checkbox
+                    [binary]="true"
+                    [(ngModel)]="perm.canRead"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="isReadonly()" />
+                </td>
+                <td class="text-center py-3 px-2">
+                  <p-checkbox
+                    [binary]="true"
+                    [(ngModel)]="perm.canUpdate"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="isReadonly()" />
+                </td>
+                <td class="text-center py-3 px-2">
+                  <p-checkbox
+                    [binary]="true"
+                    [(ngModel)]="perm.canDelete"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="isReadonly()" />
+                </td>
+                <td class="text-center py-3 px-2">
+                  <p-checkbox
+                    [binary]="true"
+                    [(ngModel)]="perm.canSearch"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="isReadonly()" />
+                </td>
+                <td class="text-center py-3 px-2">
+                  <p-checkbox
+                    [binary]="true"
+                    [(ngModel)]="perm.canPrint"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="isReadonly()" />
+                </td>
+                <td class="text-center py-3 px-2">
+                  <p-checkbox
+                    [binary]="true"
+                    [(ngModel)]="perm.canExport"
+                    [ngModelOptions]="{ standalone: true }"
+                    [disabled]="isReadonly()" />
+                </td>
+              </tr>
             }
-          </div>
-          }
-        </p-accordionTab>
-        }
-      </p-accordion>
-    </div>
+          </tbody>
+        </table>
+      </div>
+    }
   </div>
 </div>

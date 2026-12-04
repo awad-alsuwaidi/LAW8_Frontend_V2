@@ -1,6 +1,6 @@
 export const User_Columns = [
-  { header: 'Code', field: 'empNo' },
-  { header: 'Name', field: 'name' },
-  { header: 'Initials', field: 'initial' },
-  { header: 'Groups', field: 'userGroups',isCustom:true },
+  { header: 'common.codes',     field: 'code',    sortable: true },
+  { header: 'common.name',     field: 'nameEn',  sortable: true },
+  { header: 'common.initial', field: 'initial', sortable: true },
+  { header: 'common.groups',   field: 'roles',   isCustom: true },
 ];

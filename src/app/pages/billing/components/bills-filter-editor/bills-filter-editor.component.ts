@@ -34,6 +34,7 @@ export class BillsFilterEditorComponent
   onFilter = output();
   loading: InputSignal<boolean> = input(false);
   isInhouse = environment.brand === 'inhouse';
+  allMattersOptions: any[] = [];
 
   ngOnInit(): void {
     this.initForm();
@@ -42,48 +43,68 @@ export class BillsFilterEditorComponent
 
   override getLookupsData(): void {
     this.isLoading = true;
+
     combineLatest({
-      clientList: this._apiService.get(API_Config.general.getClients),
-      allMatters: this._apiService.get(API_Config.general.getMatterCodes),
+      clients: this._apiService.get(API_Config.general.getClients),
+      matters: this._apiService.get(API_Config.general.getMatters),
     })
       .pipe(
-        finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        }),
+        this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res) => {
-          this.lookupsData = res;
+        next: (res: any) => {
+          const clients = res.clients?.result?.items ?? [];
+          const matters = res.matters?.result?.items ?? [];
 
-          const clientField: FormlyFieldConfig = findField(
-            this.formlyFields,
-            'ClientId'
-          );
+          this.lookupsData = {
+            ...this.lookupsData,
+            clients: getOptionsArray(
+              clients.map((item: any) => ({
+                id: item.id,
+                name: `${item.clientCode} - ${item.nameEn || item.nameAr || ''}`,
+              })),
+              'id',
+              'name',
+            ),
+            matters: getOptionsArray(
+              matters.map((item: any) => ({
+                id: item.id,
+                name: `${item.code} - ${item.descr}`,
+              })),
+              'id',
+              'name',
+            ),
+          };
+
+          this.allMattersOptions = [...this.lookupsData.matters];
+
+          const clientField = findField(this.formlyFields, 'ClientId');
+          const matterField = findField(this.formlyFields, 'MatterId');
+
           if (clientField?.props) {
-            clientField.props['optionsArr'] = getOptionsArray(
-              res.clientList?.result,
-              'id',
-              'name'
-            );
+            clientField.props['optionsArr'] = this.lookupsData.clients;
           }
 
-          const matterField: FormlyFieldConfig = findField(
-            this.formlyFields,
-            'MatterId'
-          );
           if (matterField?.props) {
-            matterField.props['optionsArr'] = getOptionsArray(
-              res.allMatters?.result,
-              'id',
-              'name'
-            );
-            matterField.props['disabled'] = false; 
+            matterField.props['optionsArr'] = this.lookupsData.matters;
           }
+
+          console.log('Client Options:', this.lookupsData.clients);
+          console.log('Matter Options:', this.lookupsData.matters);
+
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Failed to load clients and matters:', err);
         },
       });
   }
 
   override initForm(): void {
-    
     this.formlyFields = [
       {
         fieldGroupClassName:
@@ -107,44 +128,35 @@ export class BillsFilterEditorComponent
               label: this._languageService.getTransValue('billing.endDate'),
             },
           },
-      {
-  key: 'ClientId',
-  type: 'select',
-  props: {
-    label: this._languageService.getTransValue(
-      this.isInhouse ? 'common.entity1' : 'common.client'
-    ),
-    placeholder: this._languageService.getTransValue(
-      this.isInhouse
-        ? 'common.selectEntity'
-        : 'common.selectClient'
-    ),
-    optionsArr: this.lookupsData?.clientList?.result || [],
-    onChange: () => this.getMattersByClientId(),
-  },
-  expressionProperties: {
-    'props.disabled': () =>
-      this.isLoading || !this.lookupsData?.clientList?.result?.length,
-  },
-},
+          {
+            key: 'ClientId',
+            type: 'select',
+            props: {
+              label: this._languageService.getTransValue(
+                this.isInhouse ? 'common.entity1' : 'common.client',
+              ),
+              placeholder: this._languageService.getTransValue(
+                this.isInhouse ? 'common.selectEntity' : 'common.selectClient',
+              ),
+              optionsArr: this.lookupsData?.clients ?? [],
+              disabled: false,
+              onChange: () => {
+                const clientId = this.formlyModel?.ClientId ?? null;
+
+                this.formlyModel.MatterId = null;
+                this.getMattersByClientId(clientId);
+              },
+            },
+          },
           {
             key: 'MatterId',
             type: 'select',
             props: {
-              label: 'Matter',
+              label: this._languageService.getTransValue('common.matter'),
               virtualScroll: false,
-              placeholder: 'Select matter...',
-              optionsArr:
-                this.lookupsData?.mattersByClient?.[
-                  this.formlyModel?.ClientId
-                ] || [],
-            },
-            expressionProperties: {
-              'props.disabled': () =>
-                this.isLoading ||
-                !this.lookupsData?.mattersByClient?.[
-                  this.formlyModel?.ClientId
-                ],
+              placeholder: this._languageService.getTransValue('common.selectmatter'),
+              optionsArr: this.lookupsData?.matters ?? [],
+              disabled: false,
             },
           },
         ],
@@ -168,7 +180,7 @@ export class BillsFilterEditorComponent
           {
             type: 'button',
             props: {
-              label: 'Reset',
+              label: this._languageService.getTransValue('common.reset'),
               class:
                 'bg-white text-grey500 border border-grey500 hover:bg-grey50 !px-8 !py-3 rounded-md w-full sm:w-auto text-sm font-medium transition',
               onClick: () => this.onReset(),
@@ -178,7 +190,7 @@ export class BillsFilterEditorComponent
             key: 'LoadBtn',
             type: 'button',
             props: {
-              label: 'Load',
+              label: this._languageService.getTransValue('common.load'),
               isLoading: false,
               disabled: false,
               class:
@@ -191,7 +203,7 @@ export class BillsFilterEditorComponent
     ];
   }
 
- effect = effect(() => {
+  effect = effect(() => {
     const btn = findField(this.formlyFields, 'LoadBtn');
     if (btn?.props) {
       btn.props['isLoading'] = this.loading();
@@ -199,35 +211,49 @@ export class BillsFilterEditorComponent
     }
   });
 
-  getMattersByClientId() {
-    const params = { ClientId: this.formlyModel.ClientId };
-    this._apiService
-      .get(API_Config.general.getMattersByClientId, params)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            const matterField: FormlyFieldConfig = findField(
-              this.formlyFields,
-              'MatterId'
-            );
-            if (matterField?.props) {
-              matterField.props['optionsArr'] = getOptionsArray(
-                res.result,
-                'id',
-                'name'
-              );
+getMattersByClientId(clientId: number | null): void {
+  const matterField = findField(this.formlyFields, 'MatterId');
 
-              if (matterField.formControl) {
-                matterField.formControl.setValue(null);
-                matterField.formControl.updateValueAndValidity();
-              }
-              this.cdr.detectChanges();
-            }
-          }
-        },
-      });
+  if (!clientId) {
+    this.lookupsData.matters = [...this.allMattersOptions];
+
+    if (matterField?.props) {
+      matterField.props['optionsArr'] = this.lookupsData.matters;
+    }
+
+    this.cdr.detectChanges();
+    return;
   }
+
+  this._apiService
+    .get(API_Config.general.getMatters, {
+      clientId: clientId,
+    })
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe({
+      next: (res: any) => {
+        const matters = res?.result?.items ?? [];
+
+        this.lookupsData.matters = getOptionsArray(
+          matters.map((item: any) => ({
+            id: item.id,
+            name: `${item.code} - ${item.descr}`,
+          })),
+          'id',
+          'name',
+        );
+
+        if (matterField?.props) {
+          matterField.props['optionsArr'] = this.lookupsData.matters;
+        }
+
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load matters:', err);
+      },
+    });
+}
 
   onReset() {
     this.formly.reset();

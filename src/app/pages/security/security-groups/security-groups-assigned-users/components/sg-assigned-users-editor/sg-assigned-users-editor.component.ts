@@ -1,10 +1,5 @@
-import { Component, inject, NgModule, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import {
-  DialogService,
-  DynamicDialogConfig,
-  DynamicDialogRef,
-} from 'primeng/dynamicdialog';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ApiService } from 'src/app/@core/api/api.service';
 import { ToastrNotifiService, LanguageService } from 'src/app/@core/services';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
@@ -12,13 +7,7 @@ import { SharedTableComponent } from 'src/app/@shared/components/shared-table/sh
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { Security_Group_Assigned_Users_Columns } from './sg-assigned-users-editor-columns.config';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
-import { User_Group_API } from 'src/app/@core/api/api-config/security/userGroup';
 import { debounceTime, distinctUntilChanged, finalize, Subject } from 'rxjs';
-import { SharedConfirmDialogComponent } from 'src/app/@shared/components/shared-confirm-dialog/shared-confirm-dialog.component';
-import { ConfirmDialogType } from 'src/app/@shared/enums/confirm-dialog-type';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -34,168 +23,160 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './sg-assigned-users-editor.component.scss',
 })
 export class SgAssignedUsersEditorComponent implements OnInit, OnDestroy {
-  _apiService = inject(ApiService);
-  _unsubscribeService = inject(UnsubscribeService);
+  _apiService          = inject(ApiService);
+  _unsubscribeService  = inject(UnsubscribeService);
   _dynamicDialogConfig = inject(DynamicDialogConfig);
-  _dynamicDialogRef = inject(DynamicDialogRef);
+  _dynamicDialogRef    = inject(DynamicDialogRef);
   _toastrNotifiService = inject(ToastrNotifiService);
-  _languageService = inject(LanguageService);
-  protected _router = inject(Router);
-  protected _route = inject(ActivatedRoute);
-  private deleteDialogRef!: DynamicDialogRef;
-  _dialogService = inject(DialogService);
-  _unsubscribe = inject(UnsubscribeService);
+  _languageService     = inject(LanguageService);
 
-  isLoading: boolean = false;
-  isUpdate: boolean = false;
+  isLoading = false;
   data: any[] = [];
   columns: any[] = Security_Group_Assigned_Users_Columns;
-  pagination: any = { pagSize: 10, pageNum: 1, orderByDirection: 'ASC' };
-  first!: number;
   selectedRows: any[] = [];
+  searchTerm = '';
+  roleId: string | null = null;
 
-  // getData() {
-  //   // this.isLoading = true;
-  //   this.data = dummyData;
-  //   // this._apiService.get(API_Config.security.get, this.pagination).pipe(
-  //   //   this._unsubscribeService.takeUntilDestroy()
-  //   // ).subscribe({
-  //   //   next: (res: ApiRes) => {
-  //   //     if (res && res.isSuccess) {
-  //   //       this.isLoading = false
-  //   //       this.data = res.result.dataList;
-  //   //       this.pagination.totalElements = res.result.totalCount
-  //   //       this.pagination = { ...this.pagination };
-  //   //       this.getSelectedGroupsByUserId()
-  //   //     }
+  pagination: any = {
+    pagSize: 10,
+    pageNum: 1,
+    sortBy: 'nameEn',
+    isDescending: false,
+    totalElements: 0,
+  };
+  first!: number;
 
-  //   //   }
-  //   // })
-  // }
-  protected roleId: string | null = null;
+  // multi-page selection persistence
+  private selectedMap = new Map<string, any>();
+  searchSubject = new Subject<string>();
 
   ngOnInit(): void {
     this.roleId = this._dynamicDialogConfig.data?.roleId;
-    if (this.roleId) {
-      this.getData(); // جلب أولي بدون سيرش
-    }
+    if (this.roleId) this.getData();
 
-    // ربط البحث بالـ API مع debounce
     this.searchSubject
       .pipe(debounceTime(500), distinctUntilChanged())
       .subscribe((term) => {
-        this.pagination.pageNum = 1; // reset page عند البحث
+        this.pagination.pageNum = 1;
         this.getData(term);
       });
   }
-  onPageChange(e: any) {
-    this.pagination.pagSize = Number(e.rows);
-    this.pagination.pageNum = e.first / e.rows + 1;
-    this.first = e?.first;
-    this.getData(this.searchTerm); // مهم: يبعت نص البحث الحالي
-  }
 
-  searchTerm: string = '';
-  allData: any[] = [];
-
+  // ───────── GET tenant/roles/{id}/unassigned-users
   getData(searchText: string = '') {
     if (!this.roleId) return;
 
-    const requestParams = {
-      roleId: this.roleId,
-      pageNum: this.pagination.pageNum,
-      pagSize: this.pagination.pagSize,
-      orderBy: this.pagination.orderBy,
-      orderByDirection: this.pagination.orderByDirection,
-      search: searchText, // هنا يبعت السيرش للـ API
+    const params = {
+      pageNumber: this.pagination.pageNum,
+      pageSize: this.pagination.pagSize,
+      sortBy: this.pagination.sortBy || 'nameEn',
+      isDescending: !!this.pagination.isDescending,
+      searchTerm: searchText || undefined,
     };
 
     this.isLoading = true;
     this._apiService
-      .get(User_Group_API.userGroup.getUserToAddToRole, requestParams)
-      .pipe(this._unsubscribeService.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res?.isSuccess) {
-            this.data = res.result.dataList || [];
-            this.pagination.totalElements = res.result?.totalCount || 0;
-          }
-          this.isLoading = false;
-        },
-        error: () => {
-          this.isLoading = false;
-        },
-      });
-  }
-
-  searchSubject = new Subject<string>();
-
-  getSelectedGroupsByUserId() {
-    // const param = { userId: this._dynamicDialogConfig.data.userId }
-    // this._apiService
-    //   .get(API_Config.userGroup.getById, param)
-    //   .pipe(this._unsubscribeService.takeUntilDestroy())
-    //   .subscribe({
-    //     next: (res: ApiRes) => {
-    //       this.selectedRows = res['result'];
-    //       this.isUpdate = this.data.length > 0
-    //     },
-    //   });
-  }
-
-  onRowSelectChange(e: any) {
-    this.selectedRows = e;
-  }
-  onSearchChange() {
-    this.searchSubject.next(this.searchTerm);
-  }
-
-  submit() {
-    this.isLoading = true;
-
-    const model = {
-      roleId: this._dynamicDialogConfig.data.roleId,
-      usersIds: this.selectedRows.map((user) => user.id),
-    };
-
-    this._apiService
-      .post(API_Config.userGroup.AddUserToRole, model)
+      .get(`tenant/roles/${this.roleId}/unassigned-users`, params)
       .pipe(
         finalize(() => (this.isLoading = false)),
         this._unsubscribeService.takeUntilDestroy()
       )
       .subscribe({
-        next: (res: ApiRes) => {
-          const successMsg = this._languageService.getTransValue(
-            'messages.createdSuccessfully'
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          const raw = res?.data ?? res?.result;
+          const items: any[] = Array.isArray(raw) ? raw : raw?.items ?? [];
+          const total = Array.isArray(raw) ? raw.length : raw?.totalCount ?? 0;
+
+          this.data = items
+            .filter((u: any) => !(u.roles || []).includes('ClientPortal'))
+            .map((u: any) => ({ ...u, name: u.nameEn }));
+
+          this.pagination.totalElements = total;
+          this.pagination = { ...this.pagination };
+
+          this.selectedRows = this.data.filter((u) =>
+            this.selectedMap.has(u.id)
           );
-          this._toastrNotifiService.displaySuccess(successMsg);
-          this._dynamicDialogRef.close({ success: true });
         },
+        error: (err) => console.error('[Dialog] GET error', err),
       });
   }
-  onSort(e: any) {
-    if (!e || !e.field) return;
 
-    const newOrderBy = e.field;
-    const newOrderByDirection = e.order === 1 ? 'ASC' : 'DSC';
+  onSearchChange() {
+    this.searchSubject.next(this.searchTerm);
+  }
 
-    if (
-      this.pagination.orderBy === newOrderBy &&
-      this.pagination.orderByDirection === newOrderByDirection
-    ) {
-      return;
+  // ───────── keep selections across pages
+  onRowSelectChange(selected: any[]) {
+    const pageIds = new Set(this.data.map((u) => u.id));
+
+    for (const id of pageIds) {
+      if (!selected.find((u) => u.id === id)) this.selectedMap.delete(id);
     }
+    for (const u of selected) this.selectedMap.set(u.id, u);
 
-    this.pagination.orderBy = newOrderBy;
-    this.pagination.orderByDirection = newOrderByDirection;
-    this.pagination.pageNum = 1;
-    this.first = 0;
+    this.selectedRows = Array.from(this.selectedMap.values());
+  }
 
+  onPageChange(e: any) {
+    this.pagination.pagSize = Number(e.rows) || 10;
+    this.pagination.pageNum =
+      Math.floor((e.first || 0) / (Number(e.rows) || 10)) + 1;
+    this.first = e?.first;
     this.getData(this.searchTerm);
   }
 
-  ngOnDestroy(): void {
+  onSort(e: any) {
+    const field = e?.field ?? e?.sortField;
+    if (!field) return;
+    const order =
+      typeof e?.order === 'number'
+        ? e.order
+        : typeof e?.sortOrder === 'number'
+          ? e.sortOrder
+          : 1;
+
+    this.pagination.sortBy = field;
+    this.pagination.isDescending = order === -1;
+    this.pagination.pageNum = 1;
+    this.first = 0;
+    this.getData(this.searchTerm);
+  }
+
+  // ───────── POST tenant/roles/{id}/users { userIds }
+  submit() {
+    if (!this.selectedRows.length) return;
+
+    this.isLoading = true;
+    const model = { userIds: Array.from(this.selectedMap.keys()) };
+
+    this._apiService
+      .post(`tenant/roles/${this.roleId}/users`, model)
+      .pipe(
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribeService.takeUntilDestroy()
+      )
+      .subscribe({
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+          this._toastrNotifiService.displaySuccess(
+            this._languageService.getTransValue('messages.createdSuccessfully')
+          );
+          this._dynamicDialogRef.close({ success: true });
+        },
+        error: (err) => {
+          this._toastrNotifiService.displayError(
+            err?.error?.message || 'Failed to assign users'
+          );
+        },
+      });
+  }
+
+  ngOnDestroy() {
     this._unsubscribeService.destroy();
     this.searchSubject.complete();
   }

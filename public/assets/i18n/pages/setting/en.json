@@ -4,10 +4,14 @@
     "sapAccountingSystem": "SAP Accounting System",
     "serverName": "Server Name",
     "databaseName": "Database Name",
+    "setting": "Setting",
     "taxes": "Taxes",
     "fees": "Fees",
     "disbursements": "Disbursements",
     "systemCurrency":"System Currency",
+        "sapAccountinginformation": "SAP Accounting Information",
+        "companyLogo": "Company Logo",
+"activateCompanyLogo": "Activate Company Logo",
     "defaultCurrency":"Default Currency"
   }
 }

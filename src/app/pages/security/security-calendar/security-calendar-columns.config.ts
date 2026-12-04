@@ -1,32 +1,35 @@
-export const SECURITY_CALENDAR=[
-     {
-    header: 'Initial',
+export const SECURITY_CALENDAR = [
+  {
+    header: 'common.initial',
     field: 'initial',
+    sortable: true,            
   },
   {
-    header: 'Name',
+    header: 'common.name',
     field: 'name',
+    sortable: true,
   },
   {
-    header: 'Title',
-    field: 'title',
+    header: 'users.titleuser',
+    field: 'titleName',
+    sortable: true,           
   },
   {
-    header: 'View',
-    field: 'view',
+    header: 'matters.view',
+    field: 'canView',
     isCheck: true,
     style: { 'min-width': '100px' },
   },
   {
-    header: 'Update',
-    field: 'edit',
+    header: 'matters.update',
+    field: 'canEdit',
     isCheck: true,
     style: { 'min-width': '100px' },
   },
   {
-    header: 'Private',
-    field: 'private',
+    header: 'matters.isPrivate',
+    field: 'canSeePrivate',
     isCheck: true,
     style: { 'min-width': '100px' },
   },
-]
+];

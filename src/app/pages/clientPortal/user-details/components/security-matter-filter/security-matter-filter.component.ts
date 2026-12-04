@@ -42,7 +42,7 @@ export class SecurityMatterFilterComponent extends FormBaseClass implements OnIn
         className: 'w-1/2 text-sm',
         
         props: {
-          placeholder: this._languageService.getTransValue('Select User'),
+          placeholder: this._languageService.getTransValue('common.selectUser'),
           optionsArr: getOptionsArray(this.lookupsData.result, 'id', 'name'),
           onChange: (e: any) => this.onSubmit()
 

@@ -11,7 +11,6 @@ export function matterDetailsEditorFields(
   const isLitigation = (model: any) => model?.isLitigation === true;
 
   return [
-    // ============================ Main Info ============================
     {
       fieldGroupClassName:
         'grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 bg-white rounded-2xl my-4 p-6',

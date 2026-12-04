@@ -1,5 +1,12 @@
-import { Component, inject, input, InputSignal, OnInit } from '@angular/core';
-import { combineLatest, finalize } from 'rxjs';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  input,
+  InputSignal,
+  OnInit,
+} from '@angular/core';
+import { catchError, combineLatest, finalize, forkJoin, of } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
@@ -25,53 +32,124 @@ import { SharedSkeletonGridComponent } from 'src/app/@shared/components/shared-s
 export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
   _authService = inject(AuthService);
   expensesIdentifier: InputSignal<any> = input();
+  cdr = inject(ChangeDetectorRef);
 
   ngOnInit(): void {
-    this.initForm();
     this.getLookupsData();
-    //console.log('ExpensesEditorComponent');
   }
+
   override getLookupsData(): void {
     this.isLoading = true;
 
     combineLatest({
-      lawyers: this._apiService.get(API_Config.responsibleLawyerSecurity.get),
-      matters: this._apiService.get(API_Config.general.getMatterCodes),
-      holds: this._apiService.get(API_Config.general.getAllBillingHold),
-      types: this._apiService.get(API_Config.general.getAllBillingType),
+      lawyers: this._apiService.get('users/lookup', {
+        isLawyer: true,
+      }),
+
+      matters: this._apiService.get('lookups/Matters'),
+
+      lookups: this._apiService.get('lookups', {
+        'types[0]': 'expenseTypes',
+        'types[1]': 'billingHolds',
+      }),
     })
       .pipe(
         finalize(() => (this.isLoading = false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res) => {
-          this.lookupsData = res;
+        next: (res: any) => {
+          this.lookupsData = {
+            lawyers:
+              res.lawyers?.data?.items ??
+              res.lawyers?.data ??
+              res.lawyers?.result?.items ??
+              res.lawyers?.result ??
+              [],
+
+            matters:
+              res.matters?.data?.items ?? res.matters?.result?.items ?? [],
+
+            types:
+              res.lookups?.data?.expenseTypes ??
+              res.lookups?.result?.expenseTypes ??
+              [],
+
+            holds:
+              res.lookups?.data?.billingHolds ??
+              res.lookups?.result?.billingHolds ??
+              [],
+          };
+
           this.initForm();
+          this.setFormData();
+          this.cdr.detectChanges();
+        },
+
+        error: (err) => {
+          console.error('Expenses Lookups Error:', err);
+          this._toastrNotifiService.displayError(
+            'Failed to load expenses dropdowns',
+          );
         },
       });
   }
+
   override initForm(): void {
     this.formlyFields = expensesEditorFormlyFields(this);
-    this.setFormData();
   }
-  setFormData() {
-    if (!this.expensesIdentifier()) return;
-    const param = {
-      id: this.expensesIdentifier(),
-    };
+
+  setFormData(): void {
+    const expenseId = this.expensesIdentifier();
+
+    if (!expenseId) return;
+
     this._apiService
-      .get(API_Config.billingExpenses.getById, param)
+      .get(`${API_Config.billingExpenses.getById}/${expenseId}`)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.formlyModel = res.result;
-            this.formlyModel.date = res.result.date?.split('T')[0];
+        next: (res: any) => {
+          const expense = res?.data ?? res?.result;
+
+          if (!expense) {
+            console.error('Expense data not found:', res);
+            return;
           }
+
+          this.formlyModel = {
+            matterId: expense.matterId,
+            matter: expense.matterCode,
+
+            typeId: expense.expenseTypeId,
+            type: expense.expenseTypeName,
+
+            check_Receipt: expense.receiptNumber,
+
+            quantity: expense.quantity,
+            price: expense.unitPrice,
+            amount: expense.amount,
+
+            date: expense.date?.split('T')[0],
+
+            paidToReceivedFrom: expense.paidTo,
+
+            lawyerId: expense.userId,
+            lawyerName: expense.userName,
+
+            explanation: expense.explanation,
+
+            holdId: expense.hold,
+            hold: expense.holdName,
+          };
+
+          console.log('Expense Form Model:', this.formlyModel);
+        },
+        error: (err) => {
+          console.error('Get Expense By Id Error:', err);
         },
       });
   }
+
   calcAmount() {
     const price = +this.formlyModel.price;
     const quantity = +this.formlyModel.quantity;
@@ -83,6 +161,7 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
       }
     }
   }
+
   cancel() {
     const savedFilters = this._route.snapshot.queryParams['savedFilters'];
     this._router.navigate(['/accounts/expenses'], {
@@ -95,17 +174,27 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
       this.formly.markAllAsTouched();
       return;
     }
-    this.formlyModel.amount = this.formlyModel?.amount?.toString();
-    this.formlyModel.lawyerName = this.lookupsData.lawyers.result.find(
-      (obj: any) => obj.id === this.formlyModel.lawyerId,
-    )?.name;
-    const requestPayload = this.expensesIdentifier()
-      ? {
-          ...this.formlyModel,
-          id: this.expensesIdentifier(),
-        }
-      : [this.formlyModel];
+
+    const model = this.formlyModel;
+
+    const requestPayload = {
+      matterId: Number(model.matterId),
+      userId: model.lawyerId,
+      date: new Date(model.date).toISOString(),
+      expenseTypeId: Number(model.typeId),
+      quantity: Number(model.quantity),
+      unitPrice: Number(model.price),
+      amount: Number(model.amount),
+      isBillable: true,
+      receiptNumber: model.check_Receipt,
+      paidTo: model.paidToReceivedFrom,
+      explanation: model.explanation,
+      hold: Number(model.holdId),
+      submit: true,
+    };
+
     this.isSubmitted = true;
+
     this._apiService
       .post(
         this.expensesIdentifier()
@@ -127,7 +216,6 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
             queryParams: { savedFilters },
           });
         },
-
         error: (err) => {
           console.log(err);
 

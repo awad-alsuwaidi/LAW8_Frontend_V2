@@ -23,7 +23,6 @@ export function preBillsMainEditorFields(
           type: 'select',
           props: {
             label: THIS._languageService.getTransValue('matters.title'),
-            placeholder: 'Select matter...',
             virtualScroll: false,
             required: true,
             optionsArr: [],
@@ -45,7 +44,6 @@ export function preBillsMainEditorFields(
           type: 'input',
           props: {
             label: THIS._languageService.getTransValue('billing.invoiceNumber'),
-            placeholder: 'Enter invoice number',
             pKeyFilter: 'int',
             iconClassStyle: 'p-input-icon-right',
             onKeyUp: (e: number) => THIS.billInvoiceNumberCheck(e),
@@ -56,7 +54,6 @@ export function preBillsMainEditorFields(
           type: 'select',
           props: {
             label: THIS._languageService.getTransValue('billing.template'),
-            placeholder: 'Choose template...',
             required: true,
             optionsArr: [],
           },

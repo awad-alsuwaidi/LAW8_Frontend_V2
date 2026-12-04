@@ -3,7 +3,7 @@ import { ProfileEditorComponent } from './profile-editor.component';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 
 export function profileBaseEditorFormlyConfig(
-  THIS: ProfileEditorComponent
+  THIS: ProfileEditorComponent,
 ): FormlyFieldConfig[] {
   return [
     {
@@ -50,8 +50,7 @@ export function profileBaseEditorFormlyConfig(
               type: 'phone',
               props: {
                 label: THIS._languageService.getTransValue('profile.mobile'),
-                                disabled:true,
-
+                disabled: true,
               },
               hooks: {
                 onInit: (field) => {
@@ -72,7 +71,7 @@ export function profileBaseEditorFormlyConfig(
               type: 'input',
               props: {
                 label: THIS._languageService.getTransValue('profile.role'),
-                 disabled:true,
+                disabled: true,
               },
             },
             {
@@ -80,75 +79,59 @@ export function profileBaseEditorFormlyConfig(
               type: 'input',
               props: {
                 label: THIS._languageService.getTransValue('profile.team'),
-                                disabled:true,
-                optionsArr: getOptionsArray(
-                  THIS.lookupsData?.department?.result,
-                  'id',
-                  'name'
-                ),
+                disabled: true,
               },
             },
-           
-//             {
-//   key: 'DashBoardTempletId',
-//   type: 'select',
-//   props: {
-//     showFilter: false,
-//     label: 'Default Dashboard',
-//     optionsArr: [
-//       { label: 'Dashboard Mode 1', value: 1 },
-//       { label: 'Dashboard Mode 2', value: 2 },
-//       { label: 'Manager Mode', value: 3 },
-//     ],
-//   },
-// },
-
-{
-  className: 'col-span-2', 
-  fieldGroup: [
-
-    {
-      template: `
+            {
+              className: 'col-span-2',
+              fieldGroup: [
+                {
+                  template: `
         <div class="mt-2 mb-2">
           <div class="border-t border-gray-200 mb-2"></div>
           <p class="text-xs text-gray-400 font-semibold uppercase">
           </p>
         </div>
-      `
-    },
+      `,
+                },
 
-    {
-      fieldGroupClassName: 'grid md:grid-cols-2 gap-6',
-      fieldGroup: [
+                {
+                  fieldGroupClassName: 'grid md:grid-cols-2 gap-6',
+                  fieldGroup: [
+                    {
+                      key: 'defUsrId',
+                      type: 'select',
+                      props: {
+                        label: THIS._languageService.getTransValue(
+                          'profile.default_user_id',
+                        ),
+                        optionsArr: getOptionsArray(
+                          (THIS as any).lookupsData?.users ?? [],
+                          'userId',
+                          (
+                            (
+                              THIS as any
+                            )._languageService?.getSelectedLanguage?.() || 'en'
+                          ).startsWith('ar')
+                            ? 'nameAr'
+                            : 'nameEn',
+                        ),
+                      },
+                    },
 
-        {
-          key: 'defUsrId',
-          type: 'select',
-          props: {
-            label: THIS._languageService.getTransValue('profile.default_user_id'),
-            optionsArr: getOptionsArray(
-              THIS.lookupsData.defUsr.result,
-              'id',
-              'name'
-            ),
-          },
-        },
-
-        {
-          key: 'dashBoardTempletId',
-          type: 'select',
-          props: {
-            label: 'Default Dashboard',
-            showFilter:false,
-            optionsArr: THIS.dashboardTemplateOptions,
-          },
-        },
-
-      ]
-    }
-
-  ]
-}
+                    {
+                      key: 'dashBoardTempletId',
+                      type: 'select',
+                      props: {
+                        label: 'Default Dashboard',
+                        showFilter: false,
+                        optionsArr: THIS.dashboardTemplateOptions,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
           ],
         },
       ],
@@ -156,7 +139,7 @@ export function profileBaseEditorFormlyConfig(
   ];
 }
 export function profilePersonalEditorFormlyConfig(
-  THIS: ProfileEditorComponent
+  THIS: ProfileEditorComponent,
 ): FormlyFieldConfig[] {
   return [
     {
@@ -185,9 +168,13 @@ export function profilePersonalEditorFormlyConfig(
           props: {
             label: THIS._languageService.getTransValue('profile.country'),
             optionsArr: getOptionsArray(
-              THIS.lookupsData?.country?.result,
+              (THIS as any).lookupsData?.countries ?? [],
               'id',
-              'name'
+              (
+                (THIS as any)._languageService?.getSelectedLanguage?.() || 'en'
+              ).startsWith('ar')
+                ? 'nameAr'
+                : 'nameEn',
             ),
           },
         },

@@ -1,6 +1,20 @@
-import { Component, effect, EventEmitter, inject, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  effect,
+  EventEmitter,
+  inject,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { MenuModule } from 'primeng/menu';
-import { trigger, state, style, animate, transition } from '@angular/animations';
+import {
+  trigger,
+  state,
+  style,
+  animate,
+  transition,
+} from '@angular/animations';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { ClickOutsideDirective } from '../../../../@shared/directives/click-outside.directive';
 import { SharedModule } from '@shared/shared.module';
@@ -10,18 +24,25 @@ import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { ApiRes } from 'src/app/@core/models/apiRes-model';
-import { DashboardModeService } from 'src/app/pages/dashboard/Service/dashboard-mode.service';
+import { DashboardMode, DashboardModeService } from 'src/app/pages/dashboard/Service/dashboard-mode.service';
+import {
+  extractPayload,
+  isApiSuccess,
+  mapProfile,
+} from 'src/app/pages/profile/interface/profile.mapper';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 @Component({
   selector: 'app-user',
   templateUrl: './app-user.component.html',
   styleUrls: ['./app-user.component.scss'],
-  standalone:true,
-  imports:[
+  standalone: true,
+  imports: [
     MenuModule,
     SharedModule,
     CommonModule,
     ClickOutsideDirective,
-    NgOptimizedImage
+    NgOptimizedImage,
   ],
   animations: [
     trigger('openClose', [
@@ -46,85 +67,118 @@ import { DashboardModeService } from 'src/app/pages/dashboard/Service/dashboard-
     ]),
   ],
 })
-export class AppUserComponent implements OnInit,OnDestroy{
+export class AppUserComponent implements OnInit, OnDestroy {
   dashboardMode?: 1 | 2 | 3;
+  public isOpen = false;
+  _authService = inject(AuthService);
+  _apiService = inject(ApiService);
+  _unsubscribe = inject(UnsubscribeService);
+  userProfile!: UserProfileDto;
+  _modeService = inject(DashboardModeService);
+  isLoading = true;
+  private _router = inject(Router);
 
   @Output() dashboardModeChange = new EventEmitter<1 | 2 | 3>();
-_modeService = inject(DashboardModeService);
-changeMode(mode: 1 | 2 | 3) {
-  this._modeService.setMode(mode);
-  this.isOpen = false;
-  // this.saveDefaultDashboardMode(mode); 
-}
-closeAndRun(action: () => void) {
-  this.isOpen = false;
-  action();
-}
 
-saveDefaultDashboardMode(mode: 1 | 2 | 3) {
-  const formData = new FormData();
-  formData.append('dashBoardTempletId', String(mode)); 
-
-  this._apiService
-    .post(API_Config.profile.update, formData)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: ApiRes) => {
-        if (res?.isSuccess) {
-          this._authService.updateUserProfile(res.result);
-          this._modeService.setMode(mode);
-        }
-      },
+  constructor() {
+    effect(() => {
+      const user = this._authService.getUserProfile();
+      this.userProfile = user;
+      this.isLoading = !user?.id;
     });
-}
+  }
+  changeMode(mode: 1 | 2 | 3) {
+    this._modeService.setMode(mode);
+    this.isOpen = false;
+  }
+  closeAndRun(action: () => void) {
+    this.isOpen = false;
+    action();
+  }
 
-get currentDashboardMode(): 1 | 2 | 3 {
+  saveDefaultDashboardMode(mode: 1 | 2 | 3) {
+    const formData = new FormData();
+    formData.append('DashBoardTempletId', String(mode));
+    this._apiService
+      .put(API_Config.profile.update, formData)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          if (isApiSuccess(res)) {
+            this._authService.updateUserProfile(
+              mapProfile(extractPayload(res)),
+            );
+            this._modeService.setMode(mode);
+          }
+        },
+      });
+  }
+
+get currentDashboardMode(): DashboardMode | null {
   return this._modeService.getCurrentMode();
 }
 
-  public isOpen = false;
-  _authService=inject(AuthService);
-  _apiService=inject(ApiService)
-_unsubscribe=inject(UnsubscribeService)
-userProfile!: UserProfileDto;
-
-isLoading = true;
-
-constructor() {
-  effect(() => {
-    const user = this._authService.getUserProfile();
-    this.userProfile = user;
-    this.isLoading = !user?.id; 
-  });
-}
-
-toggleMenu() {
-  if (!this.userProfile?.id) return; 
-  this.isOpen = !this.isOpen;
-}
-  ngOnInit(): void {
-    this.getProfileData()
+  toggleMenu() {
+    if (!this.userProfile?.id) return;
+    this.isOpen = !this.isOpen;
   }
-  
-  getProfileData() {
-  this._apiService.get(API_Config.profile.get)
+  ngOnInit(): void {
+    this.getProfileData();
+
+    this._router.events
+      .pipe(
+        filter(
+          (event): event is NavigationEnd => event instanceof NavigationEnd,
+        ),
+        filter((event) => event.urlAfterRedirects.includes('/dashboard')),
+        this._unsubscribe.takeUntilDestroy(),
+      )
+      .subscribe(() => {
+        this.getProfileData();
+      });
+  }
+
+getProfileData(): void {
+  this._apiService
+    .get(API_Config.profile.get)
     .pipe(this._unsubscribe.takeUntilDestroy())
     .subscribe({
-      next: (res: ApiRes) => {
-        if (!res?.isSuccess) return;
-        this.userProfile = { ...res.result };
-        this._authService.updateUserProfile(res.result);
+      next: (res: any) => {
+        if (!isApiSuccess(res)) return;
+
+        const raw = extractPayload(res);
+        const mapped = mapProfile(raw, 'en');
+
+        this.userProfile = mapped;
+        this._authService.updateUserProfile(mapped);
+
+        const dashboardNames: Record<string, 1 | 2 | 3> = {
+          litigation: 1,
+          corporate: 2,
+          manager: 3,
+        };
+
+        const rawMode =
+          raw?.defaultDashboard ??
+          raw?.dashBoardTempletId ??
+          raw?.dashboardTempletId;
+
+        const mode =
+          dashboardNames[String(rawMode).toLowerCase()] ??
+          Number(rawMode);
+
+        if ([1, 2, 3].includes(mode)) {
+          this._modeService.setMode(mode as 1 | 2 | 3);
+        }
       },
-      error: (err) => console.error('API error:', err)
+      error: (err) => console.error('Profile API error:', err),
     });
 }
 
-get hasUserData(): boolean {
-  return !!this.userProfile?.name; 
-}
-
-  ngOnDestroy(): void {
-    this._unsubscribe.destroy()
+  get hasUserData(): boolean {
+    return !!this.userProfile?.id;
   }
-
+  ngOnDestroy(): void {
+    this._unsubscribe.destroy();
+  }
 }

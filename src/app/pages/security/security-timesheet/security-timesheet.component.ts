@@ -6,8 +6,6 @@ import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubsc
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { SECURITY_TIMESHEET } from './security-timesheet-columns.config';
 import { ApiService } from 'src/app/@core/api/api.service';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { finalize } from 'rxjs';
 import { SecurityTimesheetFilterEditorComponent } from './components/security-timesheet-filter-editor/security-timesheet-filter-editor.component';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
@@ -35,115 +33,315 @@ export class SecurityTimesheetComponent implements OnDestroy {
   _toastrNotifiService = inject(ToastrNotifiService);
   private _permissionService = inject(PermissionService);
 
+  /** كل الصفوف الراجعة من السيرفر (نداء واحد) */
+  protected allData: any[] = [];
+  /** الصفحة الحالية للعرض */
   protected data: any[] = [];
   protected columns: any[] = [];
+
+  /** snapshot لكل صف — عشان نعرف إيه اللي اتغير في الـ checkbox */
+  private previousState = new Map<string, any>();
+
   protected pagination: any = {
-    pagSize: PAGESIZE,
+    pagSize: PAGESIZE || 10,
     pageNum: 1,
-    orderByDirection: 'ASC',
+    sortBy: 'name',
+    isDescending: false,
+    search: '',
+    userId: null,
+    totalElements: 0,
   };
+
   protected first!: number;
-  protected isLoading!: boolean;
-  protected isSubmitted!: boolean;
-  protected updatedRows: any[] = [];
+  protected isLoading = false;
+  protected isSubmitted = false;
   protected canUpdateTimesheet = false;
 
   constructor() {
-    // 👇 تحقق من البيرميشن
-    this.canUpdateTimesheet = this._permissionService.hasPermission('Update_Security_Timesheet');
+    this.canUpdateTimesheet = this._permissionService.hasPermission(
+      'Update_Security_Timesheet',
+    );
 
-    // 👇 لو معهوش بيرميشن نخفي الأعمدة View و Add
-    this.columns = SECURITY_TIMESHEET.filter(col => {
-      if (!this.canUpdateTimesheet && ['view', 'add'].includes(col.field)) {
+    this.columns = SECURITY_TIMESHEET.filter((col) => {
+      if (
+        !this.canUpdateTimesheet &&
+        ['canView', 'canAdd'].includes(col.field)
+      ) {
         return false;
       }
       return true;
     });
   }
 
+  private delegatesUrl(userId: string): string {
+    return `TimesheetSecurity/delegates/${userId}`;
+  }
+
+  // ───────────────────────── Filter ─────────────────────────
   onFilter(e: any) {
-    this.pagination = { ...this.pagination, ...e };
-    this.getData();
-  }
-
-  onCheck(e: any) {
-    let row = e;
-    let rowIndex = this.updatedRows.findIndex((obj) => obj == row);
-    if (rowIndex != -1) {
-      this.updatedRows[rowIndex] = row;
-    } else {
-      this.updatedRows.push(row);
-    }
-  }
-
-  onPageChange(e: any) {
-    this.pagination.pagSize = Number(e.rows);
-    this.pagination.pageNum = e.first / e.rows + 1;
-    this.first = e?.first;
-    this.getData();
-  }
-
-  onSort(e: any) {
-    if (!e || !e.field) return;
-
-    const newOrderBy = e.field;
-    const newOrderByDirection = e.order === 1 ? 'ASC' : 'DSC';
-
+    const normalized: any = { ...e };
     if (
-      this.pagination.orderBy === newOrderBy &&
-      this.pagination.orderByDirection === newOrderByDirection
+      normalized.searchTerm !== undefined &&
+      normalized.search === undefined
     ) {
+      normalized.search = normalized.searchTerm;
+    }
+    if (
+      normalized.orderByDirection !== undefined &&
+      normalized.isDescending === undefined
+    ) {
+      normalized.isDescending =
+        String(normalized.orderByDirection).toUpperCase() === 'DESC';
+    }
+    if (normalized.orderBy !== undefined && normalized.sortBy === undefined) {
+      normalized.sortBy = normalized.orderBy;
+    }
+    delete normalized.searchTerm;
+    delete normalized.orderByDirection;
+    delete normalized.orderBy;
+
+    normalized.sortBy = normalized.sortBy ?? this.pagination.sortBy;
+    normalized.isDescending =
+      normalized.isDescending ?? this.pagination.isDescending;
+
+    const prevUserId = this.pagination.userId;
+    const prevSearch = this.pagination.search ?? '';
+
+    this.pagination = { ...this.pagination, ...normalized };
+
+    const currentUserId = this.pagination.userId;
+    const currentSearch = this.pagination.search ?? '';
+
+    if (currentUserId && currentUserId !== prevUserId) {
+      this.allData = [];
+      this.data = [];
+      this.previousState.clear();
+      this.pagination.pageNum = 1;
+      this.getData();
       return;
     }
 
-    this.pagination.orderBy = newOrderBy;
-    this.pagination.orderByDirection = newOrderByDirection;
-    this.pagination.pageNum = 1;
-    this.first = 0;
+    if (currentUserId && currentSearch !== prevSearch) {
+      this.pagination.pageNum = 1;
+      this.applyPagination();
+      return;
+    }
 
-    this.getData();
+    if (!currentUserId) {
+      this.allData = [];
+      this.data = [];
+      this.previousState.clear();
+      this.pagination.totalElements = 0;
+    }
   }
 
+  // ───────────────────────── Checkbox (with View-as-master rule) ─────────────────────────
+  onCheck(e: any) {
+    const key = e?.ownerUserId ?? e?.id;
+    if (!key) return;
+
+    const prev = this.previousState.get(key);
+    const updated = { ...e };
+
+    if (prev) {
+      // ✅ canAdd اتعلّم → canView يتعلم تلقائيًا
+      if (!prev.canAdd && updated.canAdd) {
+        updated.canView = true;
+      }
+      // ✅ canView اتشال → canAdd يتشال تلقائيًا
+      if (prev.canView && !updated.canView) {
+        updated.canAdd = false;
+      }
+    }
+
+    // حدّث allData (replace عشان الـ shared-table يشوف التغيير)
+    const idx = this.allData.findIndex((r) => (r.ownerUserId ?? r.id) === key);
+    if (idx !== -1) this.allData[idx] = updated;
+
+    // حدّث الـ snapshot
+    this.previousState.set(key, { ...updated });
+
+    // re-render
+    this.applyPagination();
+  }
+
+  // ───────────────────────── Sort ─────────────────────────
+  onSort(e: any) {
+    const field = e?.field ?? e?.sortField;
+    if (!field) return;
+
+    const order =
+      typeof e?.order === 'number'
+        ? e.order
+        : typeof e?.sortOrder === 'number'
+          ? e.sortOrder
+          : 1;
+
+    this.pagination.sortBy = field;
+    this.pagination.isDescending = order === -1;
+    this.pagination.pageNum = 1;
+    this.first = 0;
+    this.applyPagination();
+  }
+
+  // ───────────────────────── Page ─────────────────────────
+  onPageChange(e: any) {
+    this.pagination.pagSize = Number(e.rows) || 10;
+    this.pagination.pageNum =
+      Math.floor((e.first || 0) / (Number(e.rows) || 10)) + 1;
+    this.first = e?.first;
+    this.applyPagination();
+  }
+
+  // ───────────────────────── GET delegates/{userId} ─────────────────────────
   getData() {
-    if (!this.pagination.userId) return;
+    const userId = this.pagination.userId;
+    if (!userId) return;
+
     this.isLoading = true;
     this._apiService
-      .get(API_Config.timesheetSecurity.get, this.pagination)
+      .get(this.delegatesUrl(userId))
       .pipe(
         finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
+        this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.isSuccess) {
-            this.data = res.result.dataList;
-            this.pagination.totalElements = res.result.totalCount;
-            this.pagination = { ...this.pagination };
-          }
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          const list = Array.isArray(res?.data)
+            ? res.data
+            : Array.isArray(res?.result)
+              ? res.result
+              : Array.isArray(res?.result?.dataList)
+                ? res.result.dataList
+                : [];
+
+          this.allData = list.map((item: any) => ({
+            ...item,
+            id: item.ownerUserId ?? item.id,
+          }));
+
+          // ── snapshot لكل صف (نقطة البداية)
+          this.previousState = new Map(
+            this.allData.map((item) => [
+              item.ownerUserId ?? item.id,
+              { ...item },
+            ]),
+          );
+
+          this.pagination.pageNum = 1;
+          this.applyPagination();
         },
+        error: (err) => console.error('[Timesheet] GET error', err),
       });
   }
 
-  onSubmit() {
-    let model = {
-      userId: this.pagination?.userId,
-      tmsList: this.updatedRows.map((item) => ({
-        userId: item.id,
-        add: item.add,
-        view: item.view,
-      })),
+  // ───────────────────────── Client filter/sort/page ─────────────────────────
+  private applyPagination() {
+    const search = (this.pagination.search || '').toLowerCase().trim();
+
+    const filtered = search
+      ? this.allData.filter(
+          (r) =>
+            (r.initial || '').toLowerCase().includes(search) ||
+            (r.name || '').toLowerCase().includes(search) ||
+            (r.titleName || '').toLowerCase().includes(search),
+        )
+      : this.allData.slice();
+
+    const sortBy = this.pagination.sortBy || 'name';
+    const isDesc = !!this.pagination.isDescending;
+    filtered.sort((a, b) => {
+      const av = (a?.[sortBy] ?? '').toString().toLowerCase();
+      const bv = (b?.[sortBy] ?? '').toString().toLowerCase();
+      const cmp = av.localeCompare(bv);
+      return isDesc ? -cmp : cmp;
+    });
+
+    const total = filtered.length;
+    const rawSize = Number(this.pagination.pagSize);
+    const pageSize = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : 10;
+
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (!this.pagination.pageNum || this.pagination.pageNum < 1)
+      this.pagination.pageNum = 1;
+    if (this.pagination.pageNum > totalPages)
+      this.pagination.pageNum = totalPages;
+
+    const start = (this.pagination.pageNum - 1) * pageSize;
+    this.data = filtered.slice(start, start + pageSize);
+
+    this.pagination = {
+      ...this.pagination,
+      pagSize: pageSize,
+      totalElements: total,
     };
+  }
+
+  // ───────────────────────── Save (PUT delegates/{userId}) ─────────────────────────
+  onSubmit() {
+    const userId = this.pagination.userId;
+    if (!userId) {
+      this._toastrNotifiService.displayError(
+        this._languageService.getTransValue('messages.selectUserFirst') ||
+          'Please select a user first',
+      );
+      return;
+    }
+
+    const items = this.allData
+      .filter((r) => r.canView || r.canAdd)
+      .map((r) => ({
+        ownerUserId: r.ownerUserId ?? r.id,
+        canAdd: !!r.canAdd,
+        canView: !!r.canView,
+      }));
+
     this.isSubmitted = true;
     this._apiService
-      .post(API_Config.timesheetSecurity.update, model)
+      .put(this.delegatesUrl(userId), { items })
       .pipe(
         finalize(() => (this.isSubmitted = false)),
-        this._unsubscribe.takeUntilDestroy()
+        this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: () => {
-          const text = this._languageService.getTransValue('messages.updateSuccessfully');
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          const list = Array.isArray(res?.data)
+            ? res.data
+            : Array.isArray(res?.result)
+              ? res.result
+              : null;
+
+          if (Array.isArray(list)) {
+            this.allData = list.map((item: any) => ({
+              ...item,
+              id: item.ownerUserId ?? item.id,
+            }));
+
+            this.previousState = new Map(
+              this.allData.map((item) => [
+                item.ownerUserId ?? item.id,
+                { ...item },
+              ]),
+            );
+
+            this.applyPagination();
+          }
+
+          const text = this._languageService.getTransValue(
+            'messages.updateSuccessfully',
+          );
           this._toastrNotifiService.displaySuccess(text);
+        },
+        error: (err) => {
+          this._toastrNotifiService.displayError(
+            err?.error?.message || 'Failed to save',
+          );
         },
       });
   }

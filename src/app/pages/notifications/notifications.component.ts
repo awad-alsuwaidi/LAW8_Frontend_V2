@@ -1,136 +1,18 @@
-// import { Component, inject, OnDestroy, OnInit } from '@angular/core';
-// import { API_Config } from 'src/app/@core/api/api-config/api.config';
-// import { ApiService } from 'src/app/@core/api/api.service';
-// import { ApiRes } from 'src/app/@core/models/apiRes-model';
-// import { PAGESIZE } from 'src/app/@core/utilities/defines';
-// import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
-// import { SharedSearchComponent } from 'src/app/@shared/components/shared-search/shared-search.component';
-// import { SharedTableComponent } from 'src/app/@shared/components/shared-table/shared-table.component';
-// import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
-// import { SharedModule } from 'src/app/@shared/shared.module';
-// import { Notifications_Columns } from './notifications-columns.config';
-// import { Router } from '@angular/router';
-// import { data } from './notifications.fake';
-// import { DialogService } from 'primeng/dynamicdialog';
-// import { NotificationFilterEditorComponent } from './components/notification-filter-editor/notification-filter-editor.component';
-
-// @Component({
-//   selector: 'app-notifications',
-//   standalone: true,
-//   imports: [
-//     SharedButtonComponent,
-//     SharedTableComponent,
-//     SharedModule,
-//     SharedSearchComponent,
-//   ],
-//   templateUrl: './notifications.component.html',
-//   styleUrl: './notifications.component.scss',
-// })
-// export class NotificationsComponent implements OnInit, OnDestroy {
-//   protected _router = inject(Router);
-//   private _apiService = inject(ApiService);
-//   private _unsubscribe = inject(UnsubscribeService);
-//   private _dialogService = inject(DialogService);
-//   protected pagination: any = {
-//     pagSize: PAGESIZE,
-//     pageNum: 1,
-//     orderByDirection: 'ASC',
-//   };
-//   data: any[] = [];
-//   columns = Notifications_Columns;
-//   selectedRows: any;
-//   ngOnInit(): void {
-//     this.getData();
-//   }
-//   markAllRead() {}
-//   openFilterEditor() {
-//     const ref = this._dialogService.open(NotificationFilterEditorComponent, {
-//       header: 'Filter',
-//       width: '40vw',
-//     });
-//     ref.onClose.pipe(this._unsubscribe.takeUntilDestroy()).subscribe({
-//       next: (res) => {
-//         if (res) {
-//           console.log('filter', res);
-//         }
-//       },
-//     });
-//   }
-//   toggleRead(rowData: any) {
-//     const payload = {
-//       id: rowData.id,
-//       seen: !rowData.seen,
-//     };
-//   }
-//   searchValueChange(value: string): void {
-//     this.pagination.search = value;
-//     this.pagination.pageNum = 1;
-//     this.getData();
-//   }
-
-//   onPageChange(e: any) {
-//     this.pagination.pagSize = Number(e.rows);
-//     this.pagination.pageNum = e.first / e.rows + 1;
-//     this.getData();
-//   }
-
-//   getData(): void {
-//     this.data = data;
-//     this.selectedRows = this.data.filter((obj) => !obj.seen);
-//   }
-//   ngOnDestroy(): void {
-//     this._unsubscribe.destroy();
-//   }
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
-import { ApiService } from 'src/app/@core/api/api.service';
+import { DialogService } from 'primeng/dynamicdialog';
 import { PAGESIZE } from 'src/app/@core/utilities/defines';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
 import { SharedSearchComponent } from 'src/app/@shared/components/shared-search/shared-search.component';
 import { SharedTableComponent } from 'src/app/@shared/components/shared-table/shared-table.component';
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
-import { DialogService } from 'primeng/dynamicdialog';
-import { MessageService } from 'primeng/api';
+import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { Notifications_Columns } from './notifications-columns.config';
 import { NotificationFilterEditorComponent } from './components/notification-filter-editor/notification-filter-editor.component';
-import { NotificationStatus } from './notification-status.enum';
-import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
-import { SharedConfirmDialogComponent } from 'src/app/@shared/components/shared-confirm-dialog/shared-confirm-dialog.component';
-import { ConfirmDialogType } from 'src/app/@shared/enums/confirm-dialog-type';
-
-interface NotificationDto {
-  id: number;
-  law_MatterId: number | null; 
-  lable: string;
-  module: string;
-  message: string;
-  activity: string;     
-  actionDate: string;
-  statusId: NotificationStatus;
-  byUser?: string;
-  type?: string;
-  hasAccess?: boolean;
-  isDeleted?: boolean;
-  stageId?: number;
-}
+import { NotificationDto } from 'src/app/layout/components/topbar/app-notification/interface/notification.interface';
+import { NotificationsService } from 'src/app/layout/components/topbar/app-notification/service/notifications.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-notifications',
@@ -143,29 +25,23 @@ interface NotificationDto {
   ],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
-  providers: [MessageService],
 })
 export class NotificationsComponent implements OnInit, OnDestroy {
-  readonly notificationStatus = NotificationStatus;
-
-  protected _router = inject(Router);
-  private _apiService = inject(ApiService);
+  private _router = inject(Router);
+  private _svc = inject(NotificationsService);
   private _unsubscribe = inject(UnsubscribeService);
   private _dialogService = inject(DialogService);
-  private _messageService = inject(MessageService);
-  _toastrNotifiService = inject(ToastrNotifiService);
-  _languageService = inject(LanguageService);
+  private _toastr = inject(ToastrNotifiService);
+  private _lang = inject(LanguageService);
 
   loading = false;
-
   filterModel: any = {};
-first = 0; 
-  protected pagination: any = {
+  first = 0;
+  pagination: any = {
     pagSize: PAGESIZE,
     pageNum: 1,
-    orderBy: 'actionDate',
+    orderBy: 'createdAtUtc',
     orderByDirection: 'DESC',
-    search: null,
     totalElements: 0,
   };
 
@@ -173,364 +49,324 @@ first = 0;
   columns = Notifications_Columns;
   selectedRows: NotificationDto[] = [];
 
-  readCount = 0;
   unreadCount = 0;
+  readCount = 0;
 
   ngOnInit(): void {
+    this._svc.connect();
+
+    // ✅ بدل unreadCount$ — اشترك على الاتنين
+    this._svc.counts$
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe((c) => {
+        this.unreadCount = c.unreadCount;
+        this.readCount = c.readCount;
+      });
+
+    this._svc.incoming$
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe((n) => {
+        if (
+          this.pagination.pageNum !== 1 ||
+          this.pagination.orderByDirection !== 'DESC'
+        )
+          return;
+        this.data = [n, ...this.data.filter((x) => x.id !== n.id)].slice(
+          0,
+          this.pagination.pagSize,
+        );
+        this.pagination = {
+          ...this.pagination,
+          totalElements: this.pagination.totalElements + 1,
+        };
+        this.syncSelected();
+      });
+
+    this._svc.refreshCount(); // يجيب الـ 3 أرقام لأول مرة
     this.getData();
   }
 
-markAllRead() {
-  this._apiService
-    .get(API_Config.notification.remarkAll)
+  getData(): void {
+    this.loading = true;
+    this._svc
+      .getMy(this.buildParams())
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res) => {
+          const { items, total } = this._svc.extractList(res);
+          this.data = items;
+          this.pagination = { ...this.pagination, totalElements: total };
+          this.syncSelected();
+          this.loading = false;
+        },
+        error: (err) => {
+          console.error('[notifications] request failed', err);
+          this.data = [];
+          this.selectedRows = [];
+          this.pagination.totalElements = 0;
+          this.loading = false;
+        },
+      });
+  }
+
+
+markAllRead(): void {
+  const idsAtRequest = new Set(this.data.map((x) => x.id));
+
+  this._svc
+    .markAllRead()
     .pipe(this._unsubscribe.takeUntilDestroy())
     .subscribe({
       next: (res: any) => {
-
-        if (res?.unreadCount != null && res?.readCount != null) {
-          this.unreadCount = res.unreadCount;
-          this.readCount = res.readCount;
-        } else {
-          this.readCount = this.pagination.totalElements;
-          this.unreadCount = 0;
+        // ✅ فحص success اللي جوه الـ body
+        if (res?.success === false) {
+          this._toastr.displayError(
+            res?.message ||
+            this._lang.getTransValue('common.somethingWentWrong') ||
+            'Something went wrong'
+          );
+          return;
         }
 
-        this.data.forEach(x => x.statusId = NotificationStatus.Read);
+        this.data = this.data.map((x) =>
+          idsAtRequest.has(x.id) ? { ...x, isRead: true } : x
+        );
         this.selectedRows = [];
-        this._toastrNotifiService.displaySuccess(
-  this._languageService.getTransValue('topBar.markAllAsReadmessage')
-);
+        this._toastr.displaySuccess(
+          this._lang.getTransValue('topBar.markAllAsReadmessage')
+        );
       },
-    });
-}
-
-toggleRead(rowData: NotificationDto) {
-  const nextStatus =
-    rowData.statusId === NotificationStatus.Read
-      ? NotificationStatus.NotifiedUnread
-      : NotificationStatus.Read;
-
-  this.changeNotificationStatus(rowData.id, nextStatus)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-
-        rowData.statusId = nextStatus;
-
-        if (res?.unreadCount != null && res?.readCount != null) {
-          this.unreadCount = res.unreadCount;
-          this.readCount = res.readCount;
-        } else {
-          if (nextStatus === NotificationStatus.Read) {
-            this.readCount++;
-            this.unreadCount--;
-          } else {
-            this.readCount--;
-            this.unreadCount++;
-          }
-        }
-
-        this.selectedRows = this.data.filter(
-          (x) => x.statusId !== NotificationStatus.Read
+      error: (err) => {
+        console.error('[markAllRead] http error:', err);
+        this._toastr.displayError(
+          err?.error?.message ||
+          this._lang.getTransValue('common.somethingWentWrong') ||
+          'Something went wrong, please try again'
         );
       },
     });
 }
 
-getNotificationIconPath(item: any): string {
-  const folder =
-    item.statusId === NotificationStatus.Read ? 'Read' : 'Unread';
+toggleRead(row: NotificationDto): void {
+  if ((row as any)._pending) return;
+  (row as any)._pending = true;
 
-  const type = (item.type || '').toLowerCase();
+  const wasRead = row.isRead;
+  const call$ = wasRead
+    ? this._svc.markUnread(row.id)
+    : this._svc.markRead(row.id);
 
-  let icon = 'matter';
+  call$
+    .pipe(
+      this._unsubscribe.takeUntilDestroy(),
+      finalize(() => ((row as any)._pending = false))
+    )
+    .subscribe({
+      next: (res: any) => {
+        if (res?.success === false) {
+          // لو الإشعار مش موجود على السيرفر → شيله من الـ UI
+          if (this.isNotFound(res)) {
+            this.data = this.data.filter((x) => x.id !== row.id);
+            this.syncSelected();
+            this._toastr.displayError(
+              res?.message || 'Notification no longer exists'
+            );
+            return;
+          }
 
-  if (type.includes('matter')) icon = 'matter';
-  else if (type.includes('task')) icon = 'task';
-  else if (type.includes('hearing')) icon = 'hearing session';
-  else if (type.includes('meeting')) icon = 'meeting';
-  else if (type.includes('client')) icon = 'client';
-  else if (type.includes('call')) icon = 'call';
+          this._toastr.displayError(
+            res?.message ||
+          this._lang.getTransValue('Some thing Went Wrong') ||
+            'Something went wrong'
+          );
+          return;
+        }
 
-  return `assets/images/icons/notification/${folder}/${icon}.svg`;
+        this.data = this.data.map((x) =>
+          x.id === row.id ? { ...x, isRead: !wasRead } : x
+        );
+        this.syncSelected();
+      },
+      error: (err) => {
+        console.error('[toggleRead] http error:', err);
+        this._toastr.displayError(
+          err?.error?.message ||
+          this._lang.getTransValue('Some thing Went Wrong') ||
+          'Something went wrong, please try again'
+        );
+      },
+    });
 }
 
-  openFilterEditor() {
+deleteNotification(row: NotificationDto): void {
+  this._svc
+    .delete(row.id)
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe({
+      next: (res: any) => {
+        if (res?.success === false) {
+          if (this.isNotFound(res)) {
+            this.removeFromUi(row.id);
+            this._toastr.displayError(
+              res?.message || 'Notification no longer exists'
+            );
+            return;
+          }
+
+          this._toastr.displayError(
+            res?.message ||
+          this._lang.getTransValue('Some thing Went Wrong') ||
+            'Something went wrong'
+          );
+          return;
+        }
+
+        this.removeFromUi(row.id);
+      },
+      error: (err) => {
+        console.error('[deleteNotification] http error:', err);
+        this._toastr.displayError(
+          err?.error?.message ||
+          this._lang.getTransValue('common.somethingWentWrong') ||
+          'Something went wrong, please try again'
+        );
+      },
+    });
+}
+
+// ---------- helpers ----------
+
+/** يفحص لو الـ response معناه "الإشعار غير موجود" */
+private isNotFound(res: any): boolean {
+  const msg = String(res?.message ?? '').toLowerCase();
+  return msg.includes('no notification') || msg.includes('not found');
+}
+
+/** يشيل الإشعار من الـ UI ويصحّح الباجنيشن */
+private removeFromUi(id: number): void {
+  this.data = this.data.filter((x) => x.id !== id);
+
+  const newTotal = Math.max(0, this.pagination.totalElements - 1);
+  this.pagination = { ...this.pagination, totalElements: newTotal };
+
+  // لو الصفحة الحالية بقت فاضية بعد الحذف → ارجع لآخر صفحة فيها بيانات
+  const maxPage = Math.max(
+    1,
+    Math.ceil(newTotal / this.pagination.pagSize)
+  );
+  if (this.data.length === 0 && this.pagination.pageNum > maxPage) {
+    this.pagination.pageNum = maxPage;
+    this.first = (maxPage - 1) * this.pagination.pagSize;
+    this.getData();
+    return;
+  }
+
+  this.syncSelected();
+}
+
+private buildParams(): URLSearchParams {
+  const p = new URLSearchParams();
+
+  p.set('PageNumber', String(this.pagination.pageNum));
+  p.set('PageSize', String(this.pagination.pagSize));
+  p.set('SortBy', this.pagination.orderBy);
+  p.set('IsDescending', String(this.pagination.orderByDirection === 'ASC'));
+
+  if (this.filterModel?.search) p.set('SearchTerm', this.filterModel.search);
+
+  if (this.filterModel.status === 'READ') p.set('isRead', 'true');
+  if (this.filterModel.status === 'UNREAD') p.set('isRead', 'false');
+  (this.filterModel.module ?? []).forEach((m: any) =>
+    p.append('category', String(m?.value ?? m?.id ?? m))
+  );
+  if (this.filterModel.dateFrom) p.set('from', this.toDateOnly(this.filterModel.dateFrom));
+  if (this.filterModel.dateTo) p.set('to', this.toDateOnly(this.filterModel.dateTo));
+
+  return p;
+}
+
+  private toDateOnly(date: any): string {
+    const d = new Date(date);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  private syncSelected(): void {
+    this.selectedRows = this.data.filter((x) => !x.isRead);
+  }
+
+  viewNotification(row: NotificationDto): void {
+    if (!row.isRead) {
+      this._svc
+        .markRead(row.id)
+        .pipe(this._unsubscribe.takeUntilDestroy())
+        .subscribe(() => {
+          row.isRead = true;
+          this.syncSelected();
+        });
+    }
+    this.navigateToModule(row);
+  }
+
+  openFilterEditor(): void {
     const ref = this._dialogService.open(NotificationFilterEditorComponent, {
       header: 'Filter',
       width: '40vw',
-      data: {
-        formlyModel: this.filterModel,
-      },
+      data: { formlyModel: this.filterModel },
     });
-
-    ref.onClose.pipe(this._unsubscribe.takeUntilDestroy()).subscribe({
-      next: (res) => {
-        if (res) {
-          this.filterModel = res;
-          this.pagination.pageNum = 1;
-          this.getData();
-        }
-      },
-    });
-  }
-
-  
-viewNotification(rowData: NotificationDto) {
-
-  if (rowData.stageId === 3) {
-    const ref = this._dialogService.open(
-      SharedConfirmDialogComponent,
-      {
-        modal: true,
-        styleClass: 'w-[500px]',
-        data: {
-          type: ConfirmDialogType.Danger,
-          title: 'Deleted Record',
-          // message: rowData.message || 'No message available',
-          message: 'No action can be done',
-          btns: [
-            {
-              label: 'Close',
-              styleClass: 'border border-grey500 text-grey500',
-              command: () => {
-                ref.close();
-              },
-            },
-              {
-              label: '',
-              styleClass: 'cursor-default',
-           
-            },
-          ],
-        },
+    ref.onClose.pipe(this._unsubscribe.takeUntilDestroy()).subscribe((res) => {
+      if (res) {
+        this.filterModel = res;
+        this.pagination.pageNum = 1;
+        this.getData();
       }
-    );
-    return;
-  }
-
-  if (rowData.hasAccess === false) {
-    this._messageService.add({
-      severity: 'error',
-      summary: 'Access Denied',
-      detail: `Access Denied. You don't have access to this resource.`,
     });
-    return;
   }
 
-  if (rowData.isDeleted) {
-    this._messageService.add({
-      severity: 'warn',
-      summary: 'Deleted Record',
-      detail: 'Deleted Record. No action can be done.',
-    });
-    return;
-  }
-
-  this.navigateToModule(rowData);
-}
-  searchValueChange(value: string): void {
-    this.pagination.search = value || null;
-    this.pagination.pageNum = 1;
+  onPageChange(e: any): void {
+    this.pagination.pagSize = e.rows;
+    this.pagination.pageNum = e.first / e.rows + 1;
+    this.first = e.first;
     this.getData();
   }
 
-onPageChange(e: any) {
-  this.pagination.pagSize = e.rows;
-  this.pagination.pageNum = (e.first / e.rows) + 1;
-  this.first = e.first;
-
-  this.getData();
-}
-
-onSortChange(event: any) {
-  const map: any = {
-    actionDate: 'actionDate',  
-    byUserName: 'byUser',  
-    lable: 'type'
-  };
-
-  const newOrderBy = map[event.field] || event.field;
-  const newDirection = event.order === 1 ? 'ASC' : 'DESC';
-
-  this.pagination.orderBy = newOrderBy;
-  this.pagination.orderByDirection = newDirection;
-
-  this.getData();
-}
-
-getData(): void {
-  this.loading = true;
-  const query = this.buildFilterQuery();
-  this._apiService
-    .get(`${API_Config.notification.getAllByFilter}?${query}`)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-     next: (res: any) => {
-  const page = res?.result ?? {};
-  const rawList = (page?.dataList ?? []) as any[];
-  if (res?.unreadCount != null && res?.readCount != null) {
-    this.unreadCount = res.unreadCount;
-    this.readCount = res.readCount;
+  onSortChange(event: any): void {
+    this.pagination.orderBy = event.field;
+    this.pagination.orderByDirection = event.order === 1 ? 'ASC' : 'DESC';
+    this.getData();
   }
 
-  this.data = rawList.map((n: any) => ({
-    id: n.id,
-    lable: n.type,
-    activity: n.message,
-    actionDate: n.date,
-    type: n.type,
-    module: n.type,
-    message: n.message,
-    byUser: n.byUser,
-    statusId: n.statusId,
-    law_MatterId: Number(n.requestId) || null,
-    stageId: n.stageId,
-  }));
-
-  this.pagination = {
-    ...this.pagination,
-    totalElements: page?.totalCount ?? 0
-  };
-
-  this.selectedRows = this.data.filter(
-    (x) => x.statusId !== NotificationStatus.Read
-  );
-
-  this.loading = false;
-},
-      error: (err: any) => {
-        console.error('Get notifications error:', err);
-        this.data = [];
-        this.selectedRows = [];
-        this.pagination.totalElements = 0;
-        this.unreadCount = 0;
-        this.readCount = 0;
-        this.loading = false;
-      },
-    });
-}
-
-getNotificationIcon(type: string): string {
-  const key = (type || '').toLowerCase();
-
-  if (key.includes('matter')) return 'Matters';
-  if (key.includes('task')) return 'Task';
-  if (key.includes('hearing')) return 'Activity';
-  if (key.includes('meeting')) return 'Activity';
-  if (key.includes('note')) return 'Activity';
-  if (key.includes('report')) return 'Activity';
-  if (key.includes('judgement')) return 'Activity';
-  if (key.includes('expert')) return 'Activity';
-
-  return 'Matters';
-}
-
-
-private getSelectedStatusIds(): number[] {
-  switch (this.filterModel.status) {
-    case 'READ':
-      return [NotificationStatus.Read];
-
-    case 'UNREAD':
-      return [
-        NotificationStatus.Unnotified,
-        NotificationStatus.NotifiedUnread,
-      ];
-
-    case 'ALL':
-    default:
-      return [
-        NotificationStatus.Unnotified,
-        NotificationStatus.NotifiedUnread,
-        NotificationStatus.Read,
-      ];
-  }
-}
-
-private toDateOnly(date: any): string {
-  const d = new Date(date);
-
-  const year = d.getFullYear();
-  const month = (d.getMonth() + 1).toString().padStart(2, '0');
-  const day = d.getDate().toString().padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
-
-private buildFilterQuery(): string {
-  const params = new URLSearchParams();
-
-  params.set('pageNum', String(this.pagination.pageNum));
-  params.set('pagSize', String(this.pagination.pagSize));
-  params.set('orderBy', this.pagination.orderBy || 'actionDate');
-  params.set('orderByDirection', this.pagination.orderByDirection || 'DESC');
-
-  const statusIds = this.getSelectedStatusIds();
-  statusIds.forEach((id) => params.append('StatusIds', String(id)));
-
-  const selectedModules = this.filterModel.module ?? [];
-  selectedModules.forEach((moduleId: any) => {
-    params.append('ModuleIds', String(moduleId?.value ?? moduleId?.id ?? moduleId));
-  });
-
-  const selectedUsers = this.filterModel.ByUsers ?? [];
-  selectedUsers.forEach((user: any) => {
-    params.append('ByUsers', String(user?.value ?? user?.id ?? user));
-  });
-
-  // if (this.filterModel.dateFrom) {
-  //   params.set('FromDate', new Date(this.filterModel.dateFrom).toISOString());
-  // }
-
-  // if (this.filterModel.dateTo) {
-  //   params.set('ToDate', new Date(this.filterModel.dateTo).toISOString());
-  // }
-if (this.filterModel.dateFrom) {
-  params.set(
-    'FromDate',
-    this.toDateOnly(this.filterModel.dateFrom)
-  );
-}
-
-if (this.filterModel.dateTo) {
-  params.set(
-    'ToDate',
-    this.toDateOnly(this.filterModel.dateTo)
-  );
-}
-  return params.toString();
-}
-
-
-
-  private changeNotificationStatus(id: number, statusId: NotificationStatus) {
-    return this._apiService.post(
-      `${API_Config.notification.changeStatus}?Id=${id}&StatusId=${statusId}`,
-      {}
-    );
+  getNotificationIconPath(item: NotificationDto): string {
+    const folder = item.isRead ? 'Read' : 'Unread';
+    const c = (item.category || '').toLowerCase();
+    let icon = 'matter';
+    if (c.includes('task') || c.includes('reminder')) icon = 'task';
+    else if (c.includes('hearing')) icon = 'hearing session';
+    else if (c.includes('meeting')) icon = 'meeting';
+    else if (c.includes('client') || c.includes('portal')) icon = 'client';
+    else if (c.includes('call')) icon = 'call';
+    return `assets/images/icons/notification/${folder}/${icon}.svg`;
   }
 
   navigateToModule(item: NotificationDto): void {
-    const moduleName = (item.module || '').toLowerCase();
-
-    if (moduleName.includes('task')) {
-      this._router.navigate([`/matters/${item.law_MatterId}/tasks`]);
-      return;
-    }
-
+    const m = item.matterId;
+    const c = (item.category || '').toLowerCase();
+    const k = (item.kind || '').toLowerCase();
+    if (!m) return;
     if (
-      moduleName.includes('activity') ||
-      moduleName.includes('hearing') ||
-      moduleName.includes('meeting') ||
-      moduleName.includes('note') ||
-      moduleName.includes('report')
+      c.includes('task') ||
+      k.startsWith('task') ||
+      k.startsWith('reminder')
     ) {
-      this._router.navigate([`/matters/${item.law_MatterId}/activities`]);
-      return;
+      this._router.navigate([`/matters/${m}/tasks`]);
+    } else if (
+      c.includes('activity') ||
+      k.startsWith('activity') ||
+      k.startsWith('hearing')
+    ) {
+      this._router.navigate([`/matters/${m}/activities`]);
+    } else {
+      this._router.navigate(['/matters', m]);
     }
-
-    this._router.navigate(['/matters', item.law_MatterId]);
   }
 
   ngOnDestroy(): void {

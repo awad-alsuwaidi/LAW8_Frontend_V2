@@ -154,15 +154,56 @@
               </div>
             }
             @if (data.tradmarkTypeId == MatterTradeMark.Logo) {
-              <div>
-                <p class="text-sm text-grey500 mb-3.5">
+              <div class="flex items-center gap-6 mt-2">
+                <p class="text-sm text-grey500">
                   {{ "matters.logoImage" | translate }}
                 </p>
-                <img
-                  [src]="data.logoFilePath"
-                  alt=""
-                  class="size-32 rounded-2xl"
-                />
+
+                @if (data.logoFilePath) {
+                  <div class="relative inline-block group">
+                    <img
+                      [src]="getFileUrl(data.logoFilePath)"
+                      alt="Logo"
+                      class="w-32 h-32 rounded-2xl object-cover cursor-pointer border border-gray-200 hover:opacity-90 transition"
+                      (click)="viewLogo(data.logoFilePath)"
+                    />
+
+                    <div
+                      class="absolute -bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-white rounded-full shadow-md p-1 border border-gray-200 z-10"
+                    >
+                      <button
+                        type="button"
+                        (click)="
+                          viewLogo(data.logoFilePath); $event.stopPropagation()
+                        "
+                        class="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition-colors"
+                        title="View"
+                      >
+                        <img
+                          src="./assets/images/icons/view-file.svg"
+                          style="border-radius: 50%"
+                        />
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="
+                          downloadLogo(data.logoFilePath);
+                          $event.stopPropagation()
+                        "
+                        class="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition-colors"
+                        title="Download"
+                      >
+                        <img
+                          src="./assets/images/icons/download-file.svg"
+                          style="border-radius: 50%"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <span class="text-sm text-grey500 italic">-</span>
+                }
               </div>
             } @else {
               <div>
@@ -424,7 +465,97 @@
               }}</span>
             </div>
           }
+          @if (data.practsAreaId == practiceArea.IntelecturualProperty) {
+            @if (
+              data.law_MtrCatId == 23 ||
+              (data.law_MtrCat || "").toLowerCase().includes("trademark") ||
+              (data.law_MtrCat || "").includes("علامات تجارية")
+            ) {
+              <div>
+                <p class="text-sm text-grey500 mb-3.5">
+                  {{ "matters.trademarkType" | translate }}
+                </p>
+                <p class="font-bold text-textSecondary text-sm">
+                  {{
+                    MatterTradeMarkLabels[data.tradmarkTypeId ?? ""] | translate
+                  }}
+                </p>
+              </div>
+            }
+            @if (data.tradmarkTypeId == MatterTradeMark.Logo) {
+              <div class="flex items-center gap-6 mt-2">
+                <p class="text-sm text-grey500">
+                  {{ "matters.logoImage" | translate }}
+                </p>
 
+                @if (data.logoFilePath) {
+                  <div class="relative inline-block group">
+                    <img
+                      [src]="getFileUrl(data.logoFilePath)"
+                      alt="Logo"
+                      class="w-32 h-32 rounded-2xl object-cover cursor-pointer border border-gray-200 hover:opacity-90 transition"
+                      (click)="viewLogo(data.logoFilePath)"
+                    />
+
+                    <div
+                      class="absolute -bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-white rounded-full shadow-md p-1 border border-gray-200 z-10"
+                    >
+                      <button
+                        type="button"
+                        (click)="
+                          viewLogo(data.logoFilePath); $event.stopPropagation()
+                        "
+                        class="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition-colors"
+                        title="View"
+                      >
+                        <img
+                          src="./assets/images/icons/view-file.svg"
+                          style="border-radius: 50%"
+                        />
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="
+                          downloadLogo(data.logoFilePath);
+                          $event.stopPropagation()
+                        "
+                        class="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition-colors"
+                        title="Download"
+                      >
+                        <img
+                          src="./assets/images/icons/download-file.svg"
+                          style="border-radius: 50%"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <span class="text-sm text-grey500 italic">-</span>
+                }
+              </div>
+            } @else {
+              <div>
+                <p class="text-sm text-grey500 mb-3.5">
+                  {{ "matters.wordMark" | translate }}
+                </p>
+                <p class="font-bold text-textSecondary text-sm">
+                  {{ data.wordMark }}
+                </p>
+              </div>
+              <div>
+                <p class="text-sm text-grey500 mb-3.5">
+                  {{ "matters.caseSensitive" | translate }}
+                </p>
+                <p class="font-bold text-textSecondary text-sm">
+                  {{
+                    (data.isCaseSensitive ? "common.yes" : "common.no")
+                      | translate
+                  }}
+                </p>
+              </div>
+            }
+          }
           <div class="col-span-3 flex items-start gap-2">
             <span class="text-grey1000"
               >{{ "matters.notes" | translate }}:</span
@@ -506,3 +637,68 @@
     <app-matter-address [matterIdentifier]="matterIdentifier" />
   }
 }
+
+<p-dialog
+  [(visible)]="logoDialogVisible"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [header]="'matters.logoImage' | translate"
+  [style]="{ width: '560px', maxWidth: '92vw' }"
+  [contentStyle]="{ padding: '1.5rem' }"
+  (onHide)="logoLoaded = false"
+>
+  @if (logoDialogVisible) {
+    <div
+      class="relative flex items-center justify-center rounded-2xl border border-gray-200 overflow-hidden min-h-[240px]"
+      style="
+        background-color: #f8fafc;
+        background-image:
+          linear-gradient(45deg, #eef2f7 25%, transparent 25%),
+          linear-gradient(-45deg, #eef2f7 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #eef2f7 75%),
+          linear-gradient(-45deg, transparent 75%, #eef2f7 75%);
+        background-size: 20px 20px;
+        background-position:
+          0 0,
+          0 10px,
+          10px -10px,
+          -10px 0;
+      "
+    >
+      @if (!logoLoaded) {
+        <div class="absolute inset-0 animate-pulse bg-gray-200/60"></div>
+      }
+
+      <img
+        [src]="logoPreviewUrl"
+        alt="Logo"
+        class="max-h-[60vh] max-w-full object-contain p-4 transition-opacity duration-300"
+        [class.opacity-0]="!logoLoaded"
+        (load)="logoLoaded = true"
+        (error)="logoLoaded = true"
+      />
+    </div>
+  }
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-3">
+      <button
+        type="button"
+        class="px-5 py-2 rounded-lg border border-grey500 text-grey500 text-sm font-medium hover:bg-gray-50 transition-colors"
+        (click)="logoDialogVisible = false"
+      >
+        {{ "common.close" | translate }}
+      </button>
+      <button
+        type="button"
+        class="px-5 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
+        (click)="downloadLogo(logoPreviewUrl)"
+      >
+        {{ "common.download" | translate }}
+      </button>
+    </div>
+  </ng-template>
+</p-dialog>

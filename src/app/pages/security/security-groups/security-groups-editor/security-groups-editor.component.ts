@@ -1,5 +1,6 @@
 import {
   Component,
+  inject,
   input,
   InputSignal,
   OnDestroy,
@@ -10,12 +11,10 @@ import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { finalize } from 'rxjs';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { MenuItem } from 'primeng/api';
-import { SharedSearchComponent } from 'src/app/@shared/components/shared-search/shared-search.component';
+
 @Component({
   selector: 'app-security-groups-editor',
   standalone: true,
@@ -25,7 +24,6 @@ import { SharedSearchComponent } from 'src/app/@shared/components/shared-search/
     FormlyConfigModule,
     SharedButtonComponent,
     BreadcrumbModule,
-    SharedSearchComponent,
   ],
   templateUrl: './security-groups-editor.component.html',
   styleUrl: './security-groups-editor.component.scss',
@@ -34,16 +32,14 @@ export class SecurityGroupsEditorComponent
   extends FormBaseClass
   implements OnInit, OnDestroy
 {
-  permissionSections: any[] = [];
-  permissionSectionsDetails: any[] = [];
-  selectedPermissionIds: string[] = [];
-  items: MenuItem[] | undefined;
-  filterOptions: any;
-
   groupIdentifier: InputSignal<string | undefined> = input<
     string | undefined
   >();
-  selectedItem: any;
+
+  permissionsTree: any[] = [];
+  isSystemRole = false;
+  items: MenuItem[] | undefined;
+
   ngOnInit(): void {
     this.items = [
       {
@@ -56,21 +52,12 @@ export class SecurityGroupsEditorComponent
         ),
       },
     ];
-    this.getPermissionsMenu();
+
+    this.initForm();
+    this.loadTree();
+    if (this.groupIdentifier()) this.loadRole();
   }
-  getPermissionsMenu() {
-    this._apiService
-      .get(API_Config.groupSecurity.getPermissionMenu, this.filterOptions)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.isSuccess) {
-            this.permissionSections = res.result;
-            this.initForm();
-          }
-        },
-      });
-  }
+
   override initForm(): void {
     this.formlyFields = [
       {
@@ -80,28 +67,92 @@ export class SecurityGroupsEditorComponent
             key: 'name',
             type: 'input',
             props: {
-              label: 'Group Name',
+              label: this._languageService.getTransValue('lookups.groupName'),
               required: true,
+              disabled: this.isSystemRole,
             },
           },
           {
-            key: 'foreignName',
+            key: 'nameAr',
             type: 'input',
             props: {
-              label: 'Foreign Name',
-              required: true,
+              label: this._languageService.getTransValue('clients.foreignName'),
+              disabled: this.isSystemRole,
             },
           },
         ],
       },
     ];
-    this.setFormData();
   }
-  selectedPermissionsMap: Record<number, string[]> = {};
 
-  onSearch(searchValue: string): void {
-    this.filterOptions = { search: searchValue };
-    this.getPermissionsMenu();
+  private loadTree() {
+    const roleId = this.groupIdentifier();
+    const url = roleId
+      ? `tenant/permissions/tree?roleId=${roleId}`
+      : `tenant/permissions/tree`;
+
+    this._apiService
+      .get(url)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          const tree = res?.data ?? res?.result ?? [];
+          this.permissionsTree = Array.isArray(tree)
+            ? tree
+            : tree?.dataList ?? [];
+        },
+        error: (err) => console.error('[Editor] tree error', err),
+      });
+  }
+
+  private loadRole() {
+    this._apiService
+      .get(`tenant/roles/${this.groupIdentifier()}`)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          const role = res?.data ?? res?.result;
+          if (!role) return;
+
+          this.formlyModel = { name: role.name, nameAr: role.nameAr };
+          this.isSystemRole = !!role.isSystemRole;
+          this.initForm();
+        },
+        error: (err) => console.error('[Editor] role error', err),
+      });
+  }
+
+  private buildPermissionsPayload() {
+    const out: any[] = [];
+    for (const section of this.permissionsTree || []) {
+      for (const perm of section.permissions || []) {
+        const anyOn =
+          perm.canRead ||
+          perm.canUpdate ||
+          perm.canDelete ||
+          perm.canSearch ||
+          perm.canPrint ||
+          perm.canExport;
+        if (!anyOn) continue;
+
+        out.push({
+          permissionId: perm.permissionId,
+          canRead: !!perm.canRead,
+          canUpdate: !!perm.canUpdate,
+          canDelete: !!perm.canDelete,
+          canSearch: !!perm.canSearch,
+          canPrint: !!perm.canPrint,
+          canExport: !!perm.canExport,
+        });
+      }
+    }
+    return out;
   }
 
   override onSubmit(): void {
@@ -109,177 +160,48 @@ export class SecurityGroupsEditorComponent
       this.formly.markAllAsTouched();
       return;
     }
+    if (this.isSystemRole) {
+      this._toastrNotifiService.displayError(
+        'Admin is a system role; it cannot be edited.'
+      );
+      return;
+    }
 
     this.isSubmitted = true;
 
-    const allPermissions = Object.values(this.selectedPermissionsMap).flat();
-
-    const payload = {
+    const payload: any = {
       name: this.formlyModel.name,
-      foreignName: this.formlyModel.foreignName,
-      rolesItms: allPermissions,
+      nameAr: this.formlyModel.nameAr || null,
+      permissions: this.buildPermissionsPayload(),
     };
 
-    const apiEndpoint = this.groupIdentifier()
-      ? API_Config.groupSecurity.update
-      : API_Config.groupSecurity.create;
+    const roleId = this.groupIdentifier();
+    const request$ = roleId
+      ? this._apiService.put(`tenant/roles/${roleId}`, payload)
+      : this._apiService.post('tenant/roles', payload);
 
-    const finalPayload = this.groupIdentifier()
-      ? { ...payload, id: this.groupIdentifier() }
-      : payload;
-
-    this._apiService
-      .post(apiEndpoint, finalPayload)
+    request$
       .pipe(
         finalize(() => (this.isSubmitted = false)),
         this._unsubscribe.takeUntilDestroy()
       )
       .subscribe({
-        next: (res) => {
-          if (res?.isSuccess) {
-            this._toastrNotifiService.displaySuccess(res.message);
-            this.refreshSelectedPermissions();
-          }
+        next: (res: any) => {
+          const ok = res?.success ?? res?.isSuccess;
+          if (!ok) return;
+
+          this._toastrNotifiService.displaySuccess(res?.message || 'Saved.');
+          this._router.navigate(['/security/groups']);
         },
         error: (err) => {
-          console.error('API error:', err);
+          const msg = err?.error?.message || 'Save failed';
+          this._toastrNotifiService.displayError(msg);
         },
       });
   }
 
-  getMenuDetailedPermissions(ParentId: number) {
-    this.selectedItem = this.permissionSections.find((i) => i.id === ParentId);
-
-    const param = { ParentId, RoleId: this.groupIdentifier() };
-    const apiEndpoint = this.groupIdentifier()
-      ? API_Config.groupSecurity.getPermissionMenuMenuDetails
-      : API_Config.groupSecurity.createPermissionMenuMenuDetails;
-
-    this._apiService
-      .get(apiEndpoint, param)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            const savedSelections =
-              this.selectedPermissionsMap[ParentId] ??
-              res.result.flatMap((section: any) =>
-                section.roleModulesItems
-                  .filter((item: any) => item.isSelected)
-                  .map((i: any) => i.id)
-              );
-
-            this.selectedPermissionsMap[ParentId] = savedSelections;
-
-            this.permissionSectionsDetails = res.result.map((section: any) => ({
-              ...section,
-              roleModulesItems: section.roleModulesItems.map((item: any) => ({
-                ...item,
-                isSelected: this.selectedPermissionsMap[ParentId].includes(
-                  item.id
-                ),
-              })),
-            }));
-
-            this.selectedPermissionIds = [
-              ...this.selectedPermissionsMap[ParentId],
-            ];
-          }
-        },
-      });
-  }
-  setFormData(): void {
-    if (!this.groupIdentifier()) return;
-    const param = { RoleId: this.groupIdentifier() };
-
-    this._apiService
-      .get(API_Config.groupSecurity.getById, param)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.formlyModel = { ...res.result };
-            this.permissionSections = res.result.roleMenuWithCount || [];
-
-            this.permissionSections.forEach((section: any) => {
-              this.selectedPermissionsMap[section.id] =
-                section.itemsSelected || [];
-            });
-
-            if (this.permissionSections.length) {
-              const firstSectionId = this.permissionSections[0].id;
-              this.getMenuDetailedPermissions(firstSectionId);
-            }
-          }
-        },
-      });
-  }
-  getCheckedPermissions(permissionIds: string[]) {
-    if (!this.selectedItem?.id) return;
-
-    this.selectedPermissionsMap[this.selectedItem.id] = [...permissionIds];
-
-    const section = this.permissionSections.find(
-      (s) => s.id === this.selectedItem.id
-    );
-    if (section) {
-      section.roleModulesItems.forEach(
-        (item: { isSelected: boolean; id: string }) => {
-          item.isSelected = this.selectedPermissionsMap[
-            this.selectedItem.id
-          ].includes(item.id);
-        }
-      );
-    }
-  }
-
-  refreshSelectedPermissions() {
-    if (!this.groupIdentifier()) return;
-
-    const param = { RoleId: this.groupIdentifier() };
-    this._apiService
-      .get(API_Config.groupSecurity.getById, param)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.permissionSections = res.result.roleMenuWithCount || [];
-            this.permissionSections.forEach((section: any) => {
-              this.selectedPermissionsMap[section.id] =
-                section.itemsSelected || [];
-            });
-
-            if (this.selectedItem?.id) {
-              const selectedId = this.selectedItem.id;
-              this.permissionSectionsDetails =
-                this.permissionSectionsDetails.map((section: any) => ({
-                  ...section,
-                  roleModulesItems: section.roleModulesItems.map(
-                    (item: any) => ({
-                      ...item,
-                      isSelected:
-                        this.selectedPermissionsMap[selectedId]?.includes(
-                          item.id
-                        ) || false,
-                    })
-                  ),
-                }));
-
-              this.selectedPermissionIds = [
-                ...this.selectedPermissionsMap[selectedId],
-              ];
-            }
-          }
-        },
-      });
-  }
-
-  cancel() {
-    this._router.navigate(['/security/groups']);
-  }
-  goBack(): void {
-    this._router.navigate(['/security/groups']);
-  }
+  cancel() { this._router.navigate(['/security/groups']); }
+  goBack()  { this._router.navigate(['/security/groups']); }
 
   ngOnDestroy(): void {
     this._unsubscribe.destroy();

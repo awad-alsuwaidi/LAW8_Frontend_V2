@@ -18,6 +18,7 @@ import { AppNotificationComponent } from './app-notification/app-notification.co
 import { DialogService } from 'primeng/dynamicdialog';
 import { TopbarTimesheetEditorComponent } from './topbar-timesheet-editor/topbar-timesheet-editor.component';
 import { TopbarTimerComponent } from './topbar-timer/topbar-timer.component';
+import { LanguageService } from 'src/app/@core/services';
 @Component({
   selector: 'app-topbar',
   templateUrl: './topbar.component.html',
@@ -36,7 +37,11 @@ import { TopbarTimerComponent } from './topbar-timer/topbar-timer.component';
 })
 export class TopbarComponent implements OnInit {
   _dialogService = inject(DialogService);
-
+  _languageService = inject(LanguageService);
+  showDialog = false;
+  dialogMessage = '';
+  showMessageDialog = false;
+  messageText = '';
   constructor() {}
   _menuService = inject(MenuService);
   ngOnInit() {}
@@ -59,8 +64,20 @@ export class TopbarComponent implements OnInit {
 
     ref.onClose.subscribe((isUpdated) => {
       if (isUpdated) {
-        this.refreshTimesheet.emit(); 
+        this.refreshTimesheet.emit();
       }
     });
+  }
+  openCrmDialog(): void {
+    this.dialogMessage = '';
+    this.showDialog = true;
+  }
+
+  openUnavailableModule(): void {
+    this.messageText = this._languageService.getTransValue(
+      'menu.moduleUnavailable',
+    );
+    this.showDialog = false;
+    this.showMessageDialog = true;
   }
 }

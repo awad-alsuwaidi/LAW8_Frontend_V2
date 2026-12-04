@@ -70,9 +70,7 @@ export class FeesComponent implements OnInit, OnDestroy {
   deleteDialogRef: any;
   isLoading = false;
 _route=inject(ActivatedRoute)
-  // ngOnInit(): void {
-  //   this.updateColumnsBasedOnView();
-  // }
+
   ngOnInit(): void {
   this.updateColumnsBasedOnView();
 
@@ -97,30 +95,64 @@ onRowSelected(rowData: any) {
       this.selectedView() == 'card' ? [...Fees_Columns] : [...Fees_Columns];
   }
 
-  getData() {
-    const params = {
-      ...this.filterOptions,
-      typeId: 2,
-    };
+getData() {
+  const {
+    pageNum, pagSize, orderBy, orderByDirection, search, typeId,
+    ...rest          
+  } = this.filterOptions;
 
-    this.isLoading = true;
+  const params: any = {
+    PageNumber: pageNum,
+    PageSize: pagSize,
+    SortBy: orderBy,
+    IsDescending: orderByDirection === 'DESC',
+    SearchTerm: search,
+  };
 
-    this._apiService
-      .get(API_Config.timesheet.getList, params)
-      .pipe(
-        finalize(() => (this.isLoading = false)),  
-        this._unsubscribeService.takeUntilDestroy()
-      )
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.data = res.result.dataList;
-            this.totalRecords = res.result.totalCount;
-            this.setMenuItems();
-          }
-        },
-      });
-  }
+  Object.entries(rest).forEach(([key, value]: [string, any]) => {
+    if (value === null || value === undefined || value === '') return;
+    const val = value instanceof Date ? value.toISOString().split('T')[0] : typeof value === 'object' && 'id' in value ? value.id : value;
+    params[`${key}`] = val;
+  });
+
+  Object.keys(params).forEach((k) => {
+    if (params[k] === undefined || params[k] === null || params[k] === '') delete params[k];
+  });
+
+  this.isLoading = true;
+  this._apiService
+    .get(API_Config.fees.getList, params)
+    .pipe(
+      finalize(() => (this.isLoading = false)),
+      this._unsubscribeService.takeUntilDestroy()
+    )
+    .subscribe({
+      next: (res: any) => {
+        // ✅ نظبط شرط النجاح
+        const isSuccess = res?.success === true || res?.isSuccess === true;
+        if (!isSuccess) return;
+
+        // ✅ نظبط الداتا
+        const root = res?.data ?? res?.result ?? res;
+        const items = root?.items ?? root?.dataList ?? [];
+        
+        this.data = items.map((x: any) => ({
+          ...x,
+          tmDate: x.date,
+          mtrNo: `${x.matterCode} - ${x.clientName}`,
+          explanationExplanation: x.description,
+          law_Lawer: x.userName,
+          invoiceNo: x.invoiceNumber,
+        }));
+
+        this.totalRecords = root?.totalCount ?? items.length;
+        this.setMenuItems();
+      },
+      error: (err) => {
+        console.error('FEES API ERROR:', err);
+      }
+    });
+}
 
 setMenuItems() {
   const hasInvoice = !!this.selectedRow?.invoiceNo;
@@ -237,39 +269,40 @@ setMenuItems() {
   isDeleting: boolean = false;
   private _unsubscribe = inject(UnsubscribeService);
 
-  deleteRow(id: number) {
-    if (!id) {
-      this._toastrNotifiService.displayError('Invalid ID for deletion');
-      return;
-    }
-
-    this.isDeleting = true;
-    this._apiService
-      .post(`${API_Config.timesheet.deleteList}?id=${id}&typeId=2`, {})
-      .pipe(
-        finalize(() => (this.isDeleting = false)),
-        this._unsubscribe.takeUntilDestroy()
-      )
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this._toastrNotifiService.displaySuccess(
-              res.message || 'Timesheet deleted successfully'
-            );
-            this.deleteDialogRef.close();
-            this.getData();
-          } else {
-            this._toastrNotifiService.displayError(
-              res.message || 'Error deleting timesheet'
-            );
-          }
-        },
-        error: (error) => {
-          console.error('Delete error:', error);
-          this._toastrNotifiService.displayError('Error deleting timesheet');
-        },
-      });
+deleteRow(id: number) {
+  if (!id) {
+    this._toastrNotifiService.displayError('Invalid ID for deletion');
+    return;
   }
+
+  this.isDeleting = true;
+
+  this._apiService
+    .delete(`${API_Config.fees.delete}/${id}`)
+    .pipe(
+      finalize(() => (this.isDeleting = false)),
+      this._unsubscribe.takeUntilDestroy()
+    )
+    .subscribe({
+      next: (res: ApiRes) => {
+        if (res.isSuccess) {
+          this._toastrNotifiService.displaySuccess(
+            res.message || 'Fee deleted successfully'
+          );
+          this.deleteDialogRef.close();
+          this.getData();
+        } else {
+          this._toastrNotifiService.displayError(
+            res.message || 'Error deleting fee'
+          );
+        }
+      },
+      error: (error) => {
+        console.error('Delete error:', error);
+        this._toastrNotifiService.displayError('Error deleting fee');
+      },
+    });
+}
   ngOnDestroy(): void {
     this._unsubscribeService.destroy();
   }

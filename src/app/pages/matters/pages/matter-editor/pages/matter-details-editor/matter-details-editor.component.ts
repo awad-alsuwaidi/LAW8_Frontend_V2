@@ -49,7 +49,7 @@ export class MatterDetailsEditorComponent
   implements OnInit, OnDestroy
 {
   practiceArea = PracticeArea;
-
+private originalLogoUrl: string | null = null;
   matterIdentifier!: number;
   _matterService = inject(MatterService);
   isInhouse = environment.brand === 'inhouse';
@@ -239,76 +239,81 @@ export class MatterDetailsEditorComponent
     }, 0);
   }
 
-  getMatterById(matterIdentifier: number) {
-    const baseUrl = API_Config.matters.getById;
-    const url = baseUrl.includes('{id}')
-      ? baseUrl.replace('{id}', String(matterIdentifier))
-      : `${baseUrl.replace(/\/+$/, '')}/${matterIdentifier}`;
+getMatterById(matterIdentifier: number) {
+  const baseUrl = API_Config.matters.getById;
+  const url = baseUrl.includes('{id}')
+    ? baseUrl.replace('{id}', String(matterIdentifier))
+    : `${baseUrl.replace(/\/+$/, '')}/${matterIdentifier}`;
 
-    console.log('[MatterDetailsEditor] GET', url);
+  console.log('[MatterDetailsEditor] GET', url);
 
-    this._apiService
-      .get(url, { LoadFile: false })
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: any) => {
-          console.log('[MatterDetailsEditor] RESPONSE =', res);
+  this._apiService
+    .get(url, { LoadFile: false })
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe({
+      next: (res: any) => {
+        console.log('[MatterDetailsEditor] RESPONSE =', res);
 
-          const body = res?.data ?? res?.result ?? res;
-          const r: any = Array.isArray(body?.items) ? body.items[0] : body;
+        const body = res?.data ?? res?.result ?? res;
+        const r: any = Array.isArray(body?.items) ? body.items[0] : body;
 
-          if (!r || !r.id) {
-            console.warn('[MatterDetailsEditor] no matter data', res);
-            return;
+        if (!r || !r.id) {
+          console.warn('[MatterDetailsEditor] no matter data', res);
+          return;
+        }
+
+        this.originalLogoUrl = r.trademarkLogoUrl ?? null;
+
+        const mappedModel = {
+          ...r,
+          mtrNo: r.matterCode,
+          law_BranchId: r.branchId,
+          practsAreaId: r.practiceAreaId,
+          law_MtrCatId: r.matterCategoryId,
+          mtrTypeId: r.matterTypeId,
+          law_InstructorId: r.instructorClientId,
+          law_ReferralTypeId: r.referralTypeId,
+          tradmarkTypeId: r.trademarkTypeId,
+          logoFileBase64: r.trademarkLogoUrl ?? null,
+          law_ResponsibleLaywerId: r.responsibleLawyerId,
+          law_ClientIntroducingId: r.clientIntroducingUserId,
+          law_MatterIntroducingLawyerId: r.matterIntroducingLawyerUserId,
+          openDate: r.openDate ? new Date(r.openDate) : null,
+          closeDate: r.closeDate ? new Date(r.closeDate) : null,
+          law_AssignedLaywerList: Array.isArray(r.assignedLawyerIds)
+            ? r.assignedLawyerIds
+            : Array.isArray(r.assignedLawyers)
+              ? r.assignedLawyers.map((x: any) => x.userId ?? x.id)
+              : [],
+          law_OtherStaffList: Array.isArray(r.otherStaffIds)
+            ? r.otherStaffIds
+            : Array.isArray(r.otherStaff)
+              ? r.otherStaff.map((x: any) => x.userId ?? x.id)
+              : [],
+        };
+
+        setTimeout(() => {
+          this.formlyModel = mappedModel;
+          this._matterService.updateMatter(mappedModel);
+
+          if (this.formlyModel.practsAreaId) {
+            this.checkIsLitigation(this.formlyModel.practsAreaId);
           }
+          this.getMatterCategoriesByPracticeArea(
+            this.formlyModel.practsAreaId,
+          );
+          this.getParentMatterByClientId(this.formlyModel.clientId);
+          this.getMatterTypeByMatterCategory(this.formlyModel.law_MtrCatId);
+          this.getJudicatureByJurisdiction(this.formlyModel.jurisdictionId);
+        }, 0);
+      },
+      error: (err) => {
+        console.error('[MatterDetailsEditor] fetch failed', err);
+      },
+    });
+}
 
-          const mappedModel = {
-            ...r,
-            mtrNo: r.matterCode,
-            law_BranchId: r.branchId,
-            practsAreaId: r.practiceAreaId,
-            law_MtrCatId: r.matterCategoryId,
-            mtrTypeId: r.matterTypeId,
-            law_InstructorId: r.instructorClientId,
-            law_ReferralTypeId: r.referralTypeId,
-            tradmarkTypeId: r.trademarkTypeId,
-            law_ResponsibleLaywerId: r.responsibleLawyerId,
-            law_ClientIntroducingId: r.clientIntroducingUserId,
-            law_MatterIntroducingLawyerId: r.matterIntroducingLawyerUserId,
-            openDate: r.openDate ? new Date(r.openDate) : null,
-            closeDate: r.closeDate ? new Date(r.closeDate) : null,
-            law_AssignedLaywerList: Array.isArray(r.assignedLawyerIds)
-              ? r.assignedLawyerIds
-              : Array.isArray(r.assignedLawyers)
-                ? r.assignedLawyers.map((x: any) => x.userId ?? x.id)
-                : [],
-            law_OtherStaffList: Array.isArray(r.otherStaffIds)
-              ? r.otherStaffIds
-              : Array.isArray(r.otherStaff)
-                ? r.otherStaff.map((x: any) => x.userId ?? x.id)
-                : [],
-          };
 
-          setTimeout(() => {
-            this.formlyModel = mappedModel;
-            this._matterService.updateMatter(mappedModel);
-
-            if (this.formlyModel.practsAreaId) {
-              this.checkIsLitigation(this.formlyModel.practsAreaId);
-            }
-            this.getMatterCategoriesByPracticeArea(
-              this.formlyModel.practsAreaId,
-            );
-            this.getParentMatterByClientId(this.formlyModel.clientId);
-            this.getMatterTypeByMatterCategory(this.formlyModel.law_MtrCatId);
-            this.getJudicatureByJurisdiction(this.formlyModel.jurisdictionId);
-          }, 0);
-        },
-        error: (err) => {
-          console.error('[MatterDetailsEditor] fetch failed', err);
-        },
-      });
-  }
 
   //  هنااا هيطبق شغل ال hasclasses & hasapplicant
   /**  client-side filter بدل الـ endpoint القديم */
@@ -531,20 +536,6 @@ export class MatterDetailsEditorComponent
     }
   }
 
-  // getJudicatureByJurisdiction(jurisdictionId: number) {
-  //   if (!jurisdictionId) return;
-  //   const juds = this.lookups.judicatures.filter(
-  //     (j) => j.parentId === jurisdictionId,
-  //   );
-  //   const judicatureField: FieldTypeConfig = findField(
-  //     this.formlyFields,
-  //     'judicatureId',
-  //   ) as FieldTypeConfig;
-  //   if (judicatureField) {
-  //     judicatureField.props['optionsArr'] = getOptionsArray(juds, 'id', 'name');
-  //   }
-  // }
-
   async getClientNameAndMattCodeByClient(clientId: number) {
     if (!clientId) return;
     try {
@@ -555,37 +546,6 @@ export class MatterDetailsEditorComponent
       this.formlyModel = { ...this.formlyModel };
     } catch {}
   }
-
-  // async getParentMatterByClientId(clientId: number) {
-  //   if (!clientId) return;
-  //   try {
-  //     const res: any = await firstValueFrom(
-  //       this._apiService.get(API_Config.general.getMainMatters, {
-  //         clientId,
-  //         mainOnly: true,
-  //       }),
-  //     );
-
-  //     // response shape: { data: { items: [...] }, success: true }
-  //     const body = res?.data ?? res?.result ?? {};
-  //     const list: any[] = Array.isArray(body?.items)
-  //       ? body.items
-  //       : Array.isArray(body)
-  //         ? body
-  //         : [];
-
-  //     const parentField: FieldTypeConfig = findField(
-  //       this.formlyFields,
-  //       'parentMatterId',
-  //     ) as FieldTypeConfig;
-
-  //     if (parentField) {
-  //       parentField.formControl.reset();
-  //       parentField.props['optionsArr'] = getOptionsArray(list, 'id', 'code');
-  //     }
-  //   } catch {
-  //   }
-  // }
 
   async getParentMatterByClientId(clientId: number) {
     if (!clientId) return;
@@ -703,6 +663,16 @@ export class MatterDetailsEditorComponent
     });
   }
 
+private resolveLogoPayload(logo: unknown): string | undefined {
+  if (typeof logo === 'string' && logo && !logo.startsWith('http')) {
+    return logo;
+  }
+  if (!logo && this.originalLogoUrl) {
+    return '';
+  }
+  return undefined;
+}
+
   nextPage() {
     this._matterService.updateMatter(this.formlyModel);
     this._matterService.updateRefreshCurrentTab(true);
@@ -759,7 +729,7 @@ export class MatterDetailsEditorComponent
       trademarkTypeId: m.tradmarkTypeId,
       wordMark: m.wordMark,
       isCaseSensitive: m.isCaseSensitive,
-      trademarkLogo: m.logoFileBase64,
+      trademarkLogo: this.resolveLogoPayload(m.logoFileBase64),
       openDate: m.openDate,
       closeDate: m.closeDate,
       responsibleLawyerId: m.law_ResponsibleLaywerId,

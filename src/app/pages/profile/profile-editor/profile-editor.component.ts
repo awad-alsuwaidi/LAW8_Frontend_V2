@@ -16,6 +16,12 @@ import { ProfileService } from '../services/profile.service';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from 'src/app/@core/services';
 import { DashboardModeService } from '../../dashboard/Service/dashboard-mode.service';
+import {
+  extractPayload,
+  isApiSuccess,
+  mapProfile,
+} from '../interface/profile.mapper';
+import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 
 @Component({
   selector: 'app-profile-editor',
@@ -30,18 +36,17 @@ import { DashboardModeService } from '../../dashboard/Service/dashboard-mode.ser
   styleUrl: './profile-editor.component.scss',
 })
 export class ProfileEditorComponent extends FormBaseClass implements OnInit {
-  private _profileService = inject(ProfileService);
   private _authService = inject(AuthService);
   formlyBaseFields: FormlyFieldConfig[] = [];
   formlyPersonalFields: FormlyFieldConfig[] = [];
   percentage: number = 0;
-  radius: number = 22; 
-  strokeWidth: number = 5; 
-  strokeDashArray: number = 2 * Math.PI * this.radius; 
+  radius: number = 22;
+  strokeWidth: number = 5;
+  strokeDashArray: number = 2 * Math.PI * this.radius;
   strokeDashOffset: number = this.strokeDashArray * (1 - this.percentage / 100);
   private _dashboardModeService = inject(DashboardModeService);
   private userPlaceholderKeys = [
-    'FileName',
+    'fileName',
     'userName',
     'email',
     'mobileNo',
@@ -61,235 +66,212 @@ export class ProfileEditorComponent extends FormBaseClass implements OnInit {
     this.getLookupsData();
   }
   override getLookupsData() {
-    combineLatest({
-      country: this._apiService.get(API_Config.general.getCountryLookup),
-      defUsr: this._apiService.get(API_Config.general.getLawyerMyPermission),
-      // defUsr: this._apiService.get(API_Config.general.getAssignedUsersTimeSheet),
-      department: this._apiService.get(API_Config.general.getDepartmentLookup),
-    })
+    this._apiService
+      .get(API_Config.general.getBatchLookups, {
+        'types[0]': 'departments',
+        'types[1]': 'countries',
+        'types[2]': 'users',
+      })
       .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe((res) => {
-        this.lookupsData = res;
-        this.initForm();
+      .subscribe({
+        next: (res: any) => {
+          if (!isApiSuccess(res)) return;
+          this.lookupsData = extractPayload(res);
+          this.initForm();
+        },
       });
   }
   initForm(): void {
     this.formlyBaseFields = profileBaseEditorFormlyConfig(this);
     this.formlyPersonalFields = profilePersonalEditorFormlyConfig(this);
+        this.formlyFields = [...this.formlyBaseFields, ...this.formlyPersonalFields]; 
+
     setTimeout(() => {
       this.setFormData();
     }, 0);
   }
-  // setFormData() {
-  //   this._apiService.get(API_Config.profile.get).pipe(
-  //     this._unsubscribe.takeUntilDestroy()
-  //   ).subscribe({
-  //     next: (res: ApiRes) => {
-  //       if (res && res.isSuccess) {
-  //         this.formlyModel = { ...res?.result, FileName: res?.result?.filePath };
-  //         this.setFieldSelectedObj('defUsrId', 'defUsr')
-  //         this.setFieldSelectedObj('country', 'country');
-  //         this.setFieldSelectedObj('department', 'department');
-  //         console.log('this.formlyModel', this.formlyModel);
-  //         this.percentage = this.calculateProfileCompletionPercentage(this.formlyModel, this.userPlaceholderKeys);
-  //         this.updateProgress()
 
-  //       }
-  //     }
-  //   })
+  private hasDashBoardAdmin(): boolean {
+    try {
+      const token = this._authService.getToken();
+      if (!token) return false;
 
-  // }
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const roles: string[] = payload?.role ?? [];
 
-
-private hasDashBoardAdmin(): boolean {
-  try {
-    const token = this._authService.getToken();
-    if (!token) return false;
-
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const roles: string[] = payload?.role ?? [];
-
-    return roles.includes('DashBoardAdmin');
-  } catch {
-    return false;
-  }
-}
-
-
-get dashboardTemplateOptions() {
-  const options = [
-    { label: 'Litigation', value: 1 },
-    { label: 'Corporate', value: 2 },
-  ];
-
-  if (this.hasDashBoardAdmin()) {
-    options.push({ label: 'Manager', value: 3 });
+      return roles.includes('DashBoardAdmin');
+    } catch {
+      return false;
+    }
   }
 
-  return options;
-}
+  get dashboardTemplateOptions() {
+    const options = [
+      { label: 'Litigation', value: 1 },
+      { label: 'Corporate', value: 2 },
+      { label: 'Manager', value: 3 },
+    ];
 
+    // if (this.hasDashBoardAdmin()) {
+    //   options.push({ label: 'Manager', value: 3 });
+    // }
 
-
+    return options;
+  }
   setFormData() {
     this._apiService
       .get(API_Config.profile.get)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.isSuccess) {
-            const cleanedData = {
-              ...res?.result,
-              FileName: res?.result?.filePath ?? null,
-              DeptId: res?.result?.DeptId || res?.result?.deptId || null,
-              Law_CountryId:
-                res?.result?.Law_CountryId ||
-                res?.result?.law_CountryId ||
-                null,
-  //  dashBoardTempletId:
-  // res?.result?.dashBoardTempletId ??
-  // res?.result?.dashboardTempletId ??
-  // 1,
-dashBoardTempletId: Number(
-  res?.result?.dashBoardTempletId ??
-  res?.result?.dashboardTempletId ??
-  1
-),
+        next: (res: any) => {
+          if (!isApiSuccess(res)) return;
 
-            };
+          const raw = extractPayload(res);
+          const mapped = mapProfile(raw, 'en');
 
-            this.formlyModel = cleanedData;
-            this.setFieldSelectedObj('defUsrId', 'defUsr');
-            this.setFieldSelectedObj('Law_CountryId', 'country');
-            this.setFieldSelectedObj('DeptId', 'department');
+          const cleanedData = {
+            ...mapped,
+            FileName: mapped.filePath || null,
+            DeptId: raw.deptId ?? null,
+            Law_CountryId: mapped.Law_CountryId ?? null,
+            city: mapped.city ?? null,
+            state: mapped.state ?? null,
+            address: mapped.address ?? null,
+            zipCode: mapped.zipCode ?? null,
+            dashBoardTempletId: mapped.dashboardMode, 
+          };
 
-            this.percentage = this.calculateProfileCompletionPercentage(
-              this.formlyModel,
-              this.userPlaceholderKeys
-            );
-            this.updateProgress();
-          }
+          this.formlyModel = cleanedData;
+          
+          this.setFieldSelectedObj(
+            'defUsrId',
+            this.lookupsData?.users,
+            'userId',
+          );
+          this.setFieldSelectedObj(
+            'Law_CountryId',
+            this.lookupsData?.countries,
+            'id',
+          );
+
+          this.percentage = this.calculateProfileCompletionPercentage(
+            this.formlyModel,
+            this.userPlaceholderKeys,
+          );
+          this.updateProgress();
         },
       });
   }
+
   setFieldSelectedObj(
     key: string,
-    lookupPath: string,
+    items: any[] | undefined | null,
     idProp: string = 'id',
-    labelProp: string = 'name'
   ): void {
     const field: FieldTypeConfig = findField(this.formlyFields, key);
     const modelValue = this.formlyModel?.[key];
 
-    if (field && modelValue) {
-      const lookupData = this.lookupsData?.[lookupPath]?.result;
-      const selected = lookupData?.find(
-        (obj: any) => obj[idProp] == modelValue
-      );
-      if (selected) {
-        field.props['selectedObj'] = {
-          label: selected[labelProp],
-          value: selected[idProp],
-        };
-      }
+    if (!field || !modelValue || !items) return;
+
+    const selected = items.find((obj: any) => obj[idProp] == modelValue);
+    if (selected) {
+      field.props['selectedObj'] = {
+        label: selected[this.labelProp],
+        value: selected[idProp],
+      };
     }
   }
-  // onSubmit(): void {
-  //   if (this.formly.invalid) {
-  //     this.formly.markAllAsTouched();
-  //     return;
-  //   }
-  //   this.isLoading = true;
-  //   let body = {
-
-  //     ...this.formlyModel,
-  //     mobileNo: this.formlyModel?.mobileNo?.internationalNumber
-  //       ? this.formlyModel?.mobileNo?.internationalNumber
-  //       : this.formlyModel.mobileNo,
-  //   };
-  //   console.log('body', this.formlyModel);
-  //   let formData = new FormData();
-  //   for (const [key, value] of Object.entries(body)) {
-  //     if (key != 'FileName') {
-  //       formData.append(key, `${value}`);
-  //     }
-  //   }
-
-  //   formData.append('FileName', body.FileName);
-  //   //
-
-  //   this._apiService
-  //     .post(API_Config.profile.update, formData)
-  //     .pipe(
-  //       finalize(() => (this.isLoading = false)),
-  //       this._unsubscribe.takeUntilDestroy()
-  //     )
-  //     .subscribe({
-  //       next: (res: ApiRes) => {
-  //         if (res && res.isSuccess) {
-  //           this._authService.updateUserProfile(res.result)
-  //           this._toastrNotifiService.displaySuccess(res.message);
-  //           this.onCancel()
-  //         }
-  //       },
-  //     });
-  // }
-
 
   onSubmit(): void {
-  if (this.formly.invalid) {
-    this.formly.markAllAsTouched();
-    return;
-  }
-  this.isLoading = true;
+    if (this.formly.invalid) {
+      this.formly.markAllAsTouched();
+      return;
+    }
+    this.isLoading = true;
 
+    const formData = new FormData();
+    formData.append(
+      'DashBoardTempletId',
+      String(Number(this.formlyModel.dashBoardTempletId ?? 1)),
+    );
 
-  let cleanModel = {
-    ...this.formlyModel,
-    DeptId: this.formlyModel.DeptId ? Number(this.formlyModel.DeptId) : null,
-  Law_CountryId: this.formlyModel.Law_CountryId ? Number(this.formlyModel.Law_CountryId) : null,
-  dashBoardTempletId: this.formlyModel.dashBoardTempletId
-    ? Number(this.formlyModel.dashBoardTempletId)
-    : 1,
+    const fileName = this.formlyModel.FileName;
+    if (fileName instanceof File) {
+      formData.append('FileName', fileName, fileName.name);
+    } else if (typeof fileName === 'string' && fileName) {
+      formData.append('FileName', fileName);
+    } else {
+      formData.append('FileName', '');
+    }
+
+    const editable: Array<[string, string]> = [
+      ['Address', 'address'],
+      ['ZipCode', 'zipCode'],
+      ['Law_CountryId', 'Law_CountryId'],
+      ['City', 'city'],
+      ['State', 'state'],
+    ];
+    
+    for (const [apiKey, modelKey] of editable) {
+      let val = this.formlyModel[modelKey];
+      if (val === null || val === undefined) {
+        val = ''; 
+      }
+      formData.append(apiKey, String(val));
+    }
+
+    this._apiService
+      .put(API_Config.profile.update, formData)
+      .pipe(
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribe.takeUntilDestroy(),
+      )
+      .subscribe({
+        next: (res: any) => {
+          if (!isApiSuccess(res)) {
+            this._toastrNotifiService.displayError(res?.message || 'Something went wrong');
+            return;
+          }
+
+          const raw = extractPayload(res);
+          const mapped = mapProfile(raw, 'en');
+          
+          this._authService.updateUserProfile(mapped);
+
+        const rawMode =
+  raw?.dashBoardTempletId ??
+  raw?.dashboardTempletId ??
+  raw?.defaultDashboard;
+
+const dashboardNames: Record<string, 1 | 2 | 3> = {
+  litigation: 1,
+  corporate: 2,
+  manager: 3,
 };
 
-if (!cleanModel.FileName) {
-  cleanModel.fileName = '';
-  cleanModel.filePath = '';
+const mode =
+  dashboardNames[String(rawMode).toLowerCase()] ??
+  Number(rawMode);
+
+if ([1, 2, 3].includes(mode)) {
+  this._dashboardModeService.setMode(mode as 1 | 2 | 3);
 }
-let formData = new FormData();
-for (const [key, value] of Object.entries(cleanModel)) {
-  if (key !== 'FileName' && value !== null && value !== undefined) {
-    formData.append(key, value.toString());
-  }
-}
-if (cleanModel.FileName instanceof File) {
-  formData.append('FileName', cleanModel.FileName);
-} else {
-  formData.append('FileName', cleanModel.FileName ?? '');
-}
-  this._apiService
-    .post(API_Config.profile.update, formData)
-    .pipe(
-      finalize(() => (this.isLoading = false)),
-      this._unsubscribe.takeUntilDestroy()
-    )
-    .subscribe({
-      next: (res: ApiRes) => {
-        if (res && res.isSuccess) {
-          this._authService.updateUserProfile(res.result);
-          this._dashboardModeService.setMode(
-            Number(res.result?.dashBoardTempletId ?? 1) as 1 | 2 | 3
-          );
-          this._toastrNotifiService.displaySuccess(res.message);
+
+          this._toastrNotifiService.displaySuccess(res.message || 'Updated Success');
           this.onCancel();
-        }
-      },
-    });
-}
+        },
+        error: (err: any) => {
+          this._toastrNotifiService.displayError(
+            err?.error?.message || err?.message || 'Something went wrong',
+          );
+        },
+      });
+  }
+
+
   calculateProfileCompletionPercentage(
     user: Record<string, any>,
-    keys: string[]
+    keys: string[],
   ): number {
     const totalKeys = keys.length;
     let filledKeys = 0;
@@ -305,7 +287,31 @@ if (cleanModel.FileName instanceof File) {
 
     return Math.round((filledKeys / totalKeys) * 100);
   }
-  // Update the strokeDashOffset based on the percentage
+
+  lookupUsersOptions() {
+    return getOptionsArray(
+      this.lookupsData?.users ?? [],
+      'userId',
+      this.labelProp,
+    );
+  }
+
+  lookupCountriesOptions() {
+    return getOptionsArray(
+      this.lookupsData?.countries ?? [],
+      'id',
+      this.labelProp,
+    );
+  }
+
+  private get labelProp(): 'nameEn' | 'nameAr' {
+    const lang = this._languageService.getSelectedLanguage() || 'en';
+    return lang.startsWith('ar') ? 'nameAr' : 'nameEn';
+  }
+  getLookupOptions(items: any[] | undefined | null, idProp: string = 'id') {
+    return getOptionsArray(items ?? [], idProp, this.labelProp);
+  }
+
   updateProgress(): void {
     this.strokeDashOffset = this.strokeDashArray * (1 - this.percentage / 100);
   }

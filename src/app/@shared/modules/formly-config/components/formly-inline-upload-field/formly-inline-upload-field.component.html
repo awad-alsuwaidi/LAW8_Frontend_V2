@@ -1,19 +1,38 @@
-<input type="file" class="hidden" #uploadFile (change)="onFileSelected($event)">
+<input 
+  type="file" 
+  class="hidden" 
+  #uploadFile 
+  (change)="onFileSelected($event)" 
+  [accept]="props['accept'] || 'image/*'">
 
-@if(fileUrl){
-    <div class="size-32 relative">
-        <img [src]="fileUrl" alt="Upload Image" class="size-32 rounded-2xl object-cover">
-        <div (click)="reset()" class="cursor-pointer bg-error50 size-8 rounded-full left-1/2 transform -translate-x-1/2 -bottom-4 text-center absolute leading-8">
+@if (fileUrl) {
+  <div class="relative inline-block group">
+    <img
+      [src]="fileUrl"
+      alt="Logo"
+      class="w-32 h-32 rounded-2xl object-cover border border-gray-200"
+      (error)="fileUrl = null"
+    />
 
-            <i class="icon-trash text-textErrorBase" ></i>
-        </div>
+    <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-white rounded-full shadow-md p-1 border border-gray-200 z-10">
+      <button
+        type="button"
+        (click)="reset(); $event.stopPropagation()"
+        class="w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition-colors"
+        title="Delete"
+      >
+              <i class="icon-trash text-base text-grey500"></i>
+      </button>
     </div>
-
-}@else {
-    <div class="border border-dashed border-primary rounded-md py-1.5 px-3.5 leading-normal bg-blue25 flex gap-4 cursor-pointer h-[42.4px] items-center" (click)="uploadFile.click()">
-        <div>
-            <img src="assets/images/icons/document-upload.svg" alt="Upload Image">
-        </div>
-        <p class="text-primary text-sm truncate">Upload Image</p>
+  </div>
+} @else {
+  <div
+    class="border border-dashed border-blue-500 rounded-md py-1.5 px-3.5 leading-normal bg-blue-50 flex gap-4 cursor-pointer h-[42.4px] items-center"
+    (click)="uploadFile.click()"
+  >
+    <div>
+      <img src="assets/images/icons/document-upload.svg" alt="Upload Image" />
     </div>
+    <p class="text-blue-500 text-sm truncate">Upload Image</p>
+  </div>
 }

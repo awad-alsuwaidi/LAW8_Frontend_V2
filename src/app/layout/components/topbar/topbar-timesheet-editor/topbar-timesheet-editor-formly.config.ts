@@ -1,164 +1,51 @@
-// import { FormlyFieldConfig } from "@ngx-formly/core";
-// import { getOptionsArray } from "src/app/@core/utilities/functions/get-options-arr";
-// import { TopbarTimesheetEditorComponent } from "./topbar-timesheet-editor.component";
-// // tsTimmer
-// // matterId
-// // mtrNo
-// // clientName
-// // law_LawerId
-// // law_TaskCodeId
-// // hours
-// // rate
-// // amount
-// // explanationExplanation
-// // notes
-// export function topbarTimesheetEditorFormlyConfig(THIS:TopbarTimesheetEditorComponent): FormlyFieldConfig[] {
-//     return [
-//         {
-//             fieldGroupClassName: 'grid grid-cols-3 gap-6',
-//             fieldGroup: [
-
-//                 {
-//                     type: 'textarea',
-//                     key: 'explanationExplanation',
-//                     className: 'col-span-3',
-//                     props: {
-//                         label: 'Task Description',
-//                         required: true,
-//                         rows: 4
-//                     }
-//                 },
-//                 {
-//                     type: 'input-mask',
-//                     key: 'tsTimmer',
-//                     props: {
-//                         label: 'Timer',
-//                         mask: '99:99:99',
-//                         slotChar: 'HH:MM:SS',
-//                     },
-//                 },
-//                 {
-//                     type: 'select',
-//                     key: 'matterId',
-//                     className:'col-span-2',
-//                     props: {
-//                         label: 'Matter',
-//                         required: true,
-//                         optionsArr:getOptionsArray(THIS.lookupsData?.matters.result, 'id', 'name'),
-//                     },
-//                 },
-//                 {
-//                     type:'date',
-//                     key: 'date',
-//                     props:{
-//                         label: 'Date',
-//                     }
-
-//                 },
-//                 {
-//                     type:'select',
-//                     key: 'law_LawerId',
-//                     props:{
-//                         label: 'Lawyer',
-//                         optionsArr:getOptionsArray(THIS.lookupsData?.lawyers.result, 'id', 'name'),
-//                     }
-
-//                 },
-//                 {
-//                     type:'input',
-//                     key: 'clientName',
-//                     props:{
-//                         label: 'Client Name',
-//                     }
-
-//                 },
-//                 {
-//                     type:'select',
-//                     key: 'law_TaskCodeId',
-//                     props:{
-//                         label: 'Type',
-//                         optionsArr:getOptionsArray(THIS.lookupsData?.tasks.result, 'id', 'name'),
-//                     }
-
-//                 },
-//                 {
-//                     type:'input',
-//                     key: 'rate',
-//                     props:{
-//                         label: 'Rate',
-//                     }
-
-//                 },
-//                 {
-//                     type:'input',
-//                     key: 'amount',
-//                     props:{
-//                         label: 'Amount',
-//                     }
-
-//                 },
-//                 {
-//                     type: 'textarea',
-//                     key: 'notes',
-//                     className: 'col-span-3',
-//                     props: {
-//                         label: 'Notes',
-//                     }
-//                 }
-//             ]
-//         }
-
-//     ]
-// }
-
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { TopbarTimesheetEditorComponent } from './topbar-timesheet-editor.component';
 
 export function topbarTimesheetEditorFormlyConfig(
-  THIS: TopbarTimesheetEditorComponent
+  THIS: TopbarTimesheetEditorComponent,
 ): FormlyFieldConfig[] {
   return [
     {
       fieldGroupClassName: 'grid grid-cols-3 gap-6',
       fieldGroup: [
-               {
+        // ✅ التايمر
+        {
+          className: 'col-span-3',
+          template: `<app-timesheet-editor-timer 
+                        [data]="formlyModel" 
+                        [stopInterval]="formlyModel.isTimerRunning" 
+                        (onStopTimer)="THIS.onStopTimer($event)" 
+                        (onStartTimer)="THIS.onStartTimer()">
+                     </app-timesheet-editor-timer>`,
+        },
+        {
           type: 'select',
           key: 'matterId',
           className: 'col-span-2',
           props: {
             label: 'Matter',
             required: true,
+            // ✅ استخدام matters مباشرة
             optionsArr: getOptionsArray(
-              THIS.lookupsData?.matters.result,
+              THIS.lookupsData?.matters || [],
               'id',
-              'name'
+              'name',
             ),
             virtualScroll: true,
             onChange: (e: any) => THIS.getMatterData(e.value),
           },
         },
-
-    {
+        {
           type: 'input',
           key: 'clientName',
           props: {
-            label : THIS._languageService.getTransValue(THIS.isInhouse ? 'common.entityname' : 'common.clientName'),
+            label: THIS._languageService.getTransValue(
+              THIS.isInhouse ? 'common.entityname' : 'common.clientName',
+            ),
             disabled: true,
           },
         },
-   
-     
-        // {
-        //     type: 'input-mask',
-        //     key: 'tsTimmer',
-        //     props: {
-        //         label: 'Timer',
-        //         mask: '99:99:99',
-        //         slotChar: 'HH:MM:SS',
-        //     },
-        // },
- 
         {
           type: 'date',
           key: 'tmDate',
@@ -166,20 +53,22 @@ export function topbarTimesheetEditorFormlyConfig(
           props: {
             label: 'Date',
           },
-        },  {
+        },
+        {
           type: 'select',
           key: 'law_LawerId',
           defaultValue: THIS._authService.getDecodedToken()['Id'],
           props: {
             label: 'Lawyer',
             optionsArr: getOptionsArray(
-              THIS.lookupsData?.lawyers.result,
+              THIS.lookupsData?.users || [],
               'id',
-              'name'
+              'name',
             ),
+            onChange: (e: any) => THIS.getMatterData(THIS.formlyModel.matterId),
           },
         },
-               {
+        {
           type: 'input',
           key: 'hours',
           props: {
@@ -195,7 +84,7 @@ export function topbarTimesheetEditorFormlyConfig(
               setTimeout(() => {
                 const el = document.getElementById(field.id!);
                 const icon = el?.parentElement?.querySelector(
-                  '.icon-close'
+                  '.icon-close',
                 ) as HTMLElement;
                 if (icon) {
                   icon.style.width = '0';
@@ -205,7 +94,7 @@ export function topbarTimesheetEditorFormlyConfig(
             },
           },
         },
-                {
+        {
           type: 'textarea',
           key: 'explanationExplanation',
           className: 'col-span-3',
@@ -215,24 +104,24 @@ export function topbarTimesheetEditorFormlyConfig(
             rows: 4,
           },
         },
-          {
+        {
           type: 'select',
           key: 'law_TaskCodeId',
           props: {
             label: 'Type',
             optionsArr: getOptionsArray(
-              THIS.lookupsData?.tasks.result,
+              THIS.lookupsData?.tasks || [],
               'id',
-              'name'
+              'name',
             ),
+            onChange: (e: any) => THIS.setAmountValue(),
           },
         },
-      
         {
           type: 'input',
           key: 'rate',
-           hideExpression: () =>
-    !THIS._authService.hasPermission('View_Rate&Amount'),
+          // hideExpression: () =>
+          //   !THIS._authService.hasPermission('View_Rate&Amount'),
           props: {
             label: 'Rate',
             type: 'number',
@@ -242,7 +131,7 @@ export function topbarTimesheetEditorFormlyConfig(
               setTimeout(() => {
                 const el = document.getElementById(field.id!);
                 const icon = el?.parentElement?.querySelector(
-                  '.icon-close'
+                  '.icon-close',
                 ) as HTMLElement;
                 if (icon) {
                   icon.style.width = '0';
@@ -255,8 +144,8 @@ export function topbarTimesheetEditorFormlyConfig(
         {
           type: 'input',
           key: 'amount',
-           hideExpression: () =>
-           !THIS._authService.hasPermission('View_Rate&Amount'),
+          // hideExpression: () =>
+          //   !THIS._authService.hasPermission('View_Rate&Amount'),
           props: {
             label: 'Amount',
             type: 'number',
@@ -267,7 +156,7 @@ export function topbarTimesheetEditorFormlyConfig(
               setTimeout(() => {
                 const el = document.getElementById(field.id!);
                 const icon = el?.parentElement?.querySelector(
-                  '.icon-close'
+                  '.icon-close',
                 ) as HTMLElement;
                 if (icon) {
                   icon.style.width = '0';
@@ -276,22 +165,18 @@ export function topbarTimesheetEditorFormlyConfig(
               });
             },
           },
-    expressionProperties: {
-  'model.amount': (model: any) => {
-    const taskCodeId = +model.law_TaskCodeId;
-
-    if (taskCodeId === 2 || taskCodeId === 3) {
-      return 0;
-    }
-
-    const rate = +model.rate || 0;
-    const hours = +model.hours || 0;
-
-    return rate * hours;
-  },
-},
+          expressionProperties: {
+            'model.amount': (model: any) => {
+              const taskCodeId = +model.law_TaskCodeId;
+              if (taskCodeId === 2 || taskCodeId === 3) {
+                return 0;
+              }
+              const rate = +model.rate || 0;
+              const hours = +model.hours || 0;
+              return rate * hours;
+            },
+          },
         },
-
         {
           type: 'textarea',
           key: 'notes',

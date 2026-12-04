@@ -21,7 +21,7 @@ export const ClientDetailsRoutes: Routes = [
     data: {
       endpoint: API_Config.clientsContact,
       idKey: 'clientId',
-      filterKey: 'Filters[clientId]',
+      filterKey: 'clientId',
       addPermission: 'Add_ClientContact',
       editPermission: 'Update_ClientContact',
       deletePermission: 'Delete_ClientContact',

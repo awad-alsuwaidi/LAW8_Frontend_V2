@@ -31,7 +31,6 @@
           >
             {{ "dashboard.view_all" | translate }}
           </p>
-          <!-- [routerLink]="['/task-management/hearing-session']" -->
         </div>
       </ng-template>
       <ng-template pTemplate="content">
@@ -47,7 +46,7 @@
             <app-shared-skeleton [count]="4" />
           } @else {
             @if (config().type === "Client") {
-              @for (item of data; track $index) {
+              @for (item of data; track item.id) {
                 <a
                   href="javascript:void(0)"
                   (click)="openClient(item)"
@@ -55,7 +54,7 @@
                 >
                   <div class="flex justify-between gap-2">
                     <img
-                      [src]="item?.imagePath"
+                      [src]="item?.imagePath || 'assets/images/user-avatar.svg'"
                       alt="client"
                       class="size-10 rounded-full"
                       onerror="this.src = 'assets/images/user-avatar.svg'"
@@ -64,10 +63,10 @@
                       <h1
                         class="font-bold text-sm text-textSecondary mb-2 transition-colors duration-300 ease-in-out"
                       >
-                        {{ item?.name }}
+                        {{ item?.title }}
                       </h1>
                       <p class="font-medium text-grey500 text-xs">
-                        {{ item?.email }}
+                        {{ item?.subtitle }}
                       </p>
                     </div>
                   </div>
@@ -75,7 +74,7 @@
                     <h1
                       class="font-bold text-xs text-colorsTextTextPrimary mb-2 transition-colors duration-300 ease-in-out"
                     >
-                      {{ item?.clntNo }}
+                      {{ item?.code }}
                     </h1>
                     <p class="font-medium text-xs text-grey500">
                       {{ item?.balance }}
@@ -87,7 +86,7 @@
               config().type === "PastSession" ||
               config().type === "UpcomingSession"
             ) {
-              @for (item of data; track $index) {
+              @for (item of data; track item.id) {
                 <div
                   class="flex flex-col mb-2 p-2 rounded-xl bg-grey100 hover:bg-blue25"
                 >
@@ -102,16 +101,16 @@
                     </div>
                     <div class="grow">
                       <p class="text-xs text-textTertairy flex gap-4">
-                        <span class="text-primary">{{ item.mtrNo }}</span>
+                        <span class="text-primary">{{ item.code }}</span>
                         <app-shared-status
                           [statusConfig]="hearingSessionConfig"
-                          [data]="item.law_ActivityStatusId"
-                          [label]="item.law_ActivityStatus"
+                          [data]="item.statusId"
+                          [label]="item.statusName"
                         />
                         <span class="font-medium">{{
-                          item.startDate | date: "dd/MM/yyyy"
+                          item.date | date: "dd/MM/yyyy"
                         }}</span>
-                        <span class="font-medium">{{ item.user }}</span>
+                        <span class="font-medium">{{ item.userName }}</span>
                         <span class="font-medium">{{ item.courtNumber }}</span>
                       </p>
                       <p
@@ -170,29 +169,26 @@
                     <img src="assets/images/icons/open-folder.svg" alt="" />
                     <div class="grow self-center">
                       <span class="text-xs text-primary font-medium me-4">{{
-                        rowData.mtrNo
+                        rowData.code
                       }}</span>
                       <app-shared-status
-                        [label]="rowData.law_AppStatus"
+                        [label]="rowData.statusName"
                         [data]="rowData.statusId"
                         [statusConfig]="statusConfig"
                       />
                       <p
                         class="text-sm text-textSecondary font-medium truncate w-60"
-                        [pTooltip]="rowData.descr"
+                        [pTooltip]="rowData.title"
                         tooltipPosition="top"
                       >
-                        {{ rowData.descr }}
+                        {{ rowData.title }}
                       </p>
                     </div>
                   </div>
                 </ng-template>
                 <ng-template #columnActions let-rowData let-rowIndex="rowIndex">
                   <div class="flex gap-4">
-                    <div
-                      class="cursor-pointer"
-                      (click)="openInNewTab(rowData.id)"
-                    >
+                    <div class="cursor-pointer" (click)="openInNewTab(rowData)">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="24"
@@ -220,7 +216,7 @@
                       class="cursor-pointer"
                       (click)="toggleFavourite(rowData)"
                     >
-                      @if (rowData.isImportent) {
+                      @if (rowData.isImportant) {
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
                           width="24"

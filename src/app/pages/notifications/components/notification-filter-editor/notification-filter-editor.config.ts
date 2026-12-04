@@ -9,27 +9,7 @@ export function notificationFilterEditor(THIS: NotificationFilterEditorComponent
     {
       fieldGroupClassName: 'grid grid-cols-1 md:grid-cols-2 gap-4', 
       fieldGroup: [
-        // {
-        //   type: 'radio',
-        //   key: 'status',
-        //   className: 'w-full',
-        //   props: {
-        //     label: THIS._languageService.getTransValue('Status'),
-        //     options: [
-        //       { label: THIS._languageService.getTransValue('Read'), value: false },
-        //       { label: THIS._languageService.getTransValue('Unread'), value: true },
-        //     ],
-        //   },
-        // },
-    // {
-        //   type: 'select',
-        //   key: 'module',
-        //   className: 'w-full',
-        //   props: {
-        //     label: THIS._languageService.getTransValue('Module'),
-        //     optionsArr: enumToArray(SystemModules),
-        //   },
-        // },
+ 
 {
   type: 'multi-select',
   key: 'module',

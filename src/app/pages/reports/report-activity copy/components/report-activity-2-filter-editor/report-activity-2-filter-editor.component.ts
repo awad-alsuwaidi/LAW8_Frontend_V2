@@ -42,7 +42,6 @@ export class ReportActivity2FilterEditorComponent
     this.loadMatters();
   }
 
-  /** GET /lookups?types=... */
   private loadBulkLookups(): void {
     const types = [
       'clients',
@@ -152,7 +151,6 @@ private loadMatters(): void {
 
     let optionsArr: { label: string; value: any }[];
 
-    // ✅ خاص بالـ matters — label = "code - client - type"
     if (fieldKey === 'matterIds') {
       optionsArr = result.map((m) => ({
         label: [m.matterCode, m.clientName, m.matterTypeName]
@@ -201,7 +199,7 @@ private loadMatters(): void {
 
     params = params.set('format', q.format ?? 'pdf');
     params = params.set('lang', q.lang ?? 'en');
-    params = params.set('layout', 'expandedParties'); // ✅ الفرق الوحيد
+    params = params.set('layout', 'expandedParties'); 
 
     const url = `${environment.apiUrl}/${API_Config.activitiesReport.export}`;
     const ext = q.format === 'xlsx' ? 'xlsx' : 'pdf';

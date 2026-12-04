@@ -16,7 +16,7 @@ export class SecurityGroupsFilterComponent implements OnInit {
   _dialogService = inject(DialogService);
   _languageService = inject(LanguageService);
 
-  onFilter = output();
+  onFilter = output<any>();
   filter = input();
   formly: FormGroup = new FormGroup({});
   formlyModel: any;
@@ -44,7 +44,6 @@ export class SecurityGroupsFilterComponent implements OnInit {
               },
             },
           },
-         
         ],
       },
     ];

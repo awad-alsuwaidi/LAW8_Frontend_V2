@@ -4,6 +4,8 @@
     "addSubItem": "Add Sub Item",
     "updateMainItem": "Update Main Item",
     "updateSubItem": "Update Sub Item",
+    "updateCategory": "Update Category",
+    "deleteCategory": "Delete Category",
     "nameAR": "Arabic Name",
     "nameEN": "Name",
     "nameAR1": "Arabic Name",

@@ -96,17 +96,19 @@ export interface RateSuggestionResponse {
 
 // ===================== Batch payload =====================
 export interface BatchRowPayload {
-  id?: number | null;
+  id: number | null;
   matterId: number;
-  userId: string | number;
-  taskCodeId: number;
   clientName: string;
+  userId: string;
+  taskCodeId: number;
   date: string;
   hours: number;
   description: string;
-  notes?: string;
+  notes: string;
   hold: number;
   rateId?: number | null;
+  rateAmount?: number | null;   
+  amount?: number;              
 }
 
 export interface BatchPayload {

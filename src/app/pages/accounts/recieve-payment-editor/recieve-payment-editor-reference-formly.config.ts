@@ -40,47 +40,44 @@ export function recievePaymentReferenceEditorFields(
                 value: THIS._languageService.getTransValue('Matter'),
               },
             ],
-            onChange: (e: DropdownChangeEvent) => {
-              if (e.value === THIS._languageService.getTransValue('Matter')) {
-                THIS.getMatters();
-              }
-              if (e.value === THIS._languageService.getTransValue('Client')) {
-                THIS.getClients();
-              }
-              if (e.value === THIS._languageService.getTransValue('Invoice')) {
-                THIS.getInvoices();
-              }
-            },
+            // onChange: (e: DropdownChangeEvent) => {
+            //   if (e.value === THIS._languageService.getTransValue('Matter')) {
+            //     THIS.getMatters();
+            //   }
+            //   if (e.value === THIS._languageService.getTransValue('Client')) {
+            //     THIS.getClients();
+            //   }
+            //   if (e.value === THIS._languageService.getTransValue('Invoice')) {
+            //     THIS.getInvoices();
+            //   }
+            // },
           },
         },
-        {
-          key: 'matterId',
-          type: 'select',
-          props: {
-            label: 'Matter',
-            virtualScroll: true,
-            optionsArr: [],
-          },
-          hideExpression: (model) =>
-            model.reference !== THIS._languageService.getTransValue('Matter'),
-        },
-
-        {
-          key: 'clientId',
-          type: 'select',
-          props: {
-            label: 'Client',
-            optionsArr: [],
-            onChange: (e: any) => {
-              const fromNameControl = THIS.formly.get('fromName');
-              if (fromNameControl) {
-                fromNameControl.patchValue(e.value?.label?.split('|')[1]);
-              }
-            },
-          },
-          hideExpression: (model) =>
-            model.reference !== THIS._languageService.getTransValue('Client'),
-        },
+{
+  key: 'matterId',
+  type: 'select',
+  props: {
+    label: 'Matter',
+    optionsArr: THIS.mattersOptions,
+  },
+  hideExpression: (model) =>
+    model.reference !== THIS._languageService.getTransValue('Matter'),
+},
+{
+  key: 'clientId',
+  type: 'select',
+  props: {
+    label: 'Client',
+    optionsArr: THIS.clientsOptions,
+    onChange: (field: any, e: any) => {
+      const id = e?.value ?? e;
+      const client = THIS.clientsOptions.find((o: any) => o.value === id);
+      if (client) THIS.formly.get('fromName')?.patchValue(client.label);
+    },
+  },
+  hideExpression: (model) =>
+    model.reference !== THIS._languageService.getTransValue('Client'),
+},
         {
           key: 'invoiceId',
           type: 'select',

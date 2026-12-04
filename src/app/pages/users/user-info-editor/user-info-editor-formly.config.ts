@@ -130,7 +130,6 @@ export function userDetailsEditorFields(
               key: 'industryId',
               props: {
                 label: THIS._languageService.getTransValue('common.industry'),
-                // ★ التعديل هنا
                 optionsArr: getOptionsArray(
                   THIS.lookupsData?.industry?.result ?? [],
                   'id',
@@ -145,7 +144,6 @@ export function userDetailsEditorFields(
               key: 'titleId',
               props: {
                 label: THIS._languageService.getTransValue('users.titleuser'),
-                // ★ التعديل هنا
                 optionsArr: getOptionsArray(
                   THIS.lookupsData?.rateType?.result ?? [],
                   'id',
@@ -162,7 +160,6 @@ export function userDetailsEditorFields(
               key: 'departmentId',
               props: {
                 label: THIS._languageService.getTransValue('common.department'),
-                // ★ التعديل هنا
                 optionsArr: getOptionsArray(
                   THIS.lookupsData?.department?.result ?? [],
                   'id',
@@ -198,7 +195,6 @@ export function userDetailsEditorFields(
               className: 'col-md-4',
               props: {
                 label: THIS._languageService.getTransValue('profile.defUsrId'),
-                // ★ التعديل هنا
                 optionsArr: getOptionsArray(
                   THIS.lookupsData?.defUsrId?.result ?? [],
                   'id',
@@ -207,44 +203,52 @@ export function userDetailsEditorFields(
                 readonly: !isAddOrUpdate,
               },
             },
-// استبدل حقل locked
-// استبدل حقل locked
-{
-  key: 'locked',
-  type: isAddOrUpdate ? 'radio' : 'input',
-  props: {
-    label: THIS._languageService.getTransValue('users.locked'),
-    readonly: !isAddOrUpdate,
-    options: [
-      { label: THIS._languageService.getTransValue('common.no'), value: false },
-      { label: THIS._languageService.getTransValue('common.yes'), value: true },
-    ],
-    disabled: !isAddOrUpdate,
-  },
-  expressions: {
-    // ★ ضفنا isAdd هنا عشان يختفي في وضع الإضافة
-    hide: () => isViewList || isAdd,
-  },
-},
+            {
+              key: 'locked',
+              type: isAddOrUpdate ? 'radio' : 'input',
+              props: {
+                label: THIS._languageService.getTransValue('users.locked'),
+                readonly: !isAddOrUpdate,
+                options: [
+                  {
+                    label: THIS._languageService.getTransValue('common.no'),
+                    value: false,
+                  },
+                  {
+                    label: THIS._languageService.getTransValue('common.yes'),
+                    value: true,
+                  },
+                ],
+                disabled: !isAddOrUpdate,
+              },
+              expressions: {
+                hide: () => isViewList || isAdd,
+              },
+            },
 
-// استبدل حقل active
-{
-  key: 'active',
-  type: isAddOrUpdate ? 'radio' : 'input',
-  props: {
-    label: THIS._languageService.getTransValue('common.activation'),
-    readonly: !isAddOrUpdate,
-    options: [
-      { label: THIS._languageService.getTransValue('common.inactive'), value: false },
-      { label: THIS._languageService.getTransValue('common.active'), value: true },
-    ],
-    disabled: !isAddOrUpdate,
-  },
-  expressions: {
-    // ★ ضفنا isAdd هنا عشان يختفي في وضع الإضافة
-    hide: () => isViewList || isAdd,
-  },
-},
+            {
+              key: 'active',
+              type: isAddOrUpdate ? 'radio' : 'input',
+              props: {
+                label: THIS._languageService.getTransValue('common.activation'),
+                readonly: !isAddOrUpdate,
+                options: [
+                  {
+                    label:
+                      THIS._languageService.getTransValue('common.inactive'),
+                    value: false,
+                  },
+                  {
+                    label: THIS._languageService.getTransValue('common.active'),
+                    value: true,
+                  },
+                ],
+                disabled: !isAddOrUpdate,
+              },
+              expressions: {
+                hide: () => isViewList || isAdd,
+              },
+            },
           ],
         },
       ],
@@ -370,7 +374,6 @@ export function userDetailsEditorFields(
           key: 'branchId',
           props: {
             label: THIS._languageService.getTransValue('common.branch'),
-            // ★ التعديل هنا
             optionsArr: getOptionsArray(
               THIS.lookupsData?.branches?.result ?? [],
               'id',

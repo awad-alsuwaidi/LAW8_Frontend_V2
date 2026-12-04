@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   Component,
   inject,
   Input,
@@ -36,6 +37,7 @@ export class QuickBillCreateExpensesEditorComponent
 {
   _authService = inject(AuthService);
   expensesIdentifier: InputSignal<any> = input();
+  cdr = inject(ChangeDetectorRef);
 
 
  config = inject(DynamicDialogConfig);
@@ -60,7 +62,6 @@ export class QuickBillCreateExpensesEditorComponent
       }
     });
   }
-
 
   override getLookupsData(): void {
     this.isLoading = true;

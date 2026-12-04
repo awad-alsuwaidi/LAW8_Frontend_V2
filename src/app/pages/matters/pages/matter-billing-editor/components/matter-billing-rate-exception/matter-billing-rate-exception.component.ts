@@ -46,23 +46,23 @@ export class MatterBillingRateExceptionComponent implements OnInit, OnDestroy {
     this.getData();
   }
   
-  getData() {
-    const params = {
-      pageNum: 1,
-      pagSize: PAGESIZE,
-      orderByDirection: 'ASC',
-      matterId: this.matterIdentifier,
-    };
-    this._apiService.get(API_Config.matterBillingException.get, params).pipe(
-      this._unsubscribe.takeUntilDestroy()
-    ).subscribe({
+getData() {
+  if (!this.matterIdentifier) return;
+
+  const url = API_Config.matterBillingException.get(this.matterIdentifier);
+
+  this._apiService
+    .get(url)                      
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe({
       next: (res: ApiRes) => {
-        if (res && res.isSuccess) {
-        this.data = res.result.dataList; 
-      }
-      }
-    })
-  }
+        if (res?.isSuccess) {
+          this.data = res.result?.dataList ?? res.result ?? [];
+        }
+      },
+      error: (err) => console.error('RateExceptions ERROR:', err),
+    });
+}
   openEditor(rowData?: any) {
     const ref = this._dialogService.open(MatterBillingRateExceptionEditorComponent, {
       header: rowData

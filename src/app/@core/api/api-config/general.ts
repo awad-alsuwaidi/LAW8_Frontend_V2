@@ -43,6 +43,8 @@ export const General_API = {
     getContactsType: 'lookups/GetContactsType',
     getUsersLookupForReports: 'users/lookup?isLawyer=true',
     getMattersForReport: 'Matters',
+    Payments: 'Payments',
+    getBillingTempletsList: 'lookups/billing-templates',
 
     // ============ V1 (ال شغال حاليا) ============
     getLawyer: '/GetSPList',
@@ -67,7 +69,6 @@ export const General_API = {
     getAllCurrencies: 'AppLookup/GetCurrencyLookup',
     getAllBillingHold: 'AppLookup/GetBillingExpenseHoldLookup',
     getAllBillingType: 'AppLookup/GetBillingExpenseTypeLookup',
-    getBillingTempletsList: 'Billing/GetBillingTempletsList',
     getPaymentsMethodList: 'AppLookup/GetPaymentsMethodList',
     GetLawyersByDeptAndBranch: 'AppLookup/GetLawyersByDeptAndBranch',
     getAccList: 'AppLookup/GetBankAccounts',
@@ -86,6 +87,5 @@ export const General_API = {
     getDefaultRate: 'AppLookup/GetDefaultRate',
     getDisbursements: 'AppLookup/GetDisbursements',
     getDisbursementsType: 'AppLookup/GetDisbursementsType',
-    Payments: 'Payments/GetList',
   },
 };

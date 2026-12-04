@@ -1,7 +1,5 @@
 import { Component, OnInit, output } from '@angular/core';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
 
@@ -16,7 +14,8 @@ export class SecurityTimesheetFilterEditorComponent
   extends FormBaseClass
   implements OnInit
 {
-  onFilter = output();
+  
+  onFilter = output<any>();
 
   ngOnInit(): void {
     this.getLookupsData();
@@ -24,15 +23,28 @@ export class SecurityTimesheetFilterEditorComponent
 
   override getLookupsData(): void {
     this._apiService
-      .get(API_Config.general.getUsersLookup)
+      .get('users/lookup')
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          this.lookupsData = res;
+        next: (res: any) => {
+          const raw = res?.result ?? res?.data ?? [];
+          const users: any[] = Array.isArray(raw) ? raw : raw?.items ?? [];
+          const isArabic = document.documentElement.dir === 'rtl';
+          const mapped = users.map((u: any) => ({
+            ...u,
+            id:   u.userId ?? u.id,
+            name: isArabic
+              ? u.nameAr || u.nameEn || u.name || ''
+              : u.nameEn || u.nameAr || u.name || '',
+          }));
+
+          this.lookupsData = { ...res, result: mapped };
           this.initForm();
         },
+        error: (err) => console.error('[TimesheetFilter] lookup error', err),
       });
   }
+
   initForm() {
     this.formlyFields = [
       {
@@ -50,25 +62,25 @@ export class SecurityTimesheetFilterEditorComponent
               },
             },
           },
-
           {
             type: 'select',
             key: 'userId',
             className: 'w-1/4 text-sm',
             props: {
-              placeholder: this._languageService.getTransValue('Select User'),
+              placeholder: this._languageService.getTransValue('common.selectUser'),
               optionsArr: getOptionsArray(
                 this.lookupsData.result,
                 'id',
                 'name'
               ),
-              onChange: (e: any) => this.onSubmit(),
+              onChange: () => this.onSubmit(),
             },
           },
         ],
       },
     ];
   }
+
   override onSubmit(): void {
     this.onFilter.emit(this.formlyModel);
   }

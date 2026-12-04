@@ -2,12 +2,9 @@ import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { LOCAL_STORAGE_PREFIX } from '../utilities/defines';
 
-/**
- * واجهة العنصر المخزّن
- */
+
 interface StorageItem<T = any> {
   value: T;
-  /** Unix timestamp بالمللي ثانية — 0 = بدون انتهاء */
   expiresAt: number;
 }
 
@@ -26,17 +23,7 @@ export class StorageService {
   private readonly PREFIX = `${LOCAL_STORAGE_PREFIX}.`;
   private readonly platformId = inject(PLATFORM_ID);
 
-  // ==================================================================
-  // ====================       PUBLIC API       ======================
-  // ==================================================================
 
-  /**
-   * حفظ قيمة — الراوتر بيختار المكان تلقائيًا:
-   *   - التوكنز → sessionStorage
-   *   - الباقي → localStorage
-   *
-   * @param ttlSeconds مدة الانتهاء بالثواني (اختياري)
-   */
   set<T = any>(key: string, value: T, ttlSeconds?: number): void {
     if (!this.isBrowser()) return;
     if (value === undefined) return;
@@ -54,13 +41,10 @@ export class StorageService {
     }
   }
 
-  /**
-   * قراءة قيمة + تنظيف تلقائي لو منتهية
-   */
+
   get<T = any>(key: string): T | null {
     if (!this.isBrowser()) return null;
 
-    // جرّب المكان المتوقع الأول، وبعدين التاني كـ fallback
     const primary = this.pickStorage(key);
     const secondary = primary === localStorage ? sessionStorage : localStorage;
 
@@ -73,7 +57,6 @@ export class StorageService {
     try {
       const item: StorageItem<T> = JSON.parse(raw);
 
-      // فحص انتهاء الصلاحية
       if (item.expiresAt && Date.now() > item.expiresAt) {
         this.remove(key);
         return null;
@@ -81,21 +64,15 @@ export class StorageService {
 
       return item.value;
     } catch {
-      // قيمة قديمة مش JSON — رجّعها كنص
       return raw as unknown as T;
     }
   }
 
-  /**
-   * هل المفتاح موجود وقيمته مش null؟
-   */
   has(key: string): boolean {
     return this.get(key) !== null;
   }
 
-  /**
-   * حذف مفتاح واحد من الاتنين
-   */
+
   remove(key: string): void {
     if (!this.isBrowser()) return;
     const full = this.fullKey(key);
@@ -103,10 +80,6 @@ export class StorageService {
     sessionStorage.removeItem(full);
   }
 
-  /**
-   * مسح كل مفاتيح التطبيق (اللي بتبدأ بالـ prefix بتاعنا)
-   * @param keepKeys مفاتيح عايز تحتفظ بها
-   */
   clear(options?: { keepKeys?: string[] }): void {
     if (!this.isBrowser()) return;
 

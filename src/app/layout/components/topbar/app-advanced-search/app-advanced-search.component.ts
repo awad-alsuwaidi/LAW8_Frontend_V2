@@ -65,12 +65,15 @@ export class AppAdvancedSearchComponent implements OnInit {
   isOpen = false;
   loading = false;
   searchValue = '';
-  searchResult: {
-    code: string;
-    name: string;
-    desc: string;
-    category: string;
-  }[] = [];
+searchResult: {
+  code: string;
+  name: string;
+  desc: string;
+  category: string;
+  id: number;
+  matterId?: number;
+  clientId?: number;
+}[] = [];
   private locationStrategy = inject(LocationStrategy);
   private _apiService = inject(ApiService);
   private router = inject(Router);
@@ -112,97 +115,81 @@ export class AppAdvancedSearchComponent implements OnInit {
     ];
   }
 
-  // onSearch(event: any): void {
-  //   const input = (event.target as HTMLInputElement)?.value?.trim();
 
-  //   if (input.length > 2) {
-  //     this.loading = true; // ✅ بدأ التحميل
-  //     const body = { search: input };
+onSearch(event: any): void {
+  const input = (event.target as HTMLInputElement)?.value?.trim();
 
-  //     this._apiService
-  //       .get(API_Config.search.quickSearch, body)
-  //       .pipe(this._unsubscribe.takeUntilDestroy())
-  //       .subscribe({
-  //         next: (res: ApiRes) => {
-  //           if (res?.isSuccess && Array.isArray(res.result)) {
-  //             this.searchResult = res.result.map((item) => ({
-  //               code: item.code,
-  //               name: item.name,
-  //               desc: item.courtNumber || '',
-  //               category: item.module || item.lable || 'Unknown',
-  //               id: item.id,
-  //             }));
-  //             this.isOpen = true;
-  //           } else {
-  //             this.searchResult = [];
-  //             this.isOpen = false;
-  //           }
-  //           this.loading = false; // ✅ التحميل خلص
-  //         },
-  //         error: () => {
-  //           this.searchResult = [];
-  //           this.isOpen = false;
-  //           this.loading = false; // ✅ التحميل خلص حتى في الخطأ
-  //         },
-  //       });
-  //   } else {
-  //     this.searchResult = [];
-  //     this.isOpen = false;
-  //     this.loading = false;
-  //   }
-  // }
-
-  onSearch(event: any): void {
-    const input = (event.target as HTMLInputElement)?.value?.trim();
-    if (!input) {
-      this.searchResult = [];
-      this.isOpen = false;
-      this.loading = false;
-      return;
-    }
-
-    this.isOpen = true;
-    this.loading = true;
-    const formattedSearch = input.replace(/\s+/g, '%20');
-
-    const body = { search: formattedSearch };
-
-    this._apiService
-      .get(API_Config.search.quickSearch, body)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res?.isSuccess && Array.isArray(res.result)) {
-            this.searchResult = res.result.map((item) => ({
-              code: item.code,
-              name: item.name,
-              desc: item.courtNumber || '',
-              category: item.module || item.lable || 'Unknown',
-              id: item.id,
-            }));
-          } else {
-            this.searchResult = [];
-          }
-          this.loading = false;
-        },
-        error: () => {
-          this.searchResult = [];
-          this.loading = false;
-        },
-      });
+  if (!input || input.length < 2) {
+    this.searchResult = [];
+    this.isOpen = false;
+    this.loading = false;
+    return;
   }
 
+  this.isOpen = true;
+  this.loading = true;
+
+  const params = { q: input, lang: 'en' };
+
+  this._apiService
+    .get(API_Config.search.quickSearch, params)
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe({
+      next: (res: any) => {
+        console.log('Quick Search Response:', res);
+
+        const responseData = res?.result ?? res?.data ?? res;
+        const groups = responseData?.groups ?? [];
+
+        this.searchResult = groups.flatMap((group: any) =>
+          (group.items ?? []).map((item: any) => ({
+            code: item.matterCode ?? String(item.id),
+            name: item.title ?? '',
+            desc: item.snippet ?? '',
+            category: item.kind ?? group.kind,
+            id: item.id,
+            matterId: item.matterId,
+            clientId: item.clientId,
+          }))
+        );
+
+        console.log('Quick Search Results:', this.searchResult);
+
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Quick Search Error:', err);
+        this.searchResult = [];
+        this.loading = false;
+      },
+    });
+}
+
 selectItem(item: any): void {
-  const targetRoute =
-    item?.category === 'Matter'
-      ? ['/matters', item?.id]
-      : ['/clients/view', item?.id];
+  let targetRoute: any[] = [];
 
-  // لو كلاينت، ابعت الـ code كـ search query param عشان الليست الشمال تتفلتر وتظهره
-  const queryParams =
-    item?.category === 'Matter' ? undefined : { search: item.code };
+  switch (item.category) {
+    case 'Matter':
+      targetRoute = ['/matters', item.id];
+      break;
 
-  this._router.navigate(targetRoute, { queryParams });
+    case 'Client':
+      targetRoute = ['/clients/view', item.id];
+      break;
+
+    default:
+      if (item.matterId) {
+        targetRoute = ['/matters', item.matterId];
+      } else if (item.clientId) {
+        targetRoute = ['/clients/view', item.clientId];
+      }
+      break;
+  }
+
+  if (!targetRoute.length) return;
+
+  this._router.navigate(targetRoute);
   this.isOpen = false;
 }
+
 }

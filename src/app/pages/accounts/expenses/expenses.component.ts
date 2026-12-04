@@ -48,9 +48,11 @@ export class ExpensesComponent implements OnInit, OnDestroy {
   menuItems: MenuItem[] = [];
   selectedRow: any;
   filterOptions: any = {
-    pageNum: 1,
-    pagSize: 10,
-    orderByDirection: 'ASC',
+    pageNumber: 1,
+    pageSize: 10,
+    sortBy: '',
+    isDescending: false,
+    searchTerm: '',
   };
   emptyConfig: EmptyConfig = {
     addPermission: '',
@@ -58,165 +60,160 @@ export class ExpensesComponent implements OnInit, OnDestroy {
     description:
       'Please select the billing period and relevant filters, then click "Load" to view your customized billing list.',
   };
-  data: any[] = [];
-  totalRecords: number = 0;
   columns: any[] = [];
   selectedView = signal<string>('card');
   deleteDialogRef: any;
- isLoading = false;
-_route = inject(ActivatedRoute);
+  _route = inject(ActivatedRoute);
+  hasLoaded = false;
+  data: any[] = [];
+  totalRecords = 0;
+  isLoading = false;
+  ngOnInit(): void {
+    this.updateColumnsBasedOnView();
 
-ngOnInit(): void {
-  this.updateColumnsBasedOnView();
-
-  this._route.queryParams.subscribe(params => {
-    if (params['savedFilters']) {
-      try {
-        const saved = JSON.parse(params['savedFilters']);
-        this.filterOptions = { ...this.filterOptions, ...saved };
-        this.getData();
-      } catch {}
-    }
-  });
-}
-
-
-  // updateColumnsBasedOnView() {
-  //   this.columns =
-  //     this.selectedView() == 'card'
-  //       ? [...Billing_Expenses_Columns]
-  //       : [...Billing_Expenses_Columns];
-  // }
+    this._route.queryParams.subscribe((params) => {
+      if (params['savedFilters']) {
+        try {
+          const saved = JSON.parse(params['savedFilters']);
+          this.filterOptions = { ...this.filterOptions, ...saved };
+        } catch (error) {
+          console.error('Invalid saved filters:', error);
+        }
+      }
+    });
+  }
 
   updateColumnsBasedOnView() {
-  if (this.selectedView() === 'card') {
-    this.columns = Billing_Expenses_Columns.filter(
-      col =>
-        !['userName', 'check_Receipt', 'quantity', 'price'].includes(col.field)
-    );
-  } else {
-    this.columns = [...Billing_Expenses_Columns];
+    if (this.selectedView() === 'card') {
+      this.columns = Billing_Expenses_Columns.filter(
+        (col) =>
+          !['userName', 'check_Receipt', 'quantity', 'price'].includes(
+            col.field,
+          ),
+      );
+    } else {
+      this.columns = [...Billing_Expenses_Columns];
+    }
   }
-}
 
+  getData(): void {
+    this.isLoading = true;
 
-//  getData() {
-//     this.isLoading = true;
-//     this._apiService
-//       .get(API_Config.billingExpenses.get, this.filterOptions)
-//       .pipe(       
-//          finalize(() => (this.isLoading = false)),  
-//         this._unsubscribeService.takeUntilDestroy())
-//       .subscribe({
-//         next: (res: ApiRes) => {
-//           if (res.isSuccess) {
-//             this.data = res.result.dataList;
-//             this.totalRecords = res.result.totalCount;
-//             this.setMenuItems();
-//           }
-//         },
-//       });
-//   } 
+    const { ClientId, MatterId, ...otherFilters } = this.filterOptions;
 
-getData() {
-  this.isLoading = true;
-  this._apiService
-    .get(API_Config.billingExpenses.get, this.filterOptions)
-    .pipe(
-      finalize(() => (this.isLoading = false)),
-      this._unsubscribeService.takeUntilDestroy()
-    )
-    .subscribe({
-      next: (res: ApiRes) => {
-        if (res.isSuccess) {
-          this.data = res.result.dataList;
-          this.totalRecords = res.result.totalCount;
-        }
-      },
-    });
-}
+    const params: any = {
+      ...otherFilters,
+    };
 
+    if (ClientId !== null && ClientId !== undefined && ClientId !== '') {
+      params['Filters[ClientId]'] = ClientId;
+    }
 
-// setMenuItems() {
-//   this.menuItems = [
-//     {
-//       label: 'Edit',
-//       icon: 'icon-edit',
-//       command: () => {
-//    this._router.navigate(
-//   ['accounts/expenses/update', this.selectedRow.id],
-//   {
-//     queryParams: {
-//       savedFilters: JSON.stringify(this.filterOptions)
-//     }
-//   }
-// );
-//       },
-//     },
-//     { separator: true },
-//     {
-//       label: 'Delete',
-//       icon: 'icon-trash',
-//       command: () => {
-//         this.onDelete();
-//       },
-//     },
-//   ];
-// }
-setMenuItems(row: any) {
-  const disabled = !this.canEditOrDelete(row);
+    if (MatterId !== null && MatterId !== undefined && MatterId !== '') {
+      params['Filters[MatterId]'] = MatterId;
+    }
 
-  this.menuItems = [
-    {
-      label: 'Edit',
-      icon: 'icon-edit',
-      disabled: disabled,
-      command: () => {
-        if (disabled) return;
+    console.log('Matter Expenses Request Params:', params);
 
-        this._router.navigate(
-          ['accounts/expenses/update', row.id],
-          {
+    this._apiService
+      .get(API_Config.billingExpenses.get, params)
+      .pipe(
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribeService.takeUntilDestroy(),
+      )
+      .subscribe({
+        next: (res: ApiRes) => {
+          const response = res as any;
+          const result = response?.data ?? response?.result ?? response;
+
+          const items = result?.items ?? result?.dataList ?? [];
+
+          this.data = items.map((item: any) => ({
+            ...item,
+            paidToReceivedFrom: item.paidTo,
+            typeName: item.expenseTypeName,
+            invoiceNo: item.invoiceNumber,
+            matterNo: item.matterCode,
+            lawyerName: item.userName,
+            check_Receipt: item.receiptNumber,
+            price: item.unitPrice,
+          }));
+
+          this.totalRecords = result?.totalCount ?? 0;
+
+          console.log('Expenses Data:', this.data);
+          console.log('Total Records:', this.totalRecords);
+        },
+
+        error: (err) => {
+          console.error('Get Expenses Error:', err);
+          this.data = [];
+          this.totalRecords = 0;
+        },
+      });
+  }
+
+  setMenuItems(row: any) {
+    const disabled = !this.canEditOrDelete(row);
+
+    this.menuItems = [
+      {
+        label: 'Edit',
+        icon: 'icon-edit',
+        disabled: disabled,
+        command: () => {
+          if (disabled) return;
+
+          this._router.navigate(['accounts/expenses/update', row.id], {
             queryParams: {
               savedFilters: JSON.stringify(this.filterOptions),
             },
-          }
-        );
+          });
+        },
       },
-    },
-    { separator: true },
-    {
-      label: 'Delete',
-      icon: 'icon-trash',
-      disabled: disabled,
-      command: () => {
-        if (disabled) return;
-        this.onDelete();
+      { separator: true },
+      {
+        label: 'Delete',
+        icon: 'icon-trash',
+        disabled: disabled,
+        command: () => {
+          if (disabled) return;
+          this.onDelete();
+        },
       },
-    },
-  ];
-}
+    ];
+  }
 
-canEditOrDelete(row: any): boolean {
-  return row?.invoiceNo == null;
-}
+  canEditOrDelete(row: any): boolean {
+    return row?.invoiceNo == null;
+  }
 
-onRowSelected(rowData: any) {
-  this.selectedRow = rowData;
-  this.setMenuItems(rowData);
-}
+  onRowSelected(rowData: any) {
+    this.selectedRow = rowData;
+    this.setMenuItems(rowData);
+  }
 
-  onFilter(e: any) {
-    this.filterOptions = { ...this.filterOptions, ...e };
+  onFilter(event: any): void {
+    this.filterOptions = {
+      ...this.filterOptions,
+      ...event,
+      pageNumber: 1,
+    };
+
+    this.hasLoaded = true;
     this.getData();
   }
- 
+
   onPageChange(event: PaginatorState): void {
-    this.filterOptions.pagSize = Number(event.rows);
-    this.filterOptions.pageNum = (event.first ?? 0) / (event.rows ?? 0) + 1;
-    this.filterOptions = { ...this.filterOptions };
+    this.filterOptions = {
+      ...this.filterOptions,
+      pageSize: Number(event.rows),
+      pageNumber: Math.floor((event.first ?? 0) / (event.rows ?? 10)) + 1,
+    };
+
     this.getData();
   }
+
   setView(view: string) {
     this.selectedView.set(view);
     this.updateColumnsBasedOnView();
@@ -234,7 +231,7 @@ onRowSelected(rowData: any) {
             value: this.selectedRow?.id,
           }),
           message: this._languageService.getTransValue(
-            'messages.deleteMessage'
+            'messages.deleteMessage',
           ),
           btns: [
             {
@@ -253,23 +250,45 @@ onRowSelected(rowData: any) {
             },
           ],
         },
-      }
+      },
     );
   }
-  deleteRow(rowDataId: number) {
-    this._apiService
-      .post(API_Config.billingExpenses.delete, {}, { id: rowDataId })
-      .pipe(this._unsubscribeService.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.isSuccess) {
-            this.getData();
-            this._toastrNotifiService.displaySuccess(res.message);
-            this.deleteDialogRef.close();
-          }
-        },
-      });
-  }
+
+deleteRow(rowDataId: number) {
+  if (!rowDataId) return;
+
+  this._apiService
+    .delete(`${API_Config.billingExpenses.delete}/${rowDataId}`)
+    .pipe(this._unsubscribeService.takeUntilDestroy())
+    .subscribe({
+      next: (res: ApiRes) => {
+        if (res?.isSuccess) {
+          this._toastrNotifiService.displaySuccess(
+            res.message || 'Deleted successfully'
+          );
+
+          this.getData();
+          this.deleteDialogRef.close();
+        } else {
+          this._toastrNotifiService.displayError(
+            res?.message || 'Failed to delete'
+          );
+        }
+      },
+
+      error: (err) => {
+        console.error('Delete Error:', err);
+
+        this._toastrNotifiService.displayError(
+          err?.error?.message ||
+          err?.error?.title ||
+          'Failed to delete'
+        );
+        this.deleteDialogRef.close();
+      },
+
+    });
+}
   ngOnDestroy(): void {
     this._unsubscribeService.destroy();
   }

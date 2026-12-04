@@ -1,8 +1,17 @@
 export const setting_API = {
-    setting: {
-        create: 'Law_AppSettings/UpdateSapSettings',
-        get:'Law_AppSettings/GetSetting',
-        getLogo:'Company/GetById',
-        addLogo:'Company/Create'
-    }
-}
+  setting: {
+    getSettings: 'Settings',
+    updateSettings: 'Settings',
+    getCurrencies: 'Currencies',
+    setBaseCurrency: 'Currencies',
+    getCompany: 'Company',
+    updateCompany: 'Company',
+    getSapSettings: 'Sap/settings',
+    updateSapSettings: 'Sap/settings',
+    sendPendingToSap: 'Sap/send-pending',
+    testSap: 'Sap/test',
+    getSapItems: 'Sap/items',
+    retryFailedSap: 'Sap/retry-failed',
+    getLogo: 'Company',
+  },
+};

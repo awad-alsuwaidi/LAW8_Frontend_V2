@@ -31,7 +31,7 @@ override getLookupsData(): void {
 
   combineLatest({
     user: this._apiService.get(API_Config.general.getUsersLookup),
-    modules: this._apiService.get('AppLookup/NotificationStatusSelectAll')
+    modules: this._apiService.get('Lookup/NotificationStatus')
   }).pipe(
     this._unsubscribe.takeUntilDestroy()
   ).subscribe((res) => {

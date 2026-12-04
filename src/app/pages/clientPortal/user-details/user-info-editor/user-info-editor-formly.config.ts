@@ -16,7 +16,6 @@ export function userDetailsEditorFields(
   );
 
   return [
-    // ========== Main Info Section ==========
     {
       fieldGroupClassName:
         'grid gap-6 md:grid-cols-2 xl:grid-cols-3 bg-white rounded-2xl shadow-sm my-6 p-6',

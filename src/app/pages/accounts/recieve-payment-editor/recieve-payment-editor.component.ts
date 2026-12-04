@@ -8,11 +8,12 @@ import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { recievePaymentMainEditorFields } from './recieve-payment-editor-main-formly.config';
 import { recievePaymentReferenceEditorFields } from './recieve-payment-editor-reference-formly.config';
 import { recievePaymentSummaryEditorFields } from './recieve-payment-summary-formly.config';
-import { combineLatest, finalize } from 'rxjs';
+import { catchError, combineLatest, defaultIfEmpty, finalize, of, tap } from 'rxjs';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { findField } from 'src/app/@core/utilities/functions/find-field';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { environment } from 'src/environments/environment';
+import { extractPayload, isApiSuccess } from '../../profile/interface/profile.mapper';
 
 @Component({
   selector: 'app-recieve-payment-editor',
@@ -29,88 +30,115 @@ export class RecievePaymentEditorComponent
   extends FormBaseClass
   implements OnInit
 {
+  [x: string]: any;
   sumPaymentsExceedAmount: boolean = false;
     isInhouse = environment.brand === 'inhouse';
     isLoadingInvoices = false;
+mattersOptions: any[] = [];
+clientsOptions: any[] = [];
 
-  ngOnInit(): void {
-    this.initForm();
-    this.getLookupsData();
-    this.getMatters();
-  }
+ngOnInit(): void {
+  this.getLookupsData();   
+}
 
-  override getLookupsData(): void {
-    this.isLoading = true;
-    combineLatest({
-      accounts: this._apiService.get(API_Config.general.getAccList),
-      payments: this._apiService.get(API_Config.general.getPaymentsMethodList),
-      receipt: this._apiService.get(
-        API_Config.recievePayment.getOrNewRandomReceipt
-      ),
-    })
-      .pipe(
-        finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
-      )
-      .subscribe({
-        next: (res) => {
-          this.lookupsData = res;
-          this.initForm();
-        },
-      });
-  }
-  override initForm(): void {
-    this.formlyFields = [
-      ...recievePaymentMainEditorFields(this),
-      ...recievePaymentReferenceEditorFields(this),
-      ...recievePaymentSummaryEditorFields(this),
-    ];
-  }
-  getMatters() {
-    this._apiService
-      .get(API_Config.general.getMatterCodes)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.result) {
-            const field: FormlyFieldConfig = findField(
-              this.formlyFields,
-              'matterId'
-            );
-            if (field && field.props) {
-              field.props['optionsArr'] = getOptionsArray(
-                res.result,
-                'id',
-                'name'
-              );
-            }
-          }
-        },
-      });
-  }
-  getClients() {
-    this._apiService
-      .get(API_Config.general.getClients)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.result) {
-            const field: FormlyFieldConfig = findField(
-              this.formlyFields,
-              'clientId'
-            );
-            if (field && field.props) {
-              field.props['optionsArr'] = getOptionsArray(
-                res.result,
-                'id',
-                'name',
-                'object'
-              );
-            }
-          }
-        },
-      });
-  }
+
+override getLookupsData(): void {
+  this.isLoading = true;
+
+  const safe = (name: string, obs$: any) =>
+    obs$.pipe(
+      tap((r: any) => console.log(`RAW ${name}`, r)),
+      catchError((err) => {
+        console.error(`${name} failed`, err);
+        return of(null);
+      }),
+      defaultIfEmpty(null),
+    );
+
+  combineLatest({
+    lookups: safe('lookups', this._apiService.get(API_Config.general.getBatchLookups, {
+      'types[0]': 'bankaccounttypes',
+      'types[1]': 'paymentmethods',
+    })),
+    matters: safe('matters', this._apiService.get(API_Config.general.getMatterCodes)),
+    clients: safe('clients', this._apiService.get(API_Config.general.getClients)),
+  })
+    .pipe(
+      finalize(() => (this.isLoading = false)),
+      this._unsubscribe.takeUntilDestroy()
+    )
+    .subscribe({
+      next: ({ lookups, matters, clients }: any) => {
+        console.log('subscribe fired');
+      if (isApiSuccess(lookups)) {
+        this.lookupsData = extractPayload(lookups);
+      }
+
+const matterItems = matters?.isSuccess ? matters.result?.items ?? [] : [];
+this.mattersOptions = getOptionsArray(
+  matterItems.map((m: any) => ({
+    ...m,
+    displayName: `${m.code} - ${m.descr}`,
+  })),
+  'id',
+  'displayName'
+);
+
+const clientItems = clients?.isSuccess ? clients.result?.items ?? [] : [];
+this.clientsOptions = getOptionsArray(
+  clientItems.map((c: any) => ({
+    ...c,
+    displayName: c.nameEn || c.nameAr || c.clientCode,
+  })),
+  'id',
+  'displayName'
+);
+
+      console.log('matters', this.mattersOptions);
+      console.log('clients', this.clientsOptions);
+
+      this.initForm();  
+      },
+      error: (e) => console.error('combineLatest error', e),
+      complete: () => console.log('combineLatest complete'),
+    });
+}
+
+override initForm(): void {
+  this.formlyFields = [
+    ...recievePaymentMainEditorFields(this),
+    ...recievePaymentReferenceEditorFields(this),
+    ...recievePaymentSummaryEditorFields(this),
+  ];
+}
+
+
+getMatters() {
+  this._apiService.get(API_Config.general.getMatterCodes)
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe((res: any) => {
+      if (!res?.success) return;
+      const mapped = (res.data?.items ?? []).map((m: any) => ({
+        ...m, displayName: `${m.code} - ${m.descr}`,
+      }));
+      this.mattersOptions = getOptionsArray(mapped, 'id', 'displayName');
+      console.log('matters', this.mattersOptions);
+    });
+}
+
+getClients() {
+  this._apiService.get(API_Config.general.getClients)
+    .pipe(this._unsubscribe.takeUntilDestroy())
+    .subscribe((res: any) => {
+      if (!res?.success) return;
+      const mapped = (res.data?.items ?? []).map((c: any) => ({
+        ...c, displayName: c.nameEn || c.nameAr || c.clientCode,
+      }));
+      this.clientsOptions = getOptionsArray(mapped, 'id', 'displayName');
+      console.log('clients', this.clientsOptions);
+    });
+}
+
   getInvoices() {
     this._apiService
       .get(API_Config.general.getInvoicesList)
@@ -133,67 +161,87 @@ export class RecievePaymentEditorComponent
         },
       });
   }
-  // getInvoiceList() {
-  //   const params = {
-  //     MatterId: this.formlyModel?.matterId,
-  //     ClientId: this.formlyModel?.clientId?.id,
-  //     InvoiceId: this.formlyModel?.invoiceId,
-  //   };
-  //   this._apiService
-  //     .get(API_Config.recievePayment.getInvoiceList, params)
-  //     .pipe(this._unsubscribe.takeUntilDestroy())
-  //     .subscribe({
-  //       next: (res: ApiRes) => {
-  //         if (res.isSuccess) {
-  //           const invoicesData = res.result.map((invoice: any) => ({
-  //             ...invoice,
-  //             date: invoice.date
-  //               ? new Date(invoice.date).toISOString().split('T')[0]
-  //               : '',
-  //                disb: invoice.totalExpenses,
-  //           }));
-  //           this.formlyModel = {
-  //             ...this.formlyModel,
-  //             invoicesDetails: invoicesData,
-  //           };
-  //         }
-  //       },
-  //     });
-  // }
-  getInvoiceList() {
-  const params = {
-    MatterId: this.formlyModel?.matterId,
-    ClientId: this.formlyModel?.clientId?.id,
-    InvoiceId: this.formlyModel?.invoiceId,
+
+getInvoiceList() {
+  const extractId = (v: any): number | string | undefined => {
+    if (v === null || v === undefined) return undefined;
+    if (typeof v === 'number' || typeof v === 'string') return v;
+    if (typeof v.value === 'number' || typeof v.value === 'string') return v.value;
+    if (v.value?.id !== undefined) return v.value.id;
+    if (v.id !== undefined) return v.id;
+    return undefined;
   };
+
+  const params: any = {
+    clientId: extractId(this.formlyModel?.clientId),
+    matterId: extractId(this.formlyModel?.matterId),
+    currency: this.formlyModel?.currency,
+    search: extractId(this.formlyModel?.invoiceId),
+  };
+
+  Object.keys(params).forEach((k) => {
+    if (params[k] === null || params[k] === undefined || params[k] === '') {
+      delete params[k];
+    }
+  });
+
+  if (!params.clientId && !params.matterId && !params.search) {
+    this._toastrNotifiService.displayError(
+      'Pick a client, a matter or an invoice number.'
+    );
+    return;
+  }
 
   this.isLoadingInvoices = true;
 
   this._apiService
-    .get(API_Config.recievePayment.getInvoiceList, params)
+    .get(API_Config.recievePayment.getOpenInvoices, params)
     .pipe(
       finalize(() => (this.isLoadingInvoices = false)),
       this._unsubscribe.takeUntilDestroy()
     )
     .subscribe({
-      next: (res: ApiRes) => {
-        if (res.isSuccess) {
-          const invoicesData = res.result.map((invoice: any) => ({
-            ...invoice,
-            date: invoice.date
-              ? new Date(invoice.date).toISOString().split('T')[0]
-              : '',
-            disb: invoice.totalExpenses,
-          }));
-
-          this.formlyModel = {
-            ...this.formlyModel,
-            invoicesDetails: invoicesData,
-          };
+      next: (res: any) => {
+        if (!res?.success) {
+          const msg =
+            res?.message ||
+            (Array.isArray(res?.error) ? res.error[0] : res?.error) ||
+            'Failed to load invoices';
+          this._toastrNotifiService.displayError(msg);
+          return;
         }
+
+        const items = res.data?.items ?? res.data ?? [];
+
+        if (!items.length) {
+          this._toastrNotifiService.displayError('No invoices found.');
+          return;
+        }
+
+        const invoicesData = items.map((invoice: any) => ({
+          ...invoice,
+          date: invoice.date
+            ? new Date(invoice.date).toISOString().split('T')[0]
+            : '',
+          disb: invoice.totalExpenses ?? invoice.disb,
+        }));
+
+        this.formlyModel = {
+          ...this.formlyModel,
+          invoicesDetails: invoicesData,
+        };
+      },
+      error: (err: any) => {
+        const msg =
+          err?.error?.message ||
+          err?.error?.error?.[0] ||
+          err?.message ||
+          'Something went wrong';
+        this._toastrNotifiService.displayError(msg);
       },
     });
 }
+
   checkMoreThanAmount() {
     console.log('this.checkMoreThanAmount');
     const totalPayment =
@@ -242,50 +290,59 @@ export class RecievePaymentEditorComponent
     });
   }
  
-  override onSubmit(): void {
-    this.calcUnallocated();
+override onSubmit(): void {
+  this.calcUnallocated();
 
-    console.log('Amount:', this.formlyModel.amount);
-    console.log('Total Allocated:', this.formlyModel.totalAllocated);
-    console.log('Unallocated:', this.formlyModel.unAllocated);
-    console.log('Transfer:', this.formlyModel.transferToTrust);
-    console.log('Refund:', this.formlyModel.sendRefundToClient);
-
-    if (this.formly.invalid || this.sumPaymentsExceedAmount) {
-      this.formly.markAllAsTouched();
-      return;
-    }
-    if (this.formlyModel.unAllocated !== 0) {
-      this._toastrNotifiService.displayError(
-        `Unallocated amount must be zero "0": ${this.formlyModel.unAllocated}`
-      );
-      return;
-    }
-
-    this.isLoading = true;
-
-    const payload = this.formlyModel;
-    payload.invoicesDetails = payload.invoicesDetails.map((obj: any) => ({
-      invoiceId: obj.id?.toString() || '',
-      payment: obj.payment,
-    }));
-    payload.clientId = payload.clientId;
-    payload.accId = payload?.accId?.toString();
-    payload.matterId = payload?.matterId?.toString();
-    payload.invoiceId = payload?.invoiceId?.toString();
-
-    this._apiService
-      .post(API_Config.recievePayment.create, payload)
-      .pipe(
-        finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
-      )
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this._toastrNotifiService.displaySuccess(res.message);
-          }
-        },
-      });
+  if (this.formly.invalid || this.sumPaymentsExceedAmount) {
+    this.formly.markAllAsTouched();
+    return;
   }
+  if (this.formlyModel.unAllocated !== 0) {
+    this._toastrNotifiService.displayError(
+      `Unallocated amount must be zero "0": ${this.formlyModel.unAllocated}`
+    );
+    return;
+  }
+
+  this.isLoading = true;
+  const m = this.formlyModel;
+
+  const payload = {
+    direction: 0,                              // 0 = Receive
+    amount: Number(m.amount ?? 0),
+    currency: m.currency ?? 'AED',
+    paymentDate: m.date,
+    paymentMethodId: m.paymentMethodId,
+    // accId في الفورم هو الـ bankAccountId في الـ API الجديد
+    bankAccountId: m.accId?.id ?? m.accId,
+    clientId: m.clientId?.id ?? m.clientId,
+    matterId: m.matterId,
+    // receipt / clientCheckNo الاتنين بيروحوا في نفس الحقل الجديد
+    referenceNumber: m.clientCheckNo ?? m.receipt,
+    payerName: m.fromName,
+    payerBank: m.originalBank,
+    // invoicesDetails → lines (payment → amount)
+    lines: (m.invoicesDetails ?? []).map((obj: any) => ({
+      invoiceId: Number(obj.id ?? obj.invoiceId),
+      amount: Number(obj.payment ?? 0),
+    })),
+    allocateOldestFirst: true,
+    transferToTrust: Number(m.transferToTrust ?? 0),
+    refundToClient: Number(m.sendRefundToClient ?? 0),
+  };
+
+  this._apiService
+    .post(API_Config.recievePayment.receive, payload)
+    .pipe(
+      finalize(() => (this.isLoading = false)),
+      this._unsubscribe.takeUntilDestroy()
+    )
+    .subscribe({
+      next: (res: ApiRes) => {
+        if (res.isSuccess) {
+          this._toastrNotifiService.displaySuccess(res.message);
+        }
+      },
+    });
+}
 }
