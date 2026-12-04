@@ -29,7 +29,7 @@ export class MatterClassAddComponent implements OnInit, OnDestroy {
   isLoading: boolean = false
   data: MatterClassDto[] = [];
   columns: any[] = Matter_Class_Columns;
-  pagination: any = { pagSize: 5, pageNum: 1, orderByDirection: 'ASC', };
+  pagination: any = { pageSize: 5, pageNumber: 1 };
   first!: number;
   selectedClass: MatterClassDto[] = []
 
@@ -37,17 +37,21 @@ export class MatterClassAddComponent implements OnInit, OnDestroy {
     this.getClass()
   }
 
+  // The picker lists the class master list, without the classes the matter already has.
   getClass() {
-    this.pagination = {
-      ...this.pagination,
-      'Filters[matterId]': this._dynamicDialogConfig.data.matterIdentifier,
+    const matterId = this._dynamicDialogConfig.data.matterIdentifier;
+    const params = {
+      pageSize: this.pagination.pageSize,
+      pageNumber: this.pagination.pageNumber,
+      sortBy: 'id',
+      ...(matterId ? { 'filters[notOnMatter]': matterId } : {}),
     };
-    this._apiService.get(API_Config.matterClass.get, this.pagination).pipe(
+    this._apiService.get(API_Config.matterClassCategories.get, params).pipe(
       this._unsubscribeService.takeUntilDestroy()
     ).subscribe({
       next: (res: ApiRes) => {
         if (res && res.isSuccess) {
-          this.data = res.result.dataList || [];
+          this.data = res.result.items || [];
           this.pagination.totalElements = res.result.totalCount
           this.pagination = { ...this.pagination }
         }
@@ -56,8 +60,8 @@ export class MatterClassAddComponent implements OnInit, OnDestroy {
   }
 
   onPageChange(e: any) {
-    this.pagination.pagSize = Number(e.rows);
-    this.pagination.pageNum = e.first / e.rows + 1;
+    this.pagination.pageSize = Number(e.rows);
+    this.pagination.pageNumber = e.first / e.rows + 1;
     this.first = e?.first;
     this.getClass()
   }
@@ -71,13 +75,17 @@ export class MatterClassAddComponent implements OnInit, OnDestroy {
     const requestPayload = {
       matterId: matterId,
       items: this.selectedClass.map(obj => ({
-        matterClassCategoryId: obj.id || obj.classNo, 
+        matterClassCategoryId: obj.id,
         description: obj.description
       }))
     };
 
     if (this._router.url.includes('add')) {
-      this._dynamicDialogRef.close(this.selectedClass);
+      this._dynamicDialogRef.close(this.selectedClass.map((obj: any) => ({
+        matterClassCategoryId: obj.id,
+        classNo: obj.classNo,
+        description: obj.description,
+      })));
       return
     }
 

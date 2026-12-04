@@ -160,6 +160,8 @@ export class MatterClassComponent implements OnInit, OnDestroy {
     this.pagination = {
       ...this.pagination,
       'Filters[matterId]': this.matterIdentifier,
+      pageNumber: this.pagination?.pageNum ?? 1,
+      pageSize: this.pagination?.pagSize ?? 10,
     };
 
     this._apiService
@@ -168,7 +170,10 @@ export class MatterClassComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: ApiRes) => {
           if (res && res.isSuccess) {
-            this.data = res.result.dataList || [];
+            this.data = (res.result.items || []).map((item: any) => ({
+              ...item,
+              classNo: item.matterClassCategoryClassNo,
+            }));
             this.pagination.totalElements = res.result.totalCount;
             this.pagination = { ...this.pagination };
           }

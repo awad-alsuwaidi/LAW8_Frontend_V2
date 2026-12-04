@@ -896,7 +896,8 @@ export class MatterActivityEditorComponent
       ? this.formlyModel?.startDate || new Date()
       : this.formlyModel?.activityStartDate || this.formlyModel?.startDate || new Date();
 
-    const eventDateValue = this.formlyModel?.isNewHearingSession
+    // Editing with a new session: the edited session keeps its own date; the new date goes in NewSession.
+    const eventDateValue = this.formlyModel?.isNewHearingSession && !isEdit
       ? this.formlyModel?.newSession?.newSessionStartDate || startDateValue
       : startDateValue;
 
@@ -957,6 +958,9 @@ export class MatterActivityEditorComponent
         .filter((v: string | null) => !!v);
     }
 
+    // Adjourning to a new session completes (4) the edited one, as in the old screen.
+    if (isEdit && this.formlyModel?.isNewHearingSession) requestPayload.activityStatusId = 4;
+
     requestPayload.matterDocumentIds = currentHearingRefIds.map(Number);
     requestPayload.removeAttachmentIds = deletedHearingIds;
 
@@ -986,14 +990,16 @@ export class MatterActivityEditorComponent
 
     if (this.formlyModel?.isNewHearingSession && newSessionModel) {
       const ns = newSessionModel;
-      const rawDate = ns.newSessionStartDate;
+      // The default date is set on the control only, so fall back to it when the model has none.
+      const rawDate = ns.newSessionStartDate || this.formly?.get('newSession.newSessionStartDate')?.value;
       const nsDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : null;
 
       if (nsDate && !isNaN(nsDate.getTime())) {
-        formData.append('NewSession.newSessionStartDate', this.getDate(nsDate) || '');
+        formData.append('NewSession.startDate', this.getDate(nsDate) || '');
       }
-      if (ns.law_ActivityStatusId) {
-        formData.append('NewSession.law_ActivityStatusId', String(ns.law_ActivityStatusId));
+      // A next session cannot start as completed (4); left out, the server creates it as Created.
+      if (ns.law_ActivityStatusId && Number(ns.law_ActivityStatusId) !== 4) {
+        formData.append('NewSession.activityStatusId', String(ns.law_ActivityStatusId));
       }
       if (ns.description) formData.append('NewSession.description', String(ns.description));
       if (ns.remark) formData.append('NewSession.remark', String(ns.remark));

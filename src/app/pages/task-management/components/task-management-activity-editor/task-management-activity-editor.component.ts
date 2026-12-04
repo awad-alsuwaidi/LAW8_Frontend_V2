@@ -243,7 +243,8 @@ export class TaskManagementActivityEditorComponent
         this.formlyModel?.startDate ||
         new Date();
 
-    const eventDateValue = this.formlyModel?.isNewHearingSession
+    // Editing with a new session: the edited session keeps its own date; the new date goes in NewSession.
+    const eventDateValue = this.formlyModel?.isNewHearingSession && !isEdit
       ? this.formlyModel?.newSession?.hearingStartDate ||
         this.formlyModel?.newSession?.newSessionStartDate ||
         startDateValue
@@ -254,7 +255,10 @@ export class TaskManagementActivityEditorComponent
     formData.append('matterId', String(this.formlyModel.law_MatterId));
     formData.append('activityTypeId', String(activityTypeId));
     
-    if (this.formlyModel.law_ActivityStatusId != null) {
+    // Adjourning to a new session completes (4) the edited one, as in the old screen.
+    if (isEdit && this.formlyModel?.isNewHearingSession) {
+      formData.append('activityStatusId', '4');
+    } else if (this.formlyModel.law_ActivityStatusId != null) {
       formData.append('activityStatusId', String(this.formlyModel.law_ActivityStatusId));
     }
 
@@ -322,15 +326,19 @@ export class TaskManagementActivityEditorComponent
 
     if (this.formlyModel?.isNewHearingSession && newSessionModel) {
       const ns = newSessionModel;
-      const rawDate = ns.hearingStartDate || ns.newSessionStartDate;
+      // The default date is set on the control only, so fall back to it when the model has none.
+      const rawDate = ns.hearingStartDate || ns.newSessionStartDate
+        || this.formly?.get('newSession.hearingStartDate')?.value
+        || this.formly?.get('newSession.newSessionStartDate')?.value;
       const nsDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : null;
 
       if (nsDate && !isNaN(nsDate.getTime())) {
-        formData.append('NewSession.newSessionStartDate', this.getDate(nsDate) || '');
+        formData.append('NewSession.startDate', this.getDate(nsDate) || '');
       }
       
-      if (ns.law_ActivityStatusId != null) {
-        formData.append('NewSession.law_ActivityStatusId', String(ns.law_ActivityStatusId));
+      // A next session cannot start as completed (4); left out, the server creates it as Created.
+      if (ns.law_ActivityStatusId != null && Number(ns.law_ActivityStatusId) !== 4) {
+        formData.append('NewSession.activityStatusId', String(ns.law_ActivityStatusId));
       }
       
       if (ns.description) formData.append('NewSession.description', String(ns.description));
