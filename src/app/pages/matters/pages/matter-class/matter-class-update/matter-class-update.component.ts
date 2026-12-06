@@ -49,7 +49,8 @@ export class MatterClassUpdateComponent extends FormBaseClass implements OnInit 
 
     const payload = {
       matterId: this.matterIdentifier,
-      matterClassCategoryId: this.rowData.id || this.rowData.classNo, 
+      // The row's own id is the assignment; the class is matterClassCategoryId.
+      matterClassCategoryId: this.rowData.matterClassCategoryId ?? this.rowData.id,
       description: this.formlyModel.description
     };
     const url = `${API_Config.matterClass.update}/${this.rowData.id}`;

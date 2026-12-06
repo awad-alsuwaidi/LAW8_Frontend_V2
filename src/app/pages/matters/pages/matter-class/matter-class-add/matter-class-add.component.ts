@@ -51,7 +51,8 @@ export class MatterClassAddComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: ApiRes) => {
         if (res && res.isSuccess) {
-          this.data = res.result.items || [];
+          // A class without a description shows its name instead.
+          this.data = (res.result.items || []).map((c: any) => ({ ...c, description: c.description || c.nameEn }));
           this.pagination.totalElements = res.result.totalCount
           this.pagination = { ...this.pagination }
         }
