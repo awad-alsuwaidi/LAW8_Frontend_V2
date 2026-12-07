@@ -48,7 +48,7 @@ export class TimesheetAdditionalFilterEditorComponent
       ),
 
       matters: this._apiService
-        .get('lookups/Matters', {
+        .get(API_Config.general.getMainMatters, {
           pageNumber: 1,
           pageSize: 500,
           searchTerm: '',

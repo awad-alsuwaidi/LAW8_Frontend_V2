@@ -1,15 +1,38 @@
 :host ::ng-deep {
-    .p-field {
-        @apply mb-0 h-9 bg-white rounded-lg;
+  .p-field {
+    @apply mb-0 h-9 bg-white rounded-lg relative;
 
-        .input-field {
-            @apply h-9
-        }
+    .input-field {
+      @apply h-9;
+      padding-inline-end: 2.5rem !important;
     }
-    .search-input{ 
-        input {
-            @apply focus:w-[434px] #{!important}
-        }
-    }
+  }
 
+  .search-input {
+    input {
+      @apply focus:w-[434px] #{!important};
+    }
+  }
+
+  .p-input-icon-right,
+  .p-field {
+    > i,
+    svg,
+    .p-icon,
+    .icon-close {
+      position: absolute !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      inset-inline-end: 1rem !important;
+      inset-inline-start: auto !important;
+      margin: 0 !important;
+      cursor: pointer;
+      color: #9ca3af;
+      z-index: 10;
+
+      &:hover {
+        color: #4b5563;
+      }
+    }
+  }
 }

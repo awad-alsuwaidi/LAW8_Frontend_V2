@@ -55,7 +55,6 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this._svc.connect();
 
-    // ✅ بدل unreadCount$ — اشترك على الاتنين
     this._svc.counts$
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe((c) => {
@@ -82,7 +81,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         this.syncSelected();
       });
 
-    this._svc.refreshCount(); // يجيب الـ 3 أرقام لأول مرة
+    this._svc.refreshCount();
     this.getData();
   }
 
@@ -109,181 +108,174 @@ export class NotificationsComponent implements OnInit, OnDestroy {
       });
   }
 
+  markAllRead(): void {
+    const idsAtRequest = new Set(this.data.map((x) => x.id));
 
-markAllRead(): void {
-  const idsAtRequest = new Set(this.data.map((x) => x.id));
-
-  this._svc
-    .markAllRead()
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        // ✅ فحص success اللي جوه الـ body
-        if (res?.success === false) {
-          this._toastr.displayError(
-            res?.message ||
-            this._lang.getTransValue('common.somethingWentWrong') ||
-            'Something went wrong'
-          );
-          return;
-        }
-
-        this.data = this.data.map((x) =>
-          idsAtRequest.has(x.id) ? { ...x, isRead: true } : x
-        );
-        this.selectedRows = [];
-        this._toastr.displaySuccess(
-          this._lang.getTransValue('topBar.markAllAsReadmessage')
-        );
-      },
-      error: (err) => {
-        console.error('[markAllRead] http error:', err);
-        this._toastr.displayError(
-          err?.error?.message ||
-          this._lang.getTransValue('common.somethingWentWrong') ||
-          'Something went wrong, please try again'
-        );
-      },
-    });
-}
-
-toggleRead(row: NotificationDto): void {
-  if ((row as any)._pending) return;
-  (row as any)._pending = true;
-
-  const wasRead = row.isRead;
-  const call$ = wasRead
-    ? this._svc.markUnread(row.id)
-    : this._svc.markRead(row.id);
-
-  call$
-    .pipe(
-      this._unsubscribe.takeUntilDestroy(),
-      finalize(() => ((row as any)._pending = false))
-    )
-    .subscribe({
-      next: (res: any) => {
-        if (res?.success === false) {
-          // لو الإشعار مش موجود على السيرفر → شيله من الـ UI
-          if (this.isNotFound(res)) {
-            this.data = this.data.filter((x) => x.id !== row.id);
-            this.syncSelected();
+    this._svc
+      .markAllRead()
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          if (res?.success === false) {
             this._toastr.displayError(
-              res?.message || 'Notification no longer exists'
+              res?.message ||
+                this._lang.getTransValue('common.somethingWentWrong') ||
+                'Something went wrong',
             );
             return;
           }
 
-          this._toastr.displayError(
-            res?.message ||
-          this._lang.getTransValue('Some thing Went Wrong') ||
-            'Something went wrong'
+          this.data = this.data.map((x) =>
+            idsAtRequest.has(x.id) ? { ...x, isRead: true } : x,
           );
-          return;
-        }
-
-        this.data = this.data.map((x) =>
-          x.id === row.id ? { ...x, isRead: !wasRead } : x
-        );
-        this.syncSelected();
-      },
-      error: (err) => {
-        console.error('[toggleRead] http error:', err);
-        this._toastr.displayError(
-          err?.error?.message ||
-          this._lang.getTransValue('Some thing Went Wrong') ||
-          'Something went wrong, please try again'
-        );
-      },
-    });
-}
-
-deleteNotification(row: NotificationDto): void {
-  this._svc
-    .delete(row.id)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        if (res?.success === false) {
-          if (this.isNotFound(res)) {
-            this.removeFromUi(row.id);
-            this._toastr.displayError(
-              res?.message || 'Notification no longer exists'
-            );
-            return;
-          }
-
-          this._toastr.displayError(
-            res?.message ||
-          this._lang.getTransValue('Some thing Went Wrong') ||
-            'Something went wrong'
+          this.selectedRows = [];
+          this._toastr.displaySuccess(
+            this._lang.getTransValue('topBar.markAllAsReadmessage'),
           );
-          return;
-        }
-
-        this.removeFromUi(row.id);
-      },
-      error: (err) => {
-        console.error('[deleteNotification] http error:', err);
-        this._toastr.displayError(
-          err?.error?.message ||
-          this._lang.getTransValue('common.somethingWentWrong') ||
-          'Something went wrong, please try again'
-        );
-      },
-    });
-}
-
-// ---------- helpers ----------
-
-/** يفحص لو الـ response معناه "الإشعار غير موجود" */
-private isNotFound(res: any): boolean {
-  const msg = String(res?.message ?? '').toLowerCase();
-  return msg.includes('no notification') || msg.includes('not found');
-}
-
-/** يشيل الإشعار من الـ UI ويصحّح الباجنيشن */
-private removeFromUi(id: number): void {
-  this.data = this.data.filter((x) => x.id !== id);
-
-  const newTotal = Math.max(0, this.pagination.totalElements - 1);
-  this.pagination = { ...this.pagination, totalElements: newTotal };
-
-  // لو الصفحة الحالية بقت فاضية بعد الحذف → ارجع لآخر صفحة فيها بيانات
-  const maxPage = Math.max(
-    1,
-    Math.ceil(newTotal / this.pagination.pagSize)
-  );
-  if (this.data.length === 0 && this.pagination.pageNum > maxPage) {
-    this.pagination.pageNum = maxPage;
-    this.first = (maxPage - 1) * this.pagination.pagSize;
-    this.getData();
-    return;
+        },
+        error: (err) => {
+          console.error('[markAllRead] http error:', err);
+          this._toastr.displayError(
+            err?.error?.message ||
+              this._lang.getTransValue('common.somethingWentWrong') ||
+              'Something went wrong, please try again',
+          );
+        },
+      });
   }
 
-  this.syncSelected();
-}
+  toggleRead(row: NotificationDto): void {
+    if ((row as any)._pending) return;
+    (row as any)._pending = true;
 
-private buildParams(): URLSearchParams {
-  const p = new URLSearchParams();
+    const wasRead = row.isRead;
+    const call$ = wasRead
+      ? this._svc.markUnread(row.id)
+      : this._svc.markRead(row.id);
 
-  p.set('PageNumber', String(this.pagination.pageNum));
-  p.set('PageSize', String(this.pagination.pagSize));
-  p.set('SortBy', this.pagination.orderBy);
-  p.set('IsDescending', String(this.pagination.orderByDirection === 'ASC'));
+    call$
+      .pipe(
+        this._unsubscribe.takeUntilDestroy(),
+        finalize(() => ((row as any)._pending = false)),
+      )
+      .subscribe({
+        next: (res: any) => {
+          if (res?.success === false) {
+            if (this.isNotFound(res)) {
+              this.data = this.data.filter((x) => x.id !== row.id);
+              this.syncSelected();
+              this._toastr.displayError(
+                res?.message || 'Notification no longer exists',
+              );
+              return;
+            }
 
-  if (this.filterModel?.search) p.set('SearchTerm', this.filterModel.search);
+            this._toastr.displayError(
+              res?.message ||
+                this._lang.getTransValue('Some thing Went Wrong') ||
+                'Something went wrong',
+            );
+            return;
+          }
 
-  if (this.filterModel.status === 'READ') p.set('isRead', 'true');
-  if (this.filterModel.status === 'UNREAD') p.set('isRead', 'false');
-  (this.filterModel.module ?? []).forEach((m: any) =>
-    p.append('category', String(m?.value ?? m?.id ?? m))
-  );
-  if (this.filterModel.dateFrom) p.set('from', this.toDateOnly(this.filterModel.dateFrom));
-  if (this.filterModel.dateTo) p.set('to', this.toDateOnly(this.filterModel.dateTo));
+          this.data = this.data.map((x) =>
+            x.id === row.id ? { ...x, isRead: !wasRead } : x,
+          );
+          this.syncSelected();
+        },
+        error: (err) => {
+          console.error('[toggleRead] http error:', err);
+          this._toastr.displayError(
+            err?.error?.message ||
+              this._lang.getTransValue('Some thing Went Wrong') ||
+              'Something went wrong, please try again',
+          );
+        },
+      });
+  }
 
-  return p;
-}
+  deleteNotification(row: NotificationDto): void {
+    this._svc
+      .delete(row.id)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          if (res?.success === false) {
+            if (this.isNotFound(res)) {
+              this.removeFromUi(row.id);
+              this._toastr.displayError(
+                res?.message || 'Notification no longer exists',
+              );
+              return;
+            }
+
+            this._toastr.displayError(
+              res?.message ||
+                this._lang.getTransValue('Some thing Went Wrong') ||
+                'Something went wrong',
+            );
+            return;
+          }
+          this.removeFromUi(row.id);
+          this._toastr.displaySuccess(
+            res?.message ||
+              this._lang.getTransValue('common.deletedSuccessfully'),
+          );
+        },
+        error: (err) => {
+          console.error('[deleteNotification] http error:', err);
+          this._toastr.displayError(
+            err?.error?.message ||
+              this._lang.getTransValue('common.somethingWentWrong') ||
+              'Something went wrong, please try again',
+          );
+        },
+      });
+  }
+
+  private isNotFound(res: any): boolean {
+    const msg = String(res?.message ?? '').toLowerCase();
+    return msg.includes('no notification') || msg.includes('not found');
+  }
+
+  private removeFromUi(id: number): void {
+    this.data = this.data.filter((x) => x.id !== id);
+
+    const newTotal = Math.max(0, this.pagination.totalElements - 1);
+    this.pagination = { ...this.pagination, totalElements: newTotal };
+    const maxPage = Math.max(1, Math.ceil(newTotal / this.pagination.pagSize));
+    if (this.data.length === 0 && this.pagination.pageNum > maxPage) {
+      this.pagination.pageNum = maxPage;
+      this.first = (maxPage - 1) * this.pagination.pagSize;
+      this.getData();
+      return;
+    }
+
+    this.syncSelected();
+  }
+
+  private buildParams(): URLSearchParams {
+    const p = new URLSearchParams();
+
+    p.set('PageNumber', String(this.pagination.pageNum));
+    p.set('PageSize', String(this.pagination.pagSize));
+    p.set('SortBy', this.pagination.orderBy);
+    p.set('IsDescending', String(this.pagination.orderByDirection === 'ASC'));
+
+    if (this.filterModel?.search) p.set('SearchTerm', this.filterModel.search);
+
+    if (this.filterModel.status === 'READ') p.set('isRead', 'true');
+    if (this.filterModel.status === 'UNREAD') p.set('isRead', 'false');
+    (this.filterModel.module ?? []).forEach((m: any) =>
+      p.append('category', String(m?.value ?? m?.id ?? m)),
+    );
+    if (this.filterModel.dateFrom)
+      p.set('from', this.toDateOnly(this.filterModel.dateFrom));
+    if (this.filterModel.dateTo)
+      p.set('to', this.toDateOnly(this.filterModel.dateTo));
+
+    return p;
+  }
 
   private toDateOnly(date: any): string {
     const d = new Date(date);

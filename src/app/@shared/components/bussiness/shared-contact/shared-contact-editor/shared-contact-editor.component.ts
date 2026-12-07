@@ -123,7 +123,6 @@ private _applyRow(row: any) {
   if (Array.isArray(body)) return body;
   if (Array.isArray(body.items)) return body.items;
   if (Array.isArray(body.dataList)) return body.dataList;
-  // ✅ grouped lookups
   if (Array.isArray(body.contactCategories)) return body.contactCategories;
   if (Array.isArray(body?.items?.contactCategories))
     return body.items.contactCategories;
@@ -173,7 +172,6 @@ onSubmit(): void {
     contactCategoryId: Number(this.formlyModel.categoryId),
   };
 
-  // ✅ v2: بيبعت matterId مباشرة (مش law_MatterId)
   if (idKey && relatedId != null) {
     apiPayload[idKey] = Number(relatedId);
   }

@@ -4,14 +4,16 @@
     class="w-full flex items-center justify-between px-6 py-4 bg-white sticky top-0 z-10"
   >
     <div class="flex items-center gap-3">
-      <img
-        [src]="
-          isProduction
-            ? 'assets/images/Logo.svg'
-            : 'assets/images/Law8logoDemo.png'
-        "
-        class="w-[140px] h-10 object-contain"
-      />
+       @if (logoLoaded) {
+        <img
+          [src]="logoPath || defaultLogoPath"
+          alt="Logo"
+          class="w-[140px] h-10 object-contain"
+          (error)="onImageError($event)"
+        />
+      } @else {
+        <div class="w-[140px] h-10 rounded-md bg-gray-100 animate-pulse"></div>
+      }
     </div>
   </header>
 

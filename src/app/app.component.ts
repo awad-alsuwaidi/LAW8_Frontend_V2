@@ -44,10 +44,9 @@ export class AppComponent implements OnInit, OnDestroy {
   appRef = inject(ApplicationRef);
   cdr = inject(ChangeDetectorRef);
 
-  // ★ ضفناهم
   private _authService = inject(AuthService);
   private _permissionService = inject(PermissionService);
-  private _apiService = inject(ApiService); // ★ لازم تعمل inject لـ ApiService
+  private _apiService = inject(ApiService); 
 
   ngOnInit(): void {
     this.checkRoutes();
@@ -66,10 +65,7 @@ export class AppComponent implements OnInit, OnDestroy {
       });
   }
 
-  /**
-   * ★ لو اليوزر عمل refresh للصفحة وعنده توكن بس الصلاحيات مش متحمّلة،
-   * بنستدعي /me تاني عشان نرجّع الصلاحيات.
-   */
+
   private hydratePermissionsIfNeeded(): void {
     const token = this._authService.getAccessToken();
     if (!token) return;
@@ -93,7 +89,6 @@ export class AppComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         console.error('❌ Failed to hydrate permissions from /me', err);
-        // لو التوكن expired أو مش valid، نعمل logout
         if (err?.status === 401 || err?.status === 403) {
           this._authService.logout();
         }

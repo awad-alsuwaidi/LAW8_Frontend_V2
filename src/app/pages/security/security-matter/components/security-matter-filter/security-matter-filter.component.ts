@@ -18,7 +18,6 @@ export class SecurityMatterFilterComponent extends FormBaseClass implements OnIn
     this.getLookupsData();
   }
 
-  // GET /api/v1/users/lookup  (بدل predefinedtasks/lookups/users)
   override getLookupsData(): void {
     this._apiService
       .get(Matter_Security_API.usersLookup)
@@ -28,7 +27,6 @@ export class SecurityMatterFilterComponent extends FormBaseClass implements OnIn
           const raw = res?.data ?? res?.result ?? [];
           const users: any[] = Array.isArray(raw) ? raw : raw?.items ?? [];
 
-          // alias: userId → id، nameEn/nameAr → name
           const isAr = document.documentElement.dir === 'rtl';
           const mapped = users.map((u: any) => ({
             ...u,

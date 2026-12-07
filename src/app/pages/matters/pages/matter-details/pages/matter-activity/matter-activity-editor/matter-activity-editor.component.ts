@@ -910,7 +910,6 @@ export class MatterActivityEditorComponent
       visibleToClient: !!this.formlyModel?.visibleToClient,
     };
 
-    // ⭐ الحقول اللي بنبعتها بس لو ليها قيمة (عشان منبعتش 0 أو "")
     if (this.formlyModel?.law_ActivityStatusId) {
       requestPayload.activityStatusId = Number(this.formlyModel.law_ActivityStatusId);
     }
@@ -1112,27 +1111,27 @@ export class MatterActivityEditorComponent
     }
   }
 
-  onAdjournmentReasonChange(field: FormlyFieldConfig): void {
-    const value = field?.formControl?.value;
+
+  onAdjournmentReasonChange(event: any): void {
+  setTimeout(() => {
+    const value = this.formly?.get('law_AdjournmentReasonsId')?.value ?? event?.value;
     if (value === null || value === undefined || value === '') return;
 
-    const statusControl = this.formly?.get('law_ActivityStatusId');
-    if (statusControl && Number(statusControl.value) !== 4) {
-      statusControl.setValue(4, { emitEvent: false });
-    }
+    this.formly?.get('law_ActivityStatusId')?.setValue(4);
 
     const newSessionControl = this.formly?.get('isNewHearingSession');
     if (newSessionControl) {
-      if (newSessionControl.value === true) {
-        newSessionControl.setValue(false, { emitEvent: false });
-      }
-
-      setTimeout(() => {
-        newSessionControl.setValue(true, { emitEvent: true });
-        this._cdr.detectChanges();
-      }, 100);
+      newSessionControl.setValue(true);
     }
-  }
+
+    const nsStatus = this.formly?.get('newSession.law_ActivityStatusId');
+    if (nsStatus && !nsStatus.value) {
+      nsStatus.setValue(1);
+    }
+
+    this._cdr.detectChanges();
+  });
+}
 
   private extractFilenameFromContentDisposition(
     contentDisposition: string | null,

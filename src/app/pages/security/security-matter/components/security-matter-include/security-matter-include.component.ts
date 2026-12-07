@@ -65,7 +65,6 @@ export class SecurityMatterIncludeComponent implements OnDestroy {
     this.searchTimer = setTimeout(() => this.fetchAvailable(), 400);
   }
 
-  // GET /api/v1/lookups/matters?searchTerm=&pageNumber=1&pageSize=100&includeInactive=true
   private fetchAvailable() {
     const params: any = {
       pageNumber: 1,
@@ -100,7 +99,6 @@ export class SecurityMatterIncludeComponent implements OnDestroy {
     this.source = this.available.filter((a) => !targetIds.has(a.id));
   }
 
-  // PUT /api/v1/MatterSecurity/users/{id}/include  { ids }
   onSubmit() {
     if (!this.userId()) return;
     this.isSubmitted = true;

@@ -121,13 +121,13 @@ export const Matter_Details_Routes: Routes = [
     canActivate: [AuthGuard, permissionGuard],
     data: { permission: 'View_Matter_Invoices' },
   },
-  // {
-  //   path: 'billing',
-  //   loadComponent: () =>
-  //     import('../matter-billing-editor/matter-billing-editor.component').then(
-  //       (comp) => comp.MatterBillingEditorComponent,
-  //     ),
-  //   canActivate: [AuthGuard, permissionGuard],
-  //   data: { permission: 'View_Matter_Invoices' },
-  // },
+  {
+    path: 'billing',
+    loadComponent: () =>
+      import('../matter-billing-editor/matter-billing-editor.component').then(
+        (comp) => comp.MatterBillingEditorComponent,
+      ),
+    canActivate: [AuthGuard, permissionGuard],
+    data: { permission: 'View_Matter_Invoices' },
+  },
 ];

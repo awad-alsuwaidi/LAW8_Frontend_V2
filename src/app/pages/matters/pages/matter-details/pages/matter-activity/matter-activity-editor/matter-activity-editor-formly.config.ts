@@ -168,14 +168,6 @@ export function matterActivityEditorFields(
                 value: obj.id,
               }),
             ),
-            // onChange: (field: FormlyFieldConfig) => {
-            //     console.log('change');
-            //     THIS.formly?.get('law_ActivityStatusId')?.setValue(4);
-            // },
-            // onChange: (field: FormlyFieldConfig) => {
-            //   THIS.formly?.get('law_ActivityStatusId')?.setValue(4);
-            //   THIS.formly?.get('isNewHearingSession')?.setValue(true);
-            // },
             onChange: (field: FormlyFieldConfig) => {
               THIS.onAdjournmentReasonChange(field);
             },
@@ -251,10 +243,12 @@ export function matterActivityEditorFields(
           },
         },
 
-            {
+        {
           key: 'law_ActivityStatusId',
           type: 'select',
-          defaultValue: !THIS._dynamicDialogConfig?.data?.rowData ? 1 : '',
+          defaultValue: !THIS._dynamicDialogConfig?.data?.rowData
+            ? 1
+            : undefined,
           props: {
             label: THIS._languageService.getTransValue('matters.status'),
             optionsArr: THIS.lookupsData.activityStatus.result.map(
@@ -265,16 +259,9 @@ export function matterActivityEditorFields(
             ),
           },
           expressions: {
+            'props.required':
+              '[1, 4, 7].includes(field.model?.law_ActivityTypeId)',
             'props.readonly': 'formState.readonly',
-            hide: (field: FormlyFieldConfig) => {
-              return ![2, 4, 5, 7].includes(field.model?.law_ActivityTypeId);
-            },
-            'props.required': (field: FormlyFieldConfig) => {
-              const type = THIS.lookupsData.activityType.result.find(
-                (t: any) => t.id === field.model?.law_ActivityTypeId
-              );
-              return type?.requiresStatus === true;
-            },
           },
         },
 
@@ -360,7 +347,7 @@ export function matterActivityEditorFields(
             },
           },
         },
-        
+
         {
           fieldGroupClassName: 'grid gap-4 md:grid-cols-2',
           key: 'newSession',
@@ -478,13 +465,13 @@ export function matterActivityEditorFields(
                     value: obj.id,
                   }),
                 ),
+                selectedObj: { label: 'Created', value: 1 },
               },
               hooks: {
                 onInit: (field) => {
                   const control = field?.formControl;
-                  const options = field?.props?.['optionsArr'];
-                  if (control && options?.length && !control.value) {
-                    control.setValue(options[0].value);
+                  if (control && !control.value) {
+                    control.setValue(1, { emitEvent: false });
                   }
                 },
               },
@@ -670,10 +657,11 @@ export function matterActivityEditorFields(
         {
           key: 'law_ActivityStatusId',
           type: 'select',
-          defaultValue: !THIS._dynamicDialogConfig?.data?.rowData ? 1 : '',
+          defaultValue: !THIS._dynamicDialogConfig?.data?.rowData
+            ? 1
+            : undefined,
           props: {
             label: THIS._languageService.getTransValue('matters.status'),
-            required: true,
             optionsArr: THIS.lookupsData.activityStatus.result.map(
               (obj: any) => ({
                 label: obj.name,
@@ -683,9 +671,9 @@ export function matterActivityEditorFields(
           },
           expressions: {
             hide: (field: FormlyFieldConfig) =>
-              ![2, 4, 5, 7].includes(field.model?.law_ActivityTypeId),
+              ![4, 5, 7, 8].includes(field.model?.law_ActivityTypeId),
             'props.required':
-              '[1,4, 7].includes(field.model?.law_ActivityTypeId)',
+              '[1, 4, 7].includes(field.model?.law_ActivityTypeId)',
             'props.readonly': 'formState.readonly',
           },
         },

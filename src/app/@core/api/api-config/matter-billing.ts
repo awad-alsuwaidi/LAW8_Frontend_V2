@@ -7,5 +7,6 @@ export const Matters_Billing_API = {
       `MatterBilling/${matterId}/rate-exceptions`,
     rateException: (matterId: number | string, id: number | string) =>
       `MatterBilling/${matterId}/rate-exceptions/${id}`,
+      base: 'MatterBilling',               
   },
 };

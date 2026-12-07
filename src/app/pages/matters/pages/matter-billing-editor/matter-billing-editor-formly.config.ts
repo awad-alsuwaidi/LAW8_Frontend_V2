@@ -153,13 +153,13 @@ export function matterBillingEditorFieldsConfig(
             //   },
           },
           expressionProperties: {
+                        'props.readonly': 'formState.readonly',
             'props.optionsArr': () => {
               const list = THIS.lookupsData?.taskGroup?.result || [];
               return getOptionsArray(list, 'id', 'nameEn');
             },
           },
           // طه تاسك طه طه طااااااااهاااا
-
           // expressions: {
           //   'props.readonly': 'formState.readonly',
           // },
@@ -172,6 +172,9 @@ export function matterBillingEditorFieldsConfig(
             label: THIS._languageService.getTransValue('matters.defaultTask'),
             optionsArr: [],
             loading: false,
+          },
+          expressions: {
+            'props.readonly': 'formState.readonly',
           },
           // طه تاسك طه طه طااااااااهاااا
           // expressions: {
@@ -228,8 +231,7 @@ export function matterBillingEditorFieldsConfig(
         },
         {
           type: 'select',
-          key: 'defaultRateId',
-          defaultValue: 1,
+          key: 'defaultRateCode',
           className: 'col-span-1',
           props: {
             label: THIS._languageService.getTransValue('matters.defaultRate'),
@@ -242,6 +244,19 @@ export function matterBillingEditorFieldsConfig(
               field.model?.billingTypeId != 1 || !field.model?.billingTypeId,
           },
         },
+        // {
+        //   type: 'input',
+        //   key: 'billingClaimAmount',
+        //   className: 'col-span-1',
+        //   defaultValue: 0,
+        //   props: {
+        //     label: THIS._languageService.getTransValue('matters.claimAmount'),
+        //     type: 'number',
+        //     optionsArr: [],
+        //     loading: false,
+        //   },
+        //   expressions: { 'props.readonly': 'formState.readonly' },
+        // },
         {
           type: 'input',
           key: 'billingClaimAmount',
@@ -250,8 +265,7 @@ export function matterBillingEditorFieldsConfig(
           props: {
             label: THIS._languageService.getTransValue('matters.claimAmount'),
             type: 'number',
-            optionsArr: [],
-            loading: false,
+            readonly: true,
           },
           expressions: { 'props.readonly': 'formState.readonly' },
         },
@@ -415,6 +429,7 @@ export function matterBillingEditorFieldsConfig(
             labelClass: 'empty-label',
           },
           expressions: {
+            'props.readonly': 'formState.readonly', // 👈 ضيف السطر ده
             'props.disabled': (field: any) => {
               const isReadonly = field.options?.formState?.readonly === true;
               const isQuoteTypeInvalid = ![1, 2, 3, 4].includes(
