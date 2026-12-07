@@ -2,12 +2,12 @@ export const Billing_Rate_Exception_Columns= [
   
   {
     header: 'Initial',
-    field: 'initial',
+    field: 'userInitial',
     isSort: true,
   },
   {
     header: 'Laywer Name',
-    field: 'lawyerName',
+    field: 'userName',
     isSort: true,
   },
   {
@@ -16,13 +16,8 @@ export const Billing_Rate_Exception_Columns= [
     isSort: true,
   },
   {
-    header: 'Task Name',
-    field: 'taskName',
-    isSort: true,
-  },
-  {
     header: 'Rate',
-    field: 'rateAmount',
+    field: 'amount',
     isSort: true,
   },
 ];

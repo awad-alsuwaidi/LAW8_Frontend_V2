@@ -1,4 +1,5 @@
 import { Component, OnInit, output } from '@angular/core';
+import { Matter_Security_API } from 'src/app/@core/api/api-config/security/matter-security';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
@@ -23,7 +24,7 @@ export class SecurityTimesheetFilterEditorComponent
 
   override getLookupsData(): void {
     this._apiService
-      .get('users/lookup')
+      .get(Matter_Security_API.usersLookup)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: any) => {

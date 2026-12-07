@@ -53,10 +53,16 @@ export class MatterClassComponent implements OnInit, OnDestroy {
   _permsissionsService = inject(PermissionService);
   _toastrNotifiService = inject(ToastrNotifiService);
   _route = inject(ActivatedRoute);
+  reloadScheduled = false;
 
   data: MatterClassDto[] = [];
   columns: any[] = Matter_Class_Columns;
-  pagination: any = { pagSize: PAGESIZE, pageNum: 1, orderByDirection: 'ASC' };
+  pagination: any = {
+    pagSize: PAGESIZE,
+    pageNum: 1,
+    SortBy: '',
+    IsDescending: false,
+  };
   first!: number;
   deleteDialogRef!: DynamicDialogRef;
   @Input() set id(value: number) {
@@ -146,33 +152,44 @@ export class MatterClassComponent implements OnInit, OnDestroy {
       },
     });
   }
-  onPageChange(e: any) {
-    this.pagination.pagSize = Number(e.rows);
-    this.pagination.pageNum = e.first / e.rows + 1;
-    this.first = e?.first;
-    this.getClass();
-  }
+
   nextPage() {
     this._router.navigate(['../billing'], { relativeTo: this._route });
     this._matterService.updateRefreshCurrentTab(true);
   }
+
   getClass() {
-    this.pagination = {
+    if (this.reloadScheduled) return;
+    this.reloadScheduled = true;
+    setTimeout(() => {
+      this.reloadScheduled = false;
+      this.fetchClasses();
+    }, 0);
+  }
+
+  private fetchClasses() {
+    const params: any = {
       ...this.pagination,
       'Filters[matterId]': this.matterIdentifier,
     };
 
     this._apiService
-      .get(API_Config.matterClass.get, this.pagination)
+      .get(API_Config.matterClass.get, params)
       .pipe(this._unsubscribeService.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.isSuccess) {
-            this.data = res.result.dataList || [];
-            this.pagination.totalElements = res.result.totalCount;
-            this.pagination = { ...this.pagination };
+        next: (res: any) => {
+          const isSuccess = res?.success === true || res?.isSuccess === true;
+          const payload = res?.data ?? res?.result;
+
+          if (isSuccess && payload) {
+            this.data = payload.items ?? payload.dataList ?? [];
+            this.pagination = {
+              ...this.pagination,
+              totalElements: payload.totalCount ?? 0,
+            };
           }
         },
+        error: (err) => console.error('[MatterClass] error:', err),
       });
   }
 
@@ -209,7 +226,6 @@ export class MatterClassComponent implements OnInit, OnDestroy {
           type: ConfirmDialogType.Danger,
           title: this._languageService.getTransValue(
             'matters.deleteClassTitle',
-            { value: rowData?.classNo },
           ),
           message: this._languageService.getTransValue(
             'matters.deleteClassMessage',
@@ -233,6 +249,48 @@ export class MatterClassComponent implements OnInit, OnDestroy {
         },
       },
     );
+  }
+
+  onPageChange(e: any) {
+    const rows = Number(e?.rows) || PAGESIZE;
+    const first = Number(e?.first) || 0;
+
+    this.first = first;
+    this.pagination = {
+      ...this.pagination,
+      PageSize: rows,
+      PageNumber: Math.floor(first / rows) + 1,
+    };
+
+    this.getClass();
+  }
+
+  onSort(e: any) {
+    console.log('[MatterClass] sort event:', e);
+    const field = e?.field ?? e?.sortField ?? null;
+    const order = e?.order ?? e?.sortOrder ?? 0;
+
+    if (!field || order === 0) {
+      this.pagination = {
+        ...this.pagination,
+        SortBy: '',
+        IsDescending: false,
+        PageNumber: 1,
+      };
+      this.first = 0;
+      this.getClass();
+      return;
+    }
+
+    this.pagination = {
+      ...this.pagination,
+      SortBy: field,
+      IsDescending: order === -1,
+      PageNumber: 1,
+    };
+    this.first = 0;
+
+    this.getClass();
   }
 
   ngOnDestroy(): void {

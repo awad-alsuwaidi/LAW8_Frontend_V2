@@ -18,7 +18,6 @@ export class LookupsBillingTaskTabsComponent implements OnInit, OnDestroy {
   private _permission = inject(PermissionService);
   private _lang = inject(LanguageService);
   private _router = inject(Router);
-  private _route = inject(ActivatedRoute);
   private _unsubscribe = inject(UnsubscribeService);
 
   selectedGroupId = 7;

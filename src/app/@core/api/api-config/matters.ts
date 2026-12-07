@@ -17,6 +17,7 @@ export const Matters_API = {
     getPartiesByMatterId: 'Law_MattParties/GetMatterPartiesById',
     importentMatter: 'Matters',
     sendMatterToSAP: 'Settings/general/send-matter-to-sap',
+    claim: 'Matters',                         
 
     // ============ V1 (شغالة) ============
     delete: 'Law_Matter/Delete',

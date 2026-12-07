@@ -29,31 +29,48 @@ export class MatterClassAddComponent implements OnInit, OnDestroy {
   isLoading: boolean = false
   data: MatterClassDto[] = [];
   columns: any[] = Matter_Class_Columns;
-  pagination: any = { pagSize: 5, pageNum: 1, orderByDirection: 'ASC', };
+  pagination: any = { pagSize: 5, pageNum: 1 };
   first!: number;
   selectedClass: MatterClassDto[] = []
+  matterIdentifier: any;
 
   ngOnInit(): void {
     this.getClass()
   }
 
-  getClass() {
-    this.pagination = {
-      ...this.pagination,
-      'Filters[matterId]': this._dynamicDialogConfig.data.matterIdentifier,
-    };
-    this._apiService.get(API_Config.matterClass.get, this.pagination).pipe(
-      this._unsubscribeService.takeUntilDestroy()
-    ).subscribe({
-      next: (res: ApiRes) => {
-        if (res && res.isSuccess) {
-          this.data = res.result.dataList || [];
-          this.pagination.totalElements = res.result.totalCount
-          this.pagination = { ...this.pagination }
+getClass() {
+  this.pagination = {
+    ...this.pagination,
+    'Filters[matterId]': this.matterIdentifier,
+  };
+
+  this._apiService
+    .get(API_Config.matterClass.getcategories, this.pagination)
+    .pipe(this._unsubscribeService.takeUntilDestroy())
+    .subscribe({
+      next: (res: any) => {
+        const isSuccess = res?.success === true || res?.isSuccess === true;
+        const payload = res?.data ?? res?.result;
+
+        console.log('[MatterClass] response:', res);
+
+        if (isSuccess && payload) {
+          this.data = payload.items ?? payload.dataList ?? payload.list ?? [];
+
+          this.pagination = {
+            ...this.pagination,
+            totalElements: payload.totalCount ?? 0,
+          };
+
+          console.log('[MatterClass] data:', this.data.length, 'total:', payload.totalCount);
         }
-      }
-    })
-  }
+      },
+      error: (err: any) => {
+        console.error('[MatterClass] API error:', err);
+      },
+    });
+}
+
 
   onPageChange(e: any) {
     this.pagination.pagSize = Number(e.rows);

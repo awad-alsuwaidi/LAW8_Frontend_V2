@@ -6,6 +6,9 @@ export function matterAddressFormlyFields(
   THIS: MatterBillingRateExceptionEditorComponent
 ): FormlyFieldConfig[] {
   const isViewMode = THIS._dynamicDialogConfig?.data?.viewMode ?? false;
+  
+  const nameKey = THIS._languageService.getSelectedLanguage() === 'ar' ? 'nameAr' : 'nameEn';
+
   return [
     {
       fieldGroupClassName: 'grid gap-4 md:grid-cols-2',
@@ -18,8 +21,8 @@ export function matterAddressFormlyFields(
             label: THIS._languageService.getTransValue('Lawyer Name'),
             optionsArr: getOptionsArray(
               THIS.lookupsData.lawyer.result,
-              'id',
-              'name'
+              'userId', 
+              nameKey  
             ),
             required: true,
             disabled: isViewMode,
@@ -32,8 +35,8 @@ export function matterAddressFormlyFields(
             label: THIS._languageService.getTransValue('Task Code'),
             optionsArr: getOptionsArray(
               THIS.lookupsData.taskCode.result,
-              'id',
-              'name'
+              'id',     
+              nameKey  
             ),
             required: true,
             disabled: isViewMode,

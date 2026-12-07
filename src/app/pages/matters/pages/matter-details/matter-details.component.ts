@@ -173,11 +173,11 @@ export class MatterDetailsComponent implements OnInit, OnDestroy, OnChanges {
         routerLink: 'invoice',
         visible: this._permissionService.hasPermission('View_Matter_Invoices'),
       },
-      // {
-      //   label: this._languageService.getTransValue('matters.billing'),
-      //   routerLink: 'billing',
-      //   visible: this._permissionService.hasPermission('View_Billing_Settings'),
-      // },
+      {
+        label: this._languageService.getTransValue('matters.billing'),
+        routerLink: 'billing',
+        visible: this._permissionService.hasPermission('View_Billing_Settings'),
+      },
     ];
   }
 

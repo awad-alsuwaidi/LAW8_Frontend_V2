@@ -307,17 +307,6 @@ export class Menu {
               route: '/reports/document-expiry-tracker',
               // permission: 'DocumentExpiry_ViewReports',
             },
-            {
-              label: 'menu.billing',
-              permission: 'View_AR-Report',
-              children: [
-                {
-                  label: 'menu.aRReport',
-                  route: '/reports/billing/ar-report',
-                  permission: 'View_AR-Report',
-                },
-              ],
-            },
           ],
         },
         {

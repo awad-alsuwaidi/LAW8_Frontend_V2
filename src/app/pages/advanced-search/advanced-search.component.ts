@@ -38,9 +38,47 @@ export class AdvancedSearchComponent implements OnInit {
   protected filterOptions: any;
   protected filterModuleData: any[] = [];
 
-  isProduction = environment.production;
+  // ====== Logo Properties ======
+  logoPath: string | null = null;
+  logoLoaded = false;
+  defaultLogoPath = environment.production
+    ? 'assets/images/Logo.svg'
+    : 'assets/images/Law8logoDemo.png';
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.getCompanyLogo();
+  }
+
+  getCompanyLogo(): void {
+    this._apiService
+      .get(API_Config.setting.getLogo)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const payload = res?.data ?? res?.result;
+          const ok = res?.success === true || res?.isSuccess === true;
+
+          if (ok && payload) {
+            this.logoPath =
+              payload.logoUrl || payload.logoPath || this.defaultLogoPath;
+          } else {
+            this.logoPath = this.defaultLogoPath;
+          }
+          this.logoLoaded = true;
+        },
+        error: () => {
+          this.logoPath = this.defaultLogoPath;
+          this.logoLoaded = true;
+        },
+      });
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src !== this.defaultLogoPath) {
+      img.src = this.defaultLogoPath;
+    }
+  }
 
   searchValueChange(value: string): void {
     this.searchValue = value?.trim() || '';

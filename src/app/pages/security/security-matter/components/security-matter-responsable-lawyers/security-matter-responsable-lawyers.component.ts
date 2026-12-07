@@ -54,7 +54,6 @@ export class SecurityMatterResponsableLawyersComponent implements OnDestroy {
     }
   });
 
-  // GET /api/v1/users/lookup  (كل المستخدمين — أو ?isLawyer=true للمحامين)
   private fetchAvailable() {
     this._apiService
       .get(Matter_Security_API.usersLookup)

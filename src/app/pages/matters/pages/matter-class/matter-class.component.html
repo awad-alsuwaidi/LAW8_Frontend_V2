@@ -21,6 +21,7 @@
       [data]="data"
       [pagination]="pagination"
       (onPageChange)="onPageChange($event)"
+      (onSort)="onSort($event)"
     >
       @if (!_router.url.includes("inactive")) {
         <ng-template #columnActions let-rowData let-rowIndex="rowIndex">
