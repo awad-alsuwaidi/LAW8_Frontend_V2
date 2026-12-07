@@ -12,6 +12,6 @@ export const setting_API = {
     testSap: 'Sap/test',
     getSapItems: 'Sap/items',
     retryFailedSap: 'Sap/retry-failed',
-    getLogo: 'Company',
+    getLogo: 'Companylogo',
   },
 };
