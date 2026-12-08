@@ -5,15 +5,16 @@
 >
   <div class="logo flex items-center justify-between px-6 pt-5 pb-10">
     @if (_menuService.showSideBar) {
-      <img
-        [src]="
-          isProduction
-            ? 'assets/images/Logo.svg'
-            : 'assets/images/Law8logoDemo.png'
-        "
-        alt="Logo"
-        class="w-[150px] h-12"
-      />
+      @if (logoLoaded) {
+        <img
+          [src]="logoPath || defaultLogoPath"
+          alt="Logo"
+          class="w-[150px] h-12"
+          (error)="onImageError($event)"
+        />
+      } @else {
+        <div class="w-[150px] h-12 rounded-md bg-gray-100 animate-pulse"></div>
+      }
     }
     <i
       class="icon-split-screen text-borderPrimary cursor-pointer text-2xl"
@@ -38,7 +39,8 @@
                 <div class="flex justify-between items-center">
                   <span class="flex items-center">
                     @if (
-                      item.action === "open-doc8" || item.action === "open-link8"
+                      item.action === "open-doc8" ||
+                      item.action === "open-link8"
                     ) {
                       <img
                         [src]="
@@ -230,7 +232,6 @@
     v{{ appVersion }}
   </div>
 </nav>
-
 
 @if (showMessageDialog) {
   <div

@@ -4,7 +4,6 @@ import { TranslateService } from '@ngx-translate/core';
 import { Message } from 'primeng/api';
 import { MessagesModule } from 'primeng/messages';
 import { finalize, interval, switchMap, take } from 'rxjs';
-import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { Auth_API } from 'src/app/@core/api/api-config/auth';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
 import { ApiRes } from 'src/app/@core/models/apiRes-model';
@@ -48,7 +47,6 @@ export class OtpComponent extends FormBaseClass implements OnInit {
       return;
     }
 
-    // لو PKCE مش متولّد (refresh للصفحة) ولّده
     if (!this._authService.codeChallenge) {
       this._authService.generatePkcePair().subscribe();
     }
@@ -86,7 +84,6 @@ onSubmit() {
 
   const redirectUri = this._authService.redirectUri;
 
-  // ★ verify-otp → auth code → token → me
   this._authService
     .verifyOtp({
       username,
@@ -148,7 +145,6 @@ onSubmit() {
         const me = meRes?.result ?? meRes?.data;
 
         if (!ok || !me) {
-          console.error('❌ Invalid /me response:', meRes);
           this.showOtpError();
           return;
         }
@@ -168,14 +164,12 @@ onSubmit() {
         });
       },
       error: (err: HttpErrorResponse | any) => {
-        console.error('❌ OTP flow error:', err);
 
         if (err?.step === 'verify' || err?.step === 'token') {
           this.showOtpError();
           return;
         }
 
-        // لو المشكلة في /me، نعرض خطأ عام
         this.showOtpError();
       },
     });
@@ -195,14 +189,11 @@ onSubmit() {
 resendOtp() {
   const creds = this._authService.getLoginCredentials();
   if (!creds) {
-    // لو الـ credentials مش موجودة (refresh للصفحة) نرجع المستخدم لصفحة اللوجين
     this._router.navigate(['/auth/login']);
     return;
   }
 
   this.isLoading = true;
-
-  // ★ نعيد استدعاء Auth/login عشان الباك يبعت OTP جديدة
   this._apiService
     .post(Auth_API.auth.login, {
       username: creds.username,
@@ -215,7 +206,6 @@ resendOtp() {
     .subscribe({
       next: (res: ApiRes) => {
         if (res?.isSuccess) {
-          // نجدد الـ PKCE لأن الباك بيولّد one جديد مع كل login
           this._authService.generatePkcePair().subscribe({
             next: (pkceRes) => {
               if (pkceRes?.isSuccess) this.countDown();

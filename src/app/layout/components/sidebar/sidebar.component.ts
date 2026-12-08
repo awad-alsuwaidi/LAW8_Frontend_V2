@@ -16,6 +16,10 @@ import { SharedModule } from '@shared/shared.module';
 import { environment } from 'src/environments/environment';
 import { AppConfigService } from 'src/app/@core/services/app-config.service';
 import { AuthService, ToastrNotifiService } from 'src/app/@core/services';
+import { ApiService } from 'src/app/@core/api/api.service';
+import { API_Config } from 'src/app/@core/api/api-config/api.config';
+import { ApiRes } from 'src/app/@core/models/apiRes-model';
+import { UnsubscribeService } from '@shared/services/unsubscribe/unsubscribe.service'; 
 
 @Component({
   selector: 'app-sidebar',
@@ -31,6 +35,9 @@ export class SidebarComponent implements OnInit, AfterViewInit {
   _router = inject(Router);
   _appConfigService = inject(AppConfigService);
   _authService = inject(AuthService);
+  _apiService = inject(ApiService);                 // ← جديد
+  _unsubscribe = inject(UnsubscribeService);        // ← جديد
+
   showLink8Dialog = false;
   showMessageDialog = false;
   messageText = '';
@@ -42,6 +49,13 @@ export class SidebarComponent implements OnInit, AfterViewInit {
   activeRoute: string = '';
   @ViewChild('menuContainer') menuContainer!: ElementRef;
   showScrollbar: boolean = false;
+
+  logoPath: string | null = null;
+  logoLoaded = false;
+
+  defaultLogoPath = environment.production
+    ? 'assets/images/Logo.svg'
+    : 'assets/images/Law8logoDemo.png';
 
   constructor(private router: Router) {
     this._router.events
@@ -56,11 +70,45 @@ export class SidebarComponent implements OnInit, AfterViewInit {
     this.onResize();
     this.currentUrl = this._router.url;
     this.activeRoute = this.currentUrl;
+    this.getCompanyLogo();        
   }
 
   ngAfterViewInit() {
     setTimeout(() => this.updateScrollbar(), 0);
   }
+
+  getCompanyLogo(): void {
+    this._apiService
+      .get(API_Config.setting.getLogo)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const payload = res?.data ?? res?.result;
+          const ok = res?.success === true || res?.isSuccess === true;
+
+          if (ok && payload) {
+            this.logoPath = payload.logoUrl || payload.logoPath || this.defaultLogoPath;
+          } else {
+            this.logoPath = this.defaultLogoPath;
+          }
+          
+          this.logoLoaded = true;
+        },
+        error: () => {
+          this.logoPath = this.defaultLogoPath;
+          this.logoLoaded = true;
+        },
+      });
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src !== this.defaultLogoPath) {
+      img.src = this.defaultLogoPath;
+    }
+  }
+
+
 
   @HostListener('window:resize')
   onResize() {
