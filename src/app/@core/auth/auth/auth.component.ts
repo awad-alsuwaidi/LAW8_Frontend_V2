@@ -18,36 +18,42 @@ import { environment } from 'src/environments/environment';
 export class AuthComponent implements OnInit {
   _apiService = inject(ApiService);
   _unsubscribe = inject(UnsubscribeService);
-  logoPath!: string;
 
-defaultLogoPath =
-  environment.production
+  logoPath: string | null = null;
+  logoLoaded = false;
+
+  defaultLogoPath = environment.production
     ? 'assets/images/Logo.svg'
     : 'assets/images/Law8logoDemo.png';
+
   ngOnInit(): void {
     this.getCompanyLogo();
   }
 
-  getCompanyLogo() {
+  getCompanyLogo(): void {
     this._apiService
       .get(API_Config.setting.getLogo)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: ApiRes) => {
-          if (res.isSuccess && res.result && res.result.logoPath) {
-            this.logoPath = res.result.logoPath;
-          } else {
-            this.logoPath = this.defaultLogoPath;
-          }
+          this.logoPath =
+            res?.isSuccess && res?.result?.logoPath
+              ? res.result.logoPath
+              : this.defaultLogoPath;
+
+          this.logoLoaded = true;
         },
-        error: (error) => {
-          //console.error('Failed to load company logo:', error);
+        error: () => {
           this.logoPath = this.defaultLogoPath;
+          this.logoLoaded = true;
         },
       });
   }
 
-  onImageError(event: any) {
-    event.target.src = this.defaultLogoPath;
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src !== this.defaultLogoPath) {
+      img.src = this.defaultLogoPath;
+    }
   }
 }

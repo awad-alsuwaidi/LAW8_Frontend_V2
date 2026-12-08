@@ -26,6 +26,7 @@ export class ForgetpasswordComponent {
     _apiService = inject(ApiService);
     _unsubscribe = inject(UnsubscribeService);
     logoPath!: string;
+     logoLoaded = false;
     defaultLogoPath =
   environment.production
     ? 'assets/images/Logo.svg'
@@ -34,26 +35,31 @@ export class ForgetpasswordComponent {
         this.getCompanyLogo();
       }
     
-       getCompanyLogo() {
-        this._apiService
-          .get(API_Config.setting.getLogo)
-          .pipe(this._unsubscribe.takeUntilDestroy())
-          .subscribe({
-            next: (res: ApiRes) => {
-              if (res.isSuccess && res.result && res.result.logoPath) {
-                this.logoPath = res.result.logoPath;
-              } else {
-                this.logoPath = this.defaultLogoPath;
-              }
-            },
-            error: (error) => {
-              //console.error('Failed to load company logo:', error);
-              this.logoPath = this.defaultLogoPath;
-            },
-          });
-       }
-    
-      onImageError(event: any) {
-        event.target.src = this.defaultLogoPath;
-      }
+  getCompanyLogo(): void {
+    this._apiService
+      .get(API_Config.setting.getLogo)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: ApiRes) => {
+          this.logoPath =
+            res?.isSuccess && res?.result?.logoPath
+              ? res.result.logoPath
+              : this.defaultLogoPath;
+
+          this.logoLoaded = true;
+        },
+        error: () => {
+          this.logoPath = this.defaultLogoPath;
+          this.logoLoaded = true;
+        },
+      });
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src !== this.defaultLogoPath) {
+      img.src = this.defaultLogoPath;
+    }
+  }    
+   
 }
