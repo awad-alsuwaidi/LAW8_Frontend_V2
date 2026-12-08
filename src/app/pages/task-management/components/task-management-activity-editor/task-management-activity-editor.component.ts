@@ -320,7 +320,20 @@ export class TaskManagementActivityEditorComponent
       formData.append('matterDocumentIds', String(id));
     });
 
-    if (this.formlyModel?.isNewHearingSession && newSessionModel) {
+    const hasNewSessionData = !!(
+      newSessionModel?.description ||
+      newSessionModel?.remark ||
+      newSessionModel?.chamber ||
+      newSessionModel?.litigatorId ||
+      newSessionModel?.newSessionStartDate ||
+      newSessionModel?.hearingStartDate
+    );
+
+    const finalIsNewHearingSession = this.formlyModel?.isNewHearingSession || hasNewSessionData;
+
+    formData.append('isNewHearingSession', String(finalIsNewHearingSession));
+
+    if (finalIsNewHearingSession && newSessionModel) {
       const ns = newSessionModel;
       const rawDate = ns.hearingStartDate || ns.newSessionStartDate;
       const nsDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(rawDate) : null;
@@ -388,6 +401,7 @@ export class TaskManagementActivityEditorComponent
       });
   }
 
+  
     setFormData() {
     const rowData = this._dynamicDialogConfig?.data?.rowData;
     this.isEditMode = !!rowData?.id;
@@ -947,26 +961,27 @@ export class TaskManagementActivityEditorComponent
     }));
   }
 
-  onAdjournmentReasonChange(field: FormlyFieldConfig): void {
-    const value = field?.formControl?.value;
-    if (value === null || value === undefined || value === '') return;
+  onAdjournmentReasonChange(field: any): void {
+    setTimeout(() => {
+      const value = this.formly?.get('law_AdjournmentReasonsId')?.value ?? field?.value;
+      if (value === null || value === undefined || value === '') return;
 
-    const statusControl = this.formly?.get('law_ActivityStatusId');
-    if (statusControl && Number(statusControl.value) !== 4) {
-      statusControl.setValue(4, { emitEvent: false });
-    }
-
-    const newSessionControl = this.formly?.get('isNewHearingSession');
-    if (newSessionControl) {
-      if (newSessionControl.value === true) {
-        newSessionControl.setValue(false, { emitEvent: false });
+      const statusControl = this.formly?.get('law_ActivityStatusId');
+      if (statusControl && Number(statusControl.value) !== 4) {
+        statusControl.setValue(4, { emitEvent: false });
       }
 
-      setTimeout(() => {
-        newSessionControl.setValue(true, { emitEvent: true });
-        this._cdr.detectChanges();
-      }, 100);
-    }
+      const newSessionControl = this.formly?.get('isNewHearingSession');
+      if (newSessionControl) {
+        if (newSessionControl.value === true) {
+          newSessionControl.setValue(false, { emitEvent: false });
+        }
+        setTimeout(() => {
+          newSessionControl.setValue(true, { emitEvent: true });
+          this._cdr.detectChanges();
+        }, 50);
+      }
+    });
   }
 
   private updateFieldsSelectedObj(key: string, lookupPath: string) {

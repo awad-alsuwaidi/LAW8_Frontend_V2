@@ -282,8 +282,7 @@ export function taskManagementActivityEditorFields(
             'name',
           ),
           onChange: (field: FormlyFieldConfig) => {
-            THIS.formly?.get('law_ActivityStatusId')?.setValue(4);
-            THIS.formly?.get('isNewHearingSession')?.setValue(true);
+            THIS.onAdjournmentReasonChange(field);
           },
         },
         expressions: {
