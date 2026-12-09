@@ -165,66 +165,73 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
     });
   }
 
-  override onSubmit(): void {
-    if (this.formly.invalid) {
-      this.formly.markAllAsTouched();
-      return;
-    }
+override onSubmit(): void {
+  if (this.formly.invalid) {
+    this.formly.markAllAsTouched();
+    return;
+  }
 
-    const model = this.formlyModel;
+  const model = this.formlyModel;
 
-    const requestPayload = {
-      matterId: Number(model.matterId),
-      userId: model.lawyerId,
-      date: new Date(model.date).toISOString(),
-      expenseTypeId: Number(model.typeId),
-      quantity: Number(model.quantity),
-      unitPrice: Number(model.price),
-      amount: Number(model.amount),
-      isBillable: true,
-      receiptNumber: model.check_Receipt,
-      paidTo: model.paidToReceivedFrom,
-      explanation: model.explanation,
-      hold: Number(model.holdId),
-      submit: true,
-    };
+  const requestPayload = {
+    matterId: Number(model.matterId),
+    userId: model.lawyerId,
+    date: new Date(model.date).toISOString(),
+    expenseTypeId: Number(model.typeId),
+    quantity: Number(model.quantity),
+    unitPrice: Number(model.price),
+    amount: Number(model.amount),
+    isBillable: true,
+    receiptNumber: model.check_Receipt,
+    paidTo: model.paidToReceivedFrom,
+    explanation: model.explanation,
+    hold: Number(model.holdId),
+    submit: true,
+  };
 
-    this.isSubmitted = true;
+  const expenseId = this.expensesIdentifier();
+  const isUpdate = !!expenseId;
 
-    this._apiService
-      .post(
-        this.expensesIdentifier()
-          ? API_Config.billingExpenses.update
-          : API_Config.billingExpenses.create,
+  this.isSubmitted = true;
+
+  const request$ = isUpdate
+    ? this._apiService.put(
+        `${API_Config.billingExpenses.update}/${expenseId}`,
         requestPayload,
       )
-      .pipe(
-        finalize(() => (this.isSubmitted = false)),
-        this._unsubscribe.takeUntilDestroy(),
-      )
-      .subscribe({
-        next: (res: ApiRes) => {
-          this._toastrNotifiService.displaySuccess(res.message);
+    : this._apiService.post(
+        API_Config.billingExpenses.create,
+        requestPayload,
+      );
 
-          const savedFilters = this._route.snapshot.queryParams['savedFilters'];
+  request$
+    .pipe(
+      finalize(() => (this.isSubmitted = false)),
+      this._unsubscribe.takeUntilDestroy(),
+    )
+    .subscribe({
+      next: (res: ApiRes) => {
+        this._toastrNotifiService.displaySuccess(res.message);
 
-          this._router.navigate(['/accounts/expenses'], {
-            queryParams: { savedFilters },
-          });
-        },
-        error: (err) => {
-          console.log(err);
+        const savedFilters = this._route.snapshot.queryParams['savedFilters'];
 
-          if (err?.error?.errors) {
-            const messages = Object.values(err.error.errors).flat().join('\n');
+        this._router.navigate(['/accounts/expenses'], {
+          queryParams: { savedFilters },
+        });
+      },
+      error: (err) => {
+        console.log(err);
 
-            this._toastrNotifiService.displayError(messages);
-          } else {
-            this._toastrNotifiService.displayError(
-              err?.error?.title || 'Something went wrong',
-            );
-          }
-        },
-      });
-  }
+        if (err?.error?.errors) {
+          const messages = Object.values(err.error.errors).flat().join('\n');
+
+          this._toastrNotifiService.displayError(messages);
+        } else {
+          this._toastrNotifiService.displayError(
+            err?.error?.title || 'Something went wrong',
+          );
+        }
+      },
+    });
+}
 }
