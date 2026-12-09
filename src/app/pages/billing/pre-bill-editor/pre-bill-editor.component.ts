@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { BillingApiService } from 'src/app/@core/services/billing-api.service';
 import { finalize } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
@@ -27,39 +28,40 @@ import { PreBillTimeFeesEditorComponent } from './pre-bill-time-fees-editor/pre-
   styleUrl: './pre-bill-editor.component.scss',
 })
 export class PreBillEditorComponent extends FormBaseClass implements OnInit {
+  _billingApi = inject(BillingApiService);
   totalFees: number = 0;
   totalExpenses: number = 0;
   data: any = {};
   selectedFees: any[] = [];
-selectedExpenses: any[] = [];
+  selectedExpenses: any[] = [];
 
   ngOnInit(): void {
     this.initForm();
   }
 
-override initForm(): void {
-  this.formlyModel = {
-    ...this.formlyModel,
-    feesData: [],
-    expensesData: [],
-    totalFees: 0,
-    totalExpenses: 0,
-  };
+  override initForm(): void {
+    this.formlyModel = {
+      ...this.formlyModel,
+      feesData: [],
+      expensesData: [],
+      totalFees: 0,
+      totalExpenses: 0,
+    };
 
-  this.formlyFields = [
-    { key: 'totalFees' },
-    { key: 'totalExpenses' },
-    { key: 'feesData' },
-    { key: 'expensesData' },
-    { key: 'previousBalance' },
-    { key: 'trustBankAccount' },
-    { key: 'taxes' },
-    { key: 'taxe' },
-    { key: 'grandTotal' },
-  ];
-}
-  
- onDiscountApplied(e: any) {
+    this.formlyFields = [
+      { key: 'totalFees' },
+      { key: 'totalExpenses' },
+      { key: 'feesData' },
+      { key: 'expensesData' },
+      { key: 'previousBalance' },
+      { key: 'trustBankAccount' },
+      { key: 'taxes' },
+      { key: 'taxe' },
+      { key: 'grandTotal' },
+    ];
+  }
+
+  onDiscountApplied(e: any) {
     this.data = {
       ...this.data,
       discountValue: e.discount,
@@ -71,29 +73,29 @@ override initForm(): void {
     };
   }
 
-getTotalFees(e: any) {
-  console.log('PARENT FEES EVENT =>', e);
+  getTotalFees(e: any) {
+    console.log('PARENT FEES EVENT =>', e);
 
-  const totalFees = Number(e?.total ?? 0);
-  const selectedFees = e?.selected ?? [];
+    const totalFees = Number(e?.total ?? 0);
+    const selectedFees = e?.selected ?? [];
 
-  this.selectedFees = selectedFees;
+    this.selectedFees = selectedFees;
 
-  this.formly.patchValue(
-    {
-      feesData: selectedFees,
+    this.formly.patchValue(
+      {
+        feesData: selectedFees,
+        totalFees,
+      },
+      { emitEvent: false },
+    );
+
+    this.data = {
+      ...this.data,
       totalFees,
-    },
-    { emitEvent: false }
-  );
+    };
 
-  this.data = {
-    ...this.data,
-    totalFees,
-  };
-
-  this.calcSummary();
-}
+    this.calcSummary();
+  }
 
   onMatterChange(e: any) {
     this.data = { ...this.data, ...e };
@@ -104,45 +106,44 @@ getTotalFees(e: any) {
     this.data = { ...this.data, feesLoaded: status };
   }
 
+  calcSummary() {
+    const totalFees = Number(this.data?.totalFees ?? 0);
+    const totalExpenses = Number(this.data?.totalExpenses ?? 0);
 
-calcSummary() {
-  const totalFees = Number(this.data?.totalFees ?? 0);
-  const totalExpenses = Number(this.data?.totalExpenses ?? 0);
+    const taxesFeesPercent = Number(this.data?.taxesFees ?? 0);
+    const taxesExpensesPercent = Number(this.data?.taxesExpenses ?? 0);
 
-  const taxesFeesPercent = Number(this.data?.taxesFees ?? 0);
-  const taxesExpensesPercent = Number(this.data?.taxesExpenses ?? 0);
+    const taxesFees = +(totalFees * (taxesFeesPercent / 100));
+    const expensesFees = +(totalExpenses * (taxesExpensesPercent / 100));
 
-  const taxesFees = +(totalFees * (taxesFeesPercent / 100));
-  const expensesFees = +(totalExpenses * (taxesExpensesPercent / 100));
+    const grandTotal = taxesFees + expensesFees + totalFees + totalExpenses;
 
-  const grandTotal = taxesFees + expensesFees + totalFees + totalExpenses;
-
-  this.data = {
-    ...this.data,
-    totalFees,
-    totalExpenses,
-    taxes: taxesFees,
-    taxe: expensesFees,
-    grandTotal,
-  };
-}
+    this.data = {
+      ...this.data,
+      totalFees,
+      totalExpenses,
+      taxes: taxesFees,
+      taxe: expensesFees,
+      grandTotal,
+    };
+  }
 
   cancel() {
     this._router.navigate(['/billing/bills']);
   }
-  
+
   private createDiscountFeesRow(bill: any) {
     const discount = this.data?.discountValue ?? 0;
     if (!discount || discount <= 0) return;
 
     const matterId = Number(
-      this.formly.value?.law_MatterId ?? this.data?.law_MatterId
+      this.formly.value?.law_MatterId ?? this.data?.law_MatterId,
     );
     if (!matterId) return;
     const usrSign =
       this.formly.value?.law_LawerId ??
       this.data?.law_LawerId ??
-      bill?.usrSign ?? 
+      bill?.usrSign ??
       null;
 
     const payload = [
@@ -166,87 +167,113 @@ calcSummary() {
       .subscribe();
   }
 
-
   override onSubmit(): void {
     if (this.formly.invalid) {
       this._toastrNotifiService.displayError('Please fill all required fields');
       return;
     }
-const selectedFees =
-  this.selectedFees.length > 0
-    ? this.selectedFees
-    : this.formly.get('feesData')?.value || [];
 
-const selectedExpenses =
-  this.selectedExpenses.length > 0
-    ? this.selectedExpenses
-    : this.formly.get('expensesData')?.value || [];
+    const formValues = this.formly.value;
 
-if (!selectedFees.length) {
-  console.log('selectedFees EMPTY =>', selectedFees);
-  console.log('form feesData =>', this.formly.get('feesData')?.value);
-  console.log('component selectedFees =>', this.selectedFees);
+    const selectedFees =
+      this.selectedFees.length > 0
+        ? this.selectedFees
+        : formValues?.feesData || [];
+    const selectedExpenses =
+      this.selectedExpenses.length > 0
+        ? this.selectedExpenses
+        : formValues?.expensesData || [];
 
-  this._toastrNotifiService.displayError('Please load and select time fees first');
-  return;
-}
-   const model = {
-  law_MatterId: this.formly.value?.law_MatterId?.toString(),
-  invoiceNumber: this.formly.value.invoiceNumber,
-  templetId: this.formly.value.templetId,
-  date: this.formly.value.date,
+    if (!selectedFees.length) {
+      this._toastrNotifiService.displayError(
+        'Please load and select time fees first',
+      );
+      return;
+    }
 
-  totalFees: Number(this.data?.totalFees ?? 0),
-  taxes: Number(this.data?.taxes ?? 0),
-  totalExpenses: Number(this.data?.totalExpenses ?? 0),
-  taxe: Number(this.data?.taxe ?? 0),
-  grandTotal: Number(this.data?.grandTotal ?? 0),
+    const isPercent = this.data?.discountTypeId === 1;
+    const discountAmount = isPercent ? 0 : (this.data?.discountValue ?? 0);
+    const discountPercent = isPercent ? (this.data?.discountValue ?? 0) : 0;
 
-  discountValue: this.data?.discountValue ?? 0,
-  discountTypeId: this.data?.discountTypeId ?? 2,
+    const payload = {
+      matterId: Number(formValues?.law_MatterId) || 0,
+      clientId: Number(this.data?.clientId) || null, 
+      invoiceDate: formValues?.date
+        ? new Date(formValues.date).toISOString()
+        : new Date().toISOString(),
+      dueDate: formValues?.date
+        ? new Date(formValues.date).toISOString()
+        : new Date().toISOString(),
+      periodFrom: formValues?.timeSheetStartDate
+        ? new Date(formValues.timeSheetStartDate).toISOString()
+        : new Date().toISOString(),
+      periodTo: formValues?.timeSheetEndDate
+        ? new Date(formValues.timeSheetEndDate).toISOString()
+        : new Date().toISOString(),
+      currency: 'AED', 
 
-  timeSheetEndDate: this.formly.value.timeSheetEndDate,
-  timeSheetStartDate: this.formly.value.timeSheetStartDate,
+      taxRate: Number(this.data?.taxesFees ?? 0),
+      expensesTaxRate: Number(this.data?.taxesExpenses ?? 0),
 
-  discountExplanation: this.data?.discountExplanation ?? '',
-  totalAfterDiscount: this.data?.totalAfterDiscount ?? Number(this.data?.totalFees ?? 0),
+      discountAmount: Number(discountAmount),
+      discountPercent: Number(discountPercent),
+      discountExplanation: this.data?.discountExplanation ?? '',
 
-  billingExpenses: selectedExpenses.map((obj: any) => ({
-    id: obj.id,
-  })),
+      billingTemplateId: Number(formValues?.templetId) || null,
 
-billingTimeFees: selectedFees.map((obj: any) => ({
-  id: obj.id,
-})),
-};
+      // Time / Fees grid rows carry kind: 'timesheet' | 'fee' (rows without kind count as fees).
+      timesheetEntryIds: selectedFees
+        .filter((obj: any) => obj.kind === 'timesheet')
+        .map((obj: any) => obj.id)
+        .filter(Boolean),
+      feeIds: selectedFees
+        .filter((obj: any) => obj.kind !== 'timesheet')
+        .map((obj: any) => obj.id)
+        .filter(Boolean),
+      expenseIds: selectedExpenses.map((obj: any) => obj.id).filter(Boolean),
+
+      writeOffNeverBill: false,
+      writeOffNeverBillExpenses: false,
+
+      lines: [],
+      issue: false,
+    };
 
     this.isLoading = true;
 
-    this._apiService
-      .post(API_Config.billing.create, model)
+    // POST MatterInvoices/pre-bill answers with the PDF itself (application/pdf), not JSON.
+    const lang =
+      this._languageService.getSelectedLanguage() === 'ar' ? 'ar' : 'en';
+    const pdfWindow = window.open('', '_blank');
+
+    this._billingApi
+      .preBillPdf(payload, lang)
       .pipe(
         finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
+        this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res: ApiRes) => {
-  if (res.isSuccess) {
-    this._toastrNotifiService.displaySuccess(res.message);
+        next: (blob: Blob) => {
+          this._billingApi.showPdf(blob, pdfWindow);
+          this._toastrNotifiService.displaySuccess(
+            'Pre-bill created successfully',
+          );
 
-    if (res.message) {
-      window.open(res.message, '_blank'); 
-    }
+          this._router
+            .navigateByUrl('/', { skipLocationChange: true })
+            .then(() => {
+              this._router.navigate(['/billing/pre-bill/add']);
+            });
 
-    const newPreBill = res.result;
-    this.createDiscountFeesRow(newPreBill);
-
-    this._router
-      .navigateByUrl('/', { skipLocationChange: true })
-      .then(() => {
-        this._router.navigate(['/billing/pre-bill/add']);
-      });
-  }
-}
+          this.resetForm();
+        },
+        error: async (err: any) => {
+          pdfWindow?.close();
+          console.error('Error creating pre-bill:', err);
+          this._toastrNotifiService.displayError(
+            await this._billingApi.errorMessage(err, 'Failed to create pre-bill'),
+          );
+        },
       });
   }
 
@@ -279,24 +306,24 @@ billingTimeFees: selectedFees.map((obj: any) => ({
     this.formly.updateValueAndValidity();
   }
   getTotalExpenses(e: any) {
-  const totalExpenses = Number(e?.total ?? 0);
-  const selectedExpenses = e?.selected ?? [];
+    const totalExpenses = Number(e?.total ?? 0);
+    const selectedExpenses = e?.selected ?? [];
 
-  this.selectedExpenses = selectedExpenses;
+    this.selectedExpenses = selectedExpenses;
 
-  this.formly.patchValue(
-    {
-      expensesData: selectedExpenses,
+    this.formly.patchValue(
+      {
+        expensesData: selectedExpenses,
+        totalExpenses,
+      },
+      { emitEvent: false },
+    );
+
+    this.data = {
+      ...this.data,
       totalExpenses,
-    },
-    { emitEvent: false }
-  );
+    };
 
-  this.data = {
-    ...this.data,
-    totalExpenses,
-  };
-
-  this.calcSummary();
-}
+    this.calcSummary();
+  }
 }

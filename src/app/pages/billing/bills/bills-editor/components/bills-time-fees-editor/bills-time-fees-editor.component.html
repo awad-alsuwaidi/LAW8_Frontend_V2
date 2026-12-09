@@ -18,7 +18,7 @@
 >
   <ng-template #customColumn let-rowData let-field="field">
 
-    <ng-container *ngIf="field === 'taskCodeName'">
+    <ng-container *ngIf="field === 'taskCodeName' && rowData.taskCodeName">
       <span
         class="px-3 py-1 rounded-full text-xs font-medium"
         [ngClass]="getTaskClass(rowData.taskCodeName)">

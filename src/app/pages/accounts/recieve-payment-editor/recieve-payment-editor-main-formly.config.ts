@@ -34,15 +34,6 @@ export function recievePaymentMainEditorFields(
           },
         },
         {
-          key: 'receipt',
-          type: 'input',
-          defaultValue: THIS.lookupsData?.receipt?.result?.code || '',
-          props: {
-            label: 'common.receipt',
-            disabled: true,
-          },
-        },
-        {
           key: 'amount',
           defaultValue: 0,
           type: 'number',

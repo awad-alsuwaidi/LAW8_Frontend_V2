@@ -7,10 +7,9 @@ import {
   output,
 } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { combineLatest, finalize } from 'rxjs';
+import { combineLatest } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
@@ -47,24 +46,6 @@ export class QuickBillMainEditorComponent {
     this.fields = quickBillMainEditorFields(this);
   }
 
-  getLookupsData(): void {
-    combineLatest({
-      matterList: this._apiService.get(API_Config.general.getMatterCodes),
-      templateList: this._apiService.get(
-        API_Config.general.getBillingTempletsList,
-      ),
-    })
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: ({ matterList, templateList }) => {
-          if (!matterList.isSuccess || !templateList.isSuccess) return;
-          this.lookupsData = { matterList, templateList };
-          this.patchOptions('law_MatterId', matterList.result, 'id', 'name');
-          this.patchOptions('templetId', templateList.result, 'id', 'name');
-        },
-      });
-  }
-
   patchOptions(key: string, data: any[], valueKey: string, labelKey: string) {
     const field = this.fields[0].fieldGroup.find((f: any) => f.key === key);
     if (field) {
@@ -75,33 +56,98 @@ export class QuickBillMainEditorComponent {
       field.props.loading = false;
     }
   }
-
-  getMatterDetailsById(matterId: number) {
-    const params = { MatterId: matterId };
-    this._apiService
-      .get(`${API_Config.bill.getMatterDetailsById}`, params)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.onMatterChange.emit(res.result);
-            this.formly.patchValue(res.result);
-          }
-        },
-      });
-  }
-
   billInvoiceNumberCheck(invoiceNumber: number) {
+    if (!invoiceNumber) return;
+
     let params = { InvoiceNumber: invoiceNumber };
     this._apiService
       .get(API_Config.billInvoiceNumberCheck.get, params)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          if (!res.result.isValid) {
-            this._toastrNotifiService.displayError(res.result.message);
+        next: (res: any) => {
+          const payload = res?.data ?? res?.result;
+
+          if (payload && payload.isValid === false) {
+            this._toastrNotifiService.displayError(
+              payload.message || res?.message,
+            );
           }
         },
+      });
+  }
+  getLookupsData(): void {
+    combineLatest({
+      matterList: this._apiService.get(API_Config.general.getMatterCodes),
+      templateList: this._apiService.get(
+        API_Config.general.getBillingTempletsList,
+      ),
+    })
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const isMatterSuccess =
+            res?.matterList?.success === true ||
+            res?.matterList?.isSuccess === true;
+          const isTemplateSuccess =
+            res?.templateList?.success === true ||
+            res?.templateList?.isSuccess === true;
+
+          if (!isMatterSuccess || !isTemplateSuccess) return;
+
+          const matterItems =
+            res.matterList?.data?.items ||
+            res.matterList?.result?.items ||
+            res.matterList?.result ||
+            [];
+          const templateItems =
+            res.templateList?.data?.items ||
+            res.templateList?.result?.items ||
+            res.templateList?.result ||
+            [];
+
+          this.lookupsData = {
+            matterList: matterItems,
+            templateList: templateItems,
+          };
+
+          const langKey =
+            this._languageService.getSelectedLanguage() === 'ar'
+              ? 'nameAr'
+              : 'nameEn';
+
+          const mappedMatters = matterItems.map((m: any) => ({
+            ...m,
+            displayLabel: `${m.code} | ${m.descr}`,
+          }));
+
+          this.patchOptions(
+            'law_MatterId',
+            mappedMatters,
+            'id',
+            'displayLabel',
+          );
+          this.patchOptions('templetId', templateItems, 'id', langKey);
+        },
+      });
+  }
+  getMatterDetailsById(matterId: number) {
+    if (!matterId) return;
+    const url = API_Config.bill.getMatterDetailsById;
+
+    this._apiService
+      .get(url, { matterId: matterId })
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const ok = res?.success === true || res?.isSuccess === true;
+          const payload = res?.data ?? res?.result;
+
+          if (ok && payload) {
+            this.onMatterChange.emit(payload);
+            this.formly.patchValue(payload);
+          }
+        },
+        error: (err) => console.error('Error fetching matter details:', err),
       });
   }
 }

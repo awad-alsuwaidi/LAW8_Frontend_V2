@@ -21,7 +21,7 @@
                 (onClick)="_router.navigate(['accounts/recieve-payment'])" />
         </div>
     </div>
-     <app-bills-filter-editor (onFilter)="onFilter($event)" />
+     <app-bills-filter-editor [loading]="isLoading" (onFilter)="onFilter($event)" />
 
 
      <!-- <app-bills-filter-editor [loading]="isLoading" (onFilter)="onFilter($event)" />

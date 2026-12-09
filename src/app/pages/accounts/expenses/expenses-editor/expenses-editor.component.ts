@@ -42,12 +42,8 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
     this.isLoading = true;
 
     combineLatest({
-      lawyers: this._apiService.get('users/lookup', {
-        isLawyer: true,
-      }),
-
-      matters: this._apiService.get('lookups/Matters'),
-
+      lawyers: this._apiService.get(API_Config.general.getUsersLookupForReports),
+      matters: this._apiService.get(API_Config.general.getMainMatters),
       lookups: this._apiService.get('lookups', {
         'types[0]': 'expenseTypes',
         'types[1]': 'billingHolds',

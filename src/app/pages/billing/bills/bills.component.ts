@@ -46,15 +46,21 @@ export class BillsComponent implements OnInit, OnDestroy {
   _languageService = inject(LanguageService);
   _unsubscribeService = inject(UnsubscribeService);
   _apiService = inject(ApiService);
+  _http = inject(HttpClient);
 
   menuItems: MenuItem[] = [];
   selectedRow: any;
   deleteDialogRef: any;
+
   filterOptions: any = {
-    pageNum: 1,
-    pagSize: 10,
-    orderBy: null, 
-    orderByDirection: 'ASC',
+    PageNumber: 1,
+    PageSize: 10,
+    SortBy: null,
+    IsDescending: false,
+    MatterId: null,
+    ClientId: null,
+    FromDate: null,
+    ToDate: null,
   };
   emptyConfig: EmptyConfig = {
     addPermission: '',
@@ -65,221 +71,275 @@ export class BillsComponent implements OnInit, OnDestroy {
   data: any[] = [];
   totalRecords: number = 0;
   columns: any[] = [];
-    isLoading = false;
+  isLoading = false;
   selectedView = signal<string>('card');
- _dialogService = inject(DialogService);             
-  _toastrNotifiService = inject(ToastrNotifiService);  
+  _dialogService = inject(DialogService);
+  _toastrNotifiService = inject(ToastrNotifiService);
   sortField = '';
   sortOrder = 1;
 
   ngOnInit(): void {
     this.updateColumnsBasedOnView();
   }
+
   updateColumnsBasedOnView() {
     this.columns =
       this.selectedView() == 'card'
         ? [...Bill_Columns]
         : [...Bill_List_Columns];
   }
-getData() {
-  this.isLoading = true;
-  this._apiService
-    .get(API_Config.bill.get, this.filterOptions)
-    .pipe(
-      finalize(() => (this.isLoading = false)),
-      this._unsubscribeService.takeUntilDestroy()
-    )
-    .subscribe({
-      next: (res: any) => {
-        const root =
-          res?.result ??      
-          res?.data    ??      
-          res;                
 
-        const items: any[] =
-          root?.items ??
-          root?.dataList ??
-          root?.results ??
-          (Array.isArray(root) ? root : []);
+  getData() {
+    this.isLoading = true;
+    const params = Object.fromEntries(
+      Object.entries(this.filterOptions).filter(
+        ([_, v]) => v !== null && v !== '',
+      ),
+    );
 
-        const total: number =
-          root?.totalCount ??
-          root?.total ??
-          items.length;
+    this._apiService
+      .get(API_Config.bill.get, params)
+      .pipe(
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribeService.takeUntilDestroy(),
+      )
+      .subscribe({
+        next: (res: any) => {
+          const root = res?.data ?? res?.result ?? res;
+          const ok = res?.success === true || res?.isSuccess === true;
 
-        this.data = items.map((item: any) => ({
-          ...item,
-          matter:  item.matterCode            ?? item.matter  ?? '-',
-          client:  item.clientName            ?? item.client  ?? '-',
-          invoice: item.invoiceNumber         ?? item.invoice ?? '-',
-          lawyer:  item.responsibleLawyerName ?? item.lawyer  ?? '-',
-          fees:    item.feesSubTotal          ?? item.fees    ?? 0,
-          taxes:   item.feesTaxAmount         ?? item.taxes   ?? 0,
-          disbs:   item.expensesSubTotal      ?? item.disbs   ?? 0,
-          tax:     item.expensesTaxAmount     ?? item.tax     ?? 0,
-          billied: item.total                 ?? item.billied ?? 0,
-          paid:    item.paidAmount            ?? item.paid    ?? 0,
-          balance: item.balance               ?? 0,
-          date:    item.invoiceDate           ?? item.date    ?? null,
-        }));
+          if (!ok) return;
 
-        this.totalRecords = total;
-        this.setMenuItems();
+          const items: any[] =
+            root?.items ??
+            root?.dataList ??
+            root?.results ??
+            (Array.isArray(root) ? root : []);
+          const total: number = root?.totalCount ?? root?.total ?? items.length;
+
+          this.data = items.map((item: any) => ({
+            ...item,
+            matter: item.matterCode ?? item.matter ?? '-',
+            client: item.clientName ?? item.client ?? '-',
+            invoice: item.invoiceNumber ?? item.invoice ?? '-',
+            lawyer: item.responsibleLawyerName ?? item.lawyer ?? '-',
+            fees: item.feesSubTotal ?? item.fees ?? 0,
+            taxes: item.feesTaxAmount ?? item.taxes ?? 0,
+            disbs: item.expensesSubTotal ?? item.disbs ?? 0,
+            tax: item.expensesTaxAmount ?? item.tax ?? 0,
+            billied: item.total ?? item.billied ?? 0,
+            paid: item.paidAmount ?? item.paid ?? 0,
+            balance: item.balance ?? 0,
+            date: item.invoiceDate ?? item.date ?? null,
+          }));
+
+          this.totalRecords = total;
+          this.setMenuItems();
+        },
+        error: (err) => {
+          this.data = [];
+          this.totalRecords = 0;
+        },
+      });
+  }
+
+  onPageChange(event: PaginatorState): void {
+    const rows = Number(event.rows) || 10;
+    const first = Number(event.first) || 0;
+
+    this.filterOptions.PageSize = rows;
+    this.filterOptions.PageNumber = Math.floor(first / rows) + 1;
+
+    this.getData();
+  }
+
+  onSort(event: any): void {
+    const field = event.field ?? event.sortField ?? '';
+    const order = event.order ?? event.sortOrder ?? 0;
+
+    this.filterOptions.SortBy = field;
+    this.filterOptions.IsDescending = order === -1;
+    this.filterOptions.PageNumber = 1;
+
+    this.getData();
+  }
+
+  onFilter(e: any) {
+    console.log('Filter Emitted Data:', e);
+    const matterId = e.matterId ?? e.MatterId ?? e.law_MatterId;
+    const clientId = e.clientId ?? e.ClientId;
+    
+    let dateFrom = e.dateFrom ?? e.FromDate ?? e.fromDate;
+    let dateTo = e.dateTo ?? e.ToDate ?? e.toDate;
+
+    if (Array.isArray(e.dateRange)) {
+      dateFrom = e.dateRange[0];
+      dateTo = e.dateRange[1];
+    }
+
+    const payload: any = {
+      PageNumber: 1, 
+      PageSize: this.filterOptions.PageSize || 10,
+      SortBy: this.filterOptions.SortBy || null,
+      IsDescending: this.filterOptions.IsDescending || false,
+    };
+
+    if (matterId) {
+      payload['filters[matterId]'] = matterId;
+    }
+    
+    if (clientId) {
+      payload['filters[clientId]'] = clientId;
+    }
+
+    if (dateFrom) {
+      payload['filters[dateFrom]'] = new Date(dateFrom).toISOString().split('T')[0];
+    }
+
+    if (dateTo) {
+      payload['filters[dateTo]'] = new Date(dateTo).toISOString().split('T')[0];
+    }
+
+    this.filterOptions = payload;
+    this.getData();
+  }
+
+  applyDiscount(billId: number) {
+    if (!billId) return;
+    const url = `${API_Config.bill.getById.replace(/\/+$/, '')}/${billId}`;
+    this._apiService
+      .get(url)
+      .pipe(this._unsubscribeService.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          console.log('RAW BILL BY ID:', res);
+          const billData = res?.result ?? res?.data ?? res;
+
+          if (billData?.id) {
+            const ref = this._dialogService.open(ApplyDiscountDialogComponent, {
+              header: this._languageService.getTransValue(
+                'billing.applyDiscount',
+              ),
+              width: '45vw',
+              data: { billId, billData },
+            });
+            ref.onClose.subscribe((value) => {
+              if (value) this.getData();
+            });
+          } else {
+            this._toastrNotifiService.displayError(
+              'Failed to load bill details',
+            );
+          }
+        },
+        error: (err) => {
+          console.error('BILL BY ID ERROR:', err);
+          this._toastrNotifiService.displayError('Failed to load bill details');
+        },
+      });
+  }
+
+  openRecreateDialog() {
+    const ref = this._dialogService.open(RecreateBillDialogComponent, {
+      header: this._languageService.getTransValue('billing.recreate'),
+      width: '30vw',
+      height: '45vh',
+      data: {
+        billId: this.selectedRow?.id,
       },
-      error: (err) => {
-        this.data = [];
-        this.totalRecords = 0;
+    });
+
+    ref.onClose.subscribe((templateId: number) => {
+      if (templateId) {
+        this.recreateBill(this.selectedRow?.id, templateId);
       }
     });
-}
+  }
 
-onSort(event: any): void {
-  this.sortField = event.field;
-  this.sortOrder = event.order;
+  confirmUndo() {
+    this.deleteDialogRef = this._dialogService.open(
+      SharedConfirmDialogComponent,
+      {
+        modal: true,
+        styleClass: 'w-[400px]',
+        data: {
+          type: ConfirmDialogType.Danger,
+          title: this._languageService.getTransValue('billing.undoTitle', {
+            value: this.selectedRow?.id,
+          }),
+          message: this._languageService.getTransValue('billing.undoMessage'),
 
-  this.filterOptions.orderBy = event.field;
-  this.filterOptions.orderByDirection =
-    event.order === 1 ? 'ASC' : 'DESC';
-
-  this.filterOptions.pageNum = 1;
-
-  this.getData();
-}
-
-applyDiscount(billId: number) {
-  if (!billId) return;
-
-  const url = `${API_Config.bill.getById.replace(/\/+$/, '')}/${billId}`;
-
-  this._apiService
-    .get(url)
-    .pipe(this._unsubscribeService.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        console.log('RAW BILL BY ID:', res);
-        const billData = res?.result ?? res?.data ?? res;
-
-        if (billData?.id) {
-          const ref = this._dialogService.open(ApplyDiscountDialogComponent, {
-            header: this._languageService.getTransValue('billing.applyDiscount'),
-            width: '45vw',
-            data: { billId, billData },
-          });
-          ref.onClose.subscribe(value => { if (value) this.getData(); });
-        } else {
-          this._toastrNotifiService.displayError('Failed to load bill details');
-        }
-      },
-      error: (err) => {
-        console.error('BILL BY ID ERROR:', err);
-        this._toastrNotifiService.displayError('Failed to load bill details');
-      },
-    });
-}
-
-openRecreateDialog() {
-  const ref = this._dialogService.open(RecreateBillDialogComponent, {
-    header: this._languageService.getTransValue('billing.recreate'),
-    width: '30vw',
-    height: '45vh',
-    data: {
-      billId: this.selectedRow?.id,
-    },
-  });
-
-  ref.onClose.subscribe((templateId: number) => {
-    if (templateId) {
-      this.recreateBill(this.selectedRow?.id, templateId);
-    }
-  });
-}
-
-
-confirmUndo() {
-  this.deleteDialogRef = this._dialogService.open(
-    SharedConfirmDialogComponent,
-    {
-      modal: true,
-      styleClass: 'w-[400px]',
-      data: {
-        type: ConfirmDialogType.Danger,
-        title: this._languageService.getTransValue('billing.undoTitle', {
-          value: this.selectedRow?.id,
-        }),
-        message: this._languageService.getTransValue('billing.undoMessage'),
-
-        btns: [
-          {
-            label: this._languageService.getTransValue('lookups.discard'),
-            styleClass: 'border border-grey500 text-grey500',
-            command: () => {
-              this.deleteDialogRef.close();
+          btns: [
+            {
+              label: this._languageService.getTransValue('lookups.discard'),
+              styleClass: 'border border-grey500 text-grey500',
+              command: () => {
+                this.deleteDialogRef.close();
+              },
             },
-          },
 
-          {
-            label: this._languageService.getTransValue('billing.undo'),
-            styleClass: 'bg-textErrorBase text-white',
-            command: () => {
-              this.undoBill(this.selectedRow?.id);
-              this.deleteDialogRef.close();
+            {
+              label: this._languageService.getTransValue('billing.undo'),
+              styleClass: 'bg-textErrorBase text-white',
+              command: () => {
+                this.undoBill(this.selectedRow?.id);
+                this.deleteDialogRef.close();
+              },
             },
-          },
-        ],
+          ],
+        },
       },
-    }
-  );
-}
+    );
+  }
 
-private _http = inject(HttpClient);
+  recreateBill(billId: number, templateId: number) {
+    if (!billId || !templateId) return;
+    const url = `${environment.apiUrl}/${API_Config.bill.pdf(billId, templateId)}`;
+    this._http
+      .get(url, { responseType: 'blob' })
+      .pipe(this._unsubscribeService.takeUntilDestroy())
+      .subscribe({
+        next: (blob: Blob) => {
+          const fileBlob = new Blob([blob], { type: 'application/pdf' });
+          const objectUrl = URL.createObjectURL(fileBlob);
+          window.open(objectUrl, '_blank');
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+        },
+        error: (err) => {
+          console.error('PDF ERROR:', err);
+          this._toastrNotifiService.displayError('Failed to recreate invoice');
+        },
+      });
+  }
 
-recreateBill(billId: number, templateId: number) {
-  if (!billId || !templateId) return;
-
-  const url = `${environment.apiUrl}/${API_Config.bill.pdf(billId, templateId)}`;
-
-  this._http
-    .get(url, { responseType: 'blob' })
-    .pipe(this._unsubscribeService.takeUntilDestroy())
-    .subscribe({
-      next: (blob: Blob) => {
-        const fileBlob = new Blob([blob], { type: 'application/pdf' });
-        const objectUrl = URL.createObjectURL(fileBlob);
-        window.open(objectUrl, '_blank');
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
-      },
-      error: (err) => {
-        console.error('PDF ERROR:', err);
-        this._toastrNotifiService.displayError('Failed to recreate invoice');
-      },
-    });
-}
-
-undoBill(id: number) {
-  if (!id) return;
-
-  const url = API_Config.bill.cancel(id);
-
-  this._apiService.post(url, {})
-    .pipe(this._unsubscribeService.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        const ok = res?.success === true || res?.isSuccess === true;
-        if (ok) {
-          this._toastrNotifiService.displaySuccess(res?.message ?? 'Bill cancelled');
-          this.getData();
-        } else {
-          this._toastrNotifiService.displayError(res?.message ?? 'Failed to cancel bill');
-        }
-      },
-      error: (err) => {
-        console.error('CANCEL ERROR:', err);
-        this._toastrNotifiService.displayError(
-          err?.error?.message ?? 'Failed to cancel bill'
-        );
-      },
-    });
-}
+  undoBill(id: number) {
+    if (!id) return;
+    const url = API_Config.bill.cancel(id);
+    this._apiService
+      .post(url, {})
+      .pipe(this._unsubscribeService.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const ok = res?.success === true || res?.isSuccess === true;
+          if (ok) {
+            this._toastrNotifiService.displaySuccess(
+              res?.message ?? 'Bill cancelled',
+            );
+            this.getData();
+          } else {
+            this._toastrNotifiService.displayError(
+              res?.message ?? 'Failed to cancel bill',
+            );
+          }
+        },
+        error: (err) => {
+          console.error('CANCEL ERROR:', err);
+          this._toastrNotifiService.displayError(
+            err?.error?.message ?? 'Failed to cancel bill',
+          );
+        },
+      });
+  }
 
   setMenuItems() {
     this.menuItems = [
@@ -310,18 +370,8 @@ undoBill(id: number) {
     console.log('Write Off', id);
   }
 
-  onFilter(e: any) {
-    this.filterOptions = { ...this.filterOptions, ...e };
-    this.getData();
-  }
   onRowSelected(rowData: any) {
     this.selectedRow = rowData;
-  }
-  onPageChange(event: PaginatorState): void {
-    this.filterOptions.pagSize = Number(event.rows);
-    this.filterOptions.pageNum = (event.first ?? 0) / (event.rows ?? 0) + 1;
-    this.filterOptions = { ...this.filterOptions };
-    this.getData();
   }
   setView(view: string) {
     this.selectedView.set(view);

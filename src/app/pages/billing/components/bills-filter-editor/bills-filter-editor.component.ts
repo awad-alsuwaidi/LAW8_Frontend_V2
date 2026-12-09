@@ -8,11 +8,9 @@ import {
   OnInit,
   output,
 } from '@angular/core';
-import { FormlyFieldConfig } from '@ngx-formly/core';
 import { combineLatest, finalize } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { findField } from 'src/app/@core/utilities/functions/find-field';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { SharedSkeletonGridComponent } from 'src/app/@shared/components/shared-skeleton-grid/shared-skeleton-grid.component';
@@ -65,7 +63,7 @@ export class BillsFilterEditorComponent
             clients: getOptionsArray(
               clients.map((item: any) => ({
                 id: item.id,
-                name: `${item.clientCode} - ${item.nameEn || item.nameAr || ''}`,
+                name: `${item.clientCode} | ${item.nameEn || item.nameAr || ''}`,
               })),
               'id',
               'name',
@@ -73,7 +71,7 @@ export class BillsFilterEditorComponent
             matters: getOptionsArray(
               matters.map((item: any) => ({
                 id: item.id,
-                name: `${item.code} - ${item.descr}`,
+                name: `${item.code} | ${item.descr}`,
               })),
               'id',
               'name',

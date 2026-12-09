@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { BillingApiService } from 'src/app/@core/services/billing-api.service';
 import { finalize } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
@@ -30,6 +31,7 @@ export class QuickBillEditorComponent extends FormBaseClass implements OnInit {
   totalFees: number = 0;
   totalExpenses: number = 0;
   data: any;
+  _billingApi = inject(BillingApiService);
   ngOnInit(): void {
     this.initForm();
   }
@@ -139,47 +141,100 @@ export class QuickBillEditorComponent extends FormBaseClass implements OnInit {
       return;
     }
 
-    if (this.formly.invalid) return;
-    const model = {
-      law_MatterId: this.formly.value?.law_MatterId?.toString(),
-      invoiceNumber: this.formly.value.invoiceNumber,
-      templetId: this.formly.value.templetId,
-      date: this.formly.value.date,
-      totalFees: this.data?.totalFees,
-      taxes: this.data?.taxes,
-      totalExpenses: this.data?.totalExpenses,
-      taxe: this.data?.taxe,
-      discountValue: this.data?.discountValue ?? 0,
-      discountTypeId: this.data?.discountTypeId ?? 2,
-      discountExplanation: this.data?.discountExplanation ?? '',
-      grandTotal: this.data?.grandTotal,
-      amount: this.formly.value.amount,
-      explanation: this.formly.value.explanation,
-      billingExpenses: this.formly.value?.expensesData?.map((obj: any) => ({
-        id: obj.id,
-      })),
-    };
     this.isLoading = true;
 
+    const formValues = this.formly.value;
+    
+    const expenseIds = (formValues?.expensesData || []).map((obj: any) => obj.id);
+    const feeIds = (formValues?.feesData || []).map((obj: any) => obj.id);
+
+    const isPercent = this.data?.discountTypeId === 1; 
+    const discountAmount = isPercent ? 0 : (this.data?.discountValue ?? 0);
+    const discountPercent = isPercent ? (this.data?.discountValue ?? 0) : 0;
+
+    const payload = {
+      matterId: Number(formValues?.law_MatterId) || 0,
+      clientId: Number(this.data?.clientId) || null, 
+      invoiceDate: formValues?.date ? new Date(formValues.date).toISOString() : new Date().toISOString(),
+      dueDate: formValues?.date ? new Date(formValues.date).toISOString() : new Date().toISOString(), 
+      periodFrom: new Date().toISOString(),
+      periodTo: new Date().toISOString(),
+      currency: "AED", 
+      
+      taxRate: Number(this.data?.taxesFees ?? 0),
+      expensesTaxRate: Number(this.data?.taxesExpenses ?? 0),
+      
+      discountAmount: Number(discountAmount),
+      discountPercent: Number(discountPercent),
+      discountExplanation: this.data?.discountExplanation ?? '',
+      
+      billingTemplateId: Number(formValues?.templetId) || null,
+      
+      timesheetEntryIds: [],
+      feeIds: feeIds,
+      expenseIds: expenseIds,
+      
+      writeOffNeverBill: false,
+      writeOffNeverBillExpenses: false,
+      
+      // Manual Time / Fees entry (Explanation + Amount) goes in as one invoice line (BuildLineDto).
+      lines: Number(formValues?.amount) > 0
+        ? [{ description: formValues?.explanation ?? '', amount: Number(formValues.amount) }]
+        : [],
+
+      issue: true
+    };
+
+    const url = API_Config.quickBill.create;
+    // Opened now (inside the click) so the browser does not block it once the PDF arrives.
+    const pdfWindow = window.open('', '_blank');
+
     this._apiService
-      .post(API_Config.quickBill.create, model)
+      .post(url, payload)
       .pipe(
         finalize(() => (this.isLoading = false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this._toastrNotifiService.displaySuccess(res.message);
-            const newPreBill = res.result;
-            this.createDiscountFeesRow(newPreBill);
+        next: (res: any) => {
+          const ok = res?.success === true || res?.isSuccess === true;
+
+          if (ok) {
+            this._toastrNotifiService.displaySuccess(res.message || 'Invoice built successfully');
+
+            // build answers with JSON; the PDF comes from GET MatterInvoices/{id}/pdf.
+            const invoiceId = this._billingApi.builtInvoiceId(res);
+            if (invoiceId) {
+              this._billingApi
+                .invoicePdf(invoiceId, payload.billingTemplateId || undefined)
+                .subscribe({
+                  next: (blob) => this._billingApi.showPdf(blob, pdfWindow),
+                  error: async (err) => {
+                    pdfWindow?.close();
+                    this._toastrNotifiService.displayError(
+                      await this._billingApi.errorMessage(err, 'Failed to load invoice PDF'),
+                    );
+                  },
+                });
+            } else {
+              pdfWindow?.close();
+            }
+
             this.resetForm();
             this._router
               .navigateByUrl('/', { skipLocationChange: true })
               .then(() => {
                 this._router.navigate(['/billing/quick-bill/add']);
               });
+          } else {
+            pdfWindow?.close();
+            this._toastrNotifiService.displayError(res.message || 'Failed to build invoice');
           }
+        },
+        error: async (err: any) => {
+          pdfWindow?.close();
+          console.error('Quick Bill Build Error:', err);
+          this._toastrNotifiService.displayError(await this._billingApi.errorMessage(err));
         },
       });
   }

@@ -53,7 +53,6 @@ export class PaymentsListComponent implements OnInit, OnDestroy {
   filterOptions: any = {
     pageNum: 1,
     pagSize: 10,
-    orderByDirection: 'ASC',
   };
   emptyConfig: EmptyConfig = {
     addPermission: '',
@@ -78,12 +77,86 @@ export class PaymentsListComponent implements OnInit, OnDestroy {
         : [...Payments_Column];
   }
   getData() {
+    const {
+      pageNum,
+      pagSize,
+      orderBy,
+      orderByDirection,
+      search,
+      ClientId,
+      MatterId,
+      FromDate,
+      ToDate,
+      dateFrom,
+      dateTo,
+      ...rest
+    } = this.filterOptions;
+
+    const params: any = {
+      pageNum,
+      pagSize,
+      orderByDirection,
+    };
+
+    if (search !== null && search !== undefined && search !== '') {
+      params.search = search;
+    }
+    if (orderBy !== null && orderBy !== undefined && orderBy !== '') {
+      params.orderBy = orderBy;
+    }
+
+    Object.entries(rest).forEach(([key, value]: [string, any]) => {
+      if (value === null || value === undefined || value === '') return;
+      const val =
+        value instanceof Date
+          ? value.toISOString().split('T')[0]
+          : typeof value === 'object' && 'id' in value
+            ? value.id
+            : value;
+      params[`${key}`] = val;
+    });
+
+    const clientId =
+      ClientId && typeof ClientId === 'object' && 'id' in ClientId
+        ? ClientId.id
+        : ClientId;
+    const matterId =
+      MatterId && typeof MatterId === 'object' && 'id' in MatterId
+        ? MatterId.id
+        : MatterId;
+
+    if (clientId !== null && clientId !== undefined && clientId !== '') {
+      params['Filters[ClientId]'] = clientId;
+    }
+    if (matterId !== null && matterId !== undefined && matterId !== '') {
+      params['Filters[MatterId]'] = matterId;
+    }
+
+    const from = FromDate ?? dateFrom;
+    const to = ToDate ?? dateTo;
+
+    if (from) {
+      params['filters[dateFrom]'] =
+        from instanceof Date ? from.toISOString().split('T')[0] : from;
+    }
+    if (to) {
+      params['filters[dateTo]'] =
+        to instanceof Date ? to.toISOString().split('T')[0] : to;
+    }
+
+    Object.keys(params).forEach((k) => {
+      if (params[k] === undefined || params[k] === null || params[k] === '') {
+        delete params[k];
+      }
+    });
+
     this.isLoading = true;
     this._apiService
-      .get(API_Config.general.Payments, this.filterOptions)
+      .get(API_Config.general.Payments, params)
       .pipe(
-        finalize(() => (this.isLoading = false)),  
-        this._unsubscribeService.takeUntilDestroy())
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribeService.takeUntilDestroy(),
+      )
       .subscribe({
         next: (res: ApiRes) => {
           if (res.isSuccess) {
@@ -91,6 +164,11 @@ export class PaymentsListComponent implements OnInit, OnDestroy {
             this.totalRecords = res.result.totalCount;
             this.setMenuItems();
           }
+        },
+        error: (err) => {
+          console.error('PAYMENTS API ERROR:', err);
+          this.data = [];
+          this.totalRecords = 0;
         },
       });
   }
@@ -146,7 +224,7 @@ export class PaymentsListComponent implements OnInit, OnDestroy {
             value: this.selectedRow?.id,
           }),
           message: this._languageService.getTransValue(
-            'messages.deleteMessage'
+            'messages.deleteMessage',
           ),
           btns: [
             {
@@ -165,7 +243,7 @@ export class PaymentsListComponent implements OnInit, OnDestroy {
             },
           ],
         },
-      }
+      },
     );
   }
   deleteRow(rowDataId: number) {}

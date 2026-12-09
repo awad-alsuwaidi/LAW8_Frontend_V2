@@ -11,6 +11,7 @@ import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { inject } from '@angular/core';
+import { BillingApiService } from 'src/app/@core/services/billing-api.service';
 import { AuthService } from 'src/app/@core/services';
 import { ActivatedRoute } from '@angular/router';
 
@@ -36,6 +37,7 @@ export class BillsEditorComponent extends FormBaseClass implements OnInit {
   data: any = {};
   selectedFees: any[] = [];
   selectedExpenses: any[] = [];
+  _billingApi = inject(BillingApiService);
   constructor(
     private _authService: AuthService,
     override _route: ActivatedRoute,
@@ -89,43 +91,54 @@ export class BillsEditorComponent extends FormBaseClass implements OnInit {
       id: this.billIdentifier(),
       LoadFile: false,
     };
+
     this._apiService
       .get(API_Config.bill.getById, param)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            const fees = res.result?.billingTimeFees || [];
-            const expenses = res.result?.billingExpenses || [];
+        next: (res: any) => {
+          const ok = res?.success === true || res?.isSuccess === true;
+          const payload = res?.data ?? res?.result;
+
+          if (ok && payload) {
+            const fees = payload.billingTimeFees || payload.feeIds || [];
+            const expenses =
+              payload.billingExpenses || payload.expenseIds || [];
 
             this.selectedFees = fees;
             this.selectedExpenses = expenses;
 
             this.formlyModel = {
-              ...res.result,
-              date: new Date(res.result.date),
+              ...payload,
+              date: payload.invoiceDate
+                ? new Date(payload.invoiceDate)
+                : new Date(),
               feesData: fees,
               expensesData: expenses,
-              expenses: res.result.expenses ?? {},
+              expenses: payload.expenses ?? {},
             };
 
             this.data = {
-              ...res.result,
-              totalFees: Number(res.result?.totalFees ?? 0),
-              totalExpenses: Number(res.result?.totalExpenses ?? 0),
+              ...payload,
+              totalFees: Number(payload.totalFees ?? payload.feesSubTotal ?? 0),
+              totalExpenses: Number(
+                payload.totalExpenses ?? payload.expensesSubTotal ?? 0,
+              ),
+              clientId: payload.clientId,
             };
 
             this.formly.patchValue(
               {
                 feesData: fees,
                 expensesData: expenses,
-                totalFees: Number(res.result?.totalFees ?? 0),
-                totalExpenses: Number(res.result?.totalExpenses ?? 0),
+                totalFees: this.data.totalFees,
+                totalExpenses: this.data.totalExpenses,
               },
               { emitEvent: false },
             );
           }
         },
+        error: (err) => console.error('Error loading bill:', err),
       });
   }
 
@@ -224,44 +237,6 @@ export class BillsEditorComponent extends FormBaseClass implements OnInit {
     return JSON.parse(atob(payload));
   }
 
-  private createDiscountFeesRow(bill: any) {
-    const discount = this.data?.discountValue ?? 0;
-    if (!discount || discount <= 0) return;
-
-    const matterId = Number(
-      this.formly.value?.law_MatterId ?? this.data?.law_MatterId,
-    );
-    if (!matterId) return;
-
-    const decodedToken = this._authService.getDecodedToken();
-    const lawyerId = decodedToken?.DefUsrId || decodedToken?.Id;
-
-    if (!lawyerId) {
-      console.error('Lawyer ID not found in token');
-      return;
-    }
-
-    const payload = [
-      {
-        matterId,
-        law_LawerId: lawyerId,
-        amount: discount,
-        tmDate: bill?.date ?? new Date(),
-        typeId: 2,
-        hours: 0,
-        tsTimmer: 0,
-        rate: 0,
-        law_TaskCodeId: 1,
-        explanationExplanation: this.data?.discountExplanation || '',
-      },
-    ];
-
-    this._apiService
-      .post(API_Config.timesheet.create, payload)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe();
-  }
-
   override onSubmit(): void {
     if (this.formly.invalid) {
       this.scrollToTop();
@@ -269,79 +244,111 @@ export class BillsEditorComponent extends FormBaseClass implements OnInit {
       return;
     }
 
-    if (this.formly.invalid) return;
+    const formValues = this.formly.value;
+
     const selectedFees =
       this.selectedFees.length > 0
         ? this.selectedFees
-        : this.formly.get('feesData')?.value ||
-          this.formly.value?.feesData ||
-          [];
-
+        : formValues?.feesData || [];
     const selectedExpenses =
       this.selectedExpenses.length > 0
         ? this.selectedExpenses
-        : this.formly.get('expensesData')?.value ||
-          this.formly.value?.expensesData ||
-          [];
+        : formValues?.expensesData || [];
 
-    console.log('formly.value.expenses:', this.formly.value.expenses);
-    console.log(
-      'formly.value.expenses.expensesData:',
-      this.formly.value.expenses?.expensesData,
-    );
+    const isPercent = this.data?.discountTypeId === 1;
+    const discountAmount = isPercent ? 0 : (this.data?.discountValue ?? 0);
+    const discountPercent = isPercent ? (this.data?.discountValue ?? 0) : 0;
 
-    const model = {
-      id: this.billIdentifier() ? this.billIdentifier() : 0,
-      law_MatterId: this.formly.value?.law_MatterId?.toString(),
-      invoiceNumber: this.formly.value.invoiceNumber,
-      templetId: this.formly.value.templetId,
-      date: this.formly.value.date,
-      timeSheetEndDate: this.formly.value.timeSheetEndDate,
-      timeSheetStartDate: this.formly.value.timeSheetStartDate,
+    const payload = {
+      matterId: Number(formValues?.law_MatterId) || 0,
+      clientId: Number(this.data?.clientId) || null,
+      invoiceDate: formValues?.date
+        ? new Date(formValues.date).toISOString()
+        : new Date().toISOString(),
+      dueDate: formValues?.date
+        ? new Date(formValues.date).toISOString()
+        : new Date().toISOString(),
+      periodFrom: formValues?.timeSheetStartDate
+        ? new Date(formValues.timeSheetStartDate).toISOString()
+        : new Date().toISOString(),
+      periodTo: formValues?.timeSheetEndDate
+        ? new Date(formValues.timeSheetEndDate).toISOString()
+        : new Date().toISOString(),
+      currency: 'AED',
 
-      totalFees: Number(this.data?.totalFees ?? 0),
-      taxes: Number(this.data?.taxes ?? 0),
-      totalExpenses: Number(this.data?.totalExpenses ?? 0),
-      taxe: Number(this.data?.taxe ?? 0),
-      grandTotal: Number(this.data?.grandTotal ?? 0),
+      taxRate: Number(this.data?.taxesFees ?? 0),
+      expensesTaxRate: Number(this.data?.taxesExpenses ?? 0),
 
-      // discount
-      discountValue: this.data?.discountValue ?? 0,
-      // discountTypeId: this.data?.discountTypeId ?? 1,
+      discountAmount: Number(discountAmount),
+      discountPercent: Number(discountPercent),
       discountExplanation: this.data?.discountExplanation ?? '',
 
-      totalAfterDiscount: this.data?.totalAfterDiscount,
+      billingTemplateId: Number(formValues?.templetId) || null,
 
-      billingExpenses: selectedExpenses.map((obj: any) => ({
-        id: obj.id,
-      })),
+      // Time / Fees grid rows carry kind: 'timesheet' | 'fee' (rows without kind count as fees).
+      timesheetEntryIds: selectedFees
+        .filter((obj: any) => obj.kind === 'timesheet')
+        .map((obj: any) => obj.id)
+        .filter(Boolean),
+      feeIds: selectedFees
+        .filter((obj: any) => obj.kind !== 'timesheet')
+        .map((obj: any) => obj.id)
+        .filter(Boolean),
+      expenseIds: selectedExpenses.map((obj: any) => obj.id).filter(Boolean),
 
-      billingTimeFees: selectedFees.map((obj: any) => ({
-        id: obj.id,
-      })),
+      writeOffNeverBill: false,
+      writeOffNeverBillExpenses: false,
+
+      lines: [],
+      issue: true,
     };
 
     this.isLoading = true;
-
     const isEdit = !!this.billIdentifier();
-    const api = isEdit ? API_Config.bill.update : API_Config.bill.create;
 
-    this._apiService
-      .post(api, model)
+    const url = isEdit
+      ? API_Config.bill.update 
+      : API_Config.bill.create; 
+
+    const request$ = isEdit
+      ? this._apiService.post(url, payload) 
+      : this._apiService.post(url, payload); 
+
+    // Opened now (inside the click) so the browser does not block it once the PDF arrives.
+    const pdfWindow = isEdit ? null : window.open('', '_blank');
+
+    request$
       .pipe(
         finalize(() => (this.isLoading = false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
+        next: (res: any) => {
+          const ok = res?.success === true || res?.isSuccess === true;
+
+          if (ok) {
             this._toastrNotifiService.displaySuccess(
-              this._languageService.getTransValue('billing.billsuccessmsg'),
+              this._languageService.getTransValue('billing.billsuccessmsg') ||
+                'Success',
             );
 
-            const newBill = res.result;
-
-            this.createDiscountFeesRow(newBill);
+            // build answers with JSON; the PDF comes from GET MatterInvoices/{id}/pdf.
+            const invoiceId = this._billingApi.builtInvoiceId(res);
+            if (invoiceId) {
+              this._billingApi
+                .invoicePdf(invoiceId, payload.billingTemplateId || undefined)
+                .subscribe({
+                  next: (blob) => this._billingApi.showPdf(blob, pdfWindow),
+                  error: async (err) => {
+                    pdfWindow?.close();
+                    this._toastrNotifiService.displayError(
+                      await this._billingApi.errorMessage(err, 'Failed to load invoice PDF'),
+                    );
+                  },
+                });
+            } else {
+              pdfWindow?.close();
+            }
 
             this._router
               .navigateByUrl('/', { skipLocationChange: true })
@@ -349,14 +356,20 @@ export class BillsEditorComponent extends FormBaseClass implements OnInit {
                 this._router.navigate(['/billing/bills/add']);
               });
 
-            if (res.message && res.message.startsWith('http')) {
-              window.open(res.message, '_blank');
-            }
-
             this.resetForm();
           } else {
-            this._toastrNotifiService.displayError(res.message);
+            pdfWindow?.close();
+            this._toastrNotifiService.displayError(
+              res.message || 'Failed to save bill',
+            );
           }
+        },
+        error: async (err: any) => {
+          pdfWindow?.close();
+          console.error('Error saving bill:', err);
+          this._toastrNotifiService.displayError(
+            await this._billingApi.errorMessage(err),
+          );
         },
       });
   }

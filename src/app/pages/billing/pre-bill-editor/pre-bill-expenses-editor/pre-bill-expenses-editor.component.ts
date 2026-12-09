@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   effect,
@@ -8,19 +7,19 @@ import {
   InputSignal,
   output,
 } from '@angular/core';
-import { FormGroup } from '@angular/forms';
-import { AccordionModule } from 'primeng/accordion';
-import { finalize, firstValueFrom } from 'rxjs';
+import { FormControl, FormGroup } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
 import { ApiRes } from 'src/app/@core/models/apiRes-model';
-import { PAGESIZE } from 'src/app/@core/utilities/defines';
+import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
+import { Bill_Time_Fees_Columns } from './pre-bill-expenses-columns.config';
+import { getPreBillExpensesFormlyField } from './pre-bills-expenses-editor.config';
+import { CommonModule } from '@angular/common';
+import { AccordionModule } from 'primeng/accordion';
 import { SharedTableComponent } from 'src/app/@shared/components/shared-table/shared-table.component';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
-import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { SharedModule } from 'src/app/@shared/shared.module';
-import { getPreBillExpensesFormlyField } from './pre-bills-expenses-editor.config';
-import { Bill_Time_Fees_Columns } from './pre-bill-expenses-columns.config';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
@@ -42,26 +41,17 @@ export class PreBillExpensesEditorComponent {
   model: InputSignal<any> = input<any>();
   fields: any;
   data: any[] = [];
-  defaultSelected: any[] = [];
-  totalHours: number = 0;
-  totalAmount: number = 0;
-  fullTotalAmount: number = 0;
   isProgrammaticSelection = false;
-  globalSelectedIds: Set<number> = new Set();
-  allRecords: any[] = [];
+  defaultSelected: any[] = [];
+  totalAmount: number = 0;
   first!: number;
   isLoading: boolean = false;
   _apiService = inject(ApiService);
+  globalSelectedIds: Set<number> = new Set();
+  allRecords: any[] = [];
   _unsubscribeService = inject(UnsubscribeService);
   ToastrService = inject(ToastrService);
-  isSorting = false;
-
   columns = Bill_Time_Fees_Columns;
-  filterOptions?: any = {
-    pageNum: 1,
-    pagSize: PAGESIZE,
-    orderByDirection: 'ASC',
-  };
   signalEffect = effect(() => {
     if (this.model()) {
       this.data = this.model().expensesData;
@@ -72,16 +62,6 @@ export class PreBillExpensesEditorComponent {
       this.calcTotalAmount();
     }
   });
-  changePage(event: any) {
-    this.pagination = {
-      ...this.pagination,
-      pageNum: event.page + 1,
-      pagSize: event.rows,
-    };
-
-    this.loadData();
-  }
-
   pagination = {
     pagSize: 10,
     pageNum: 1,
@@ -91,71 +71,114 @@ export class PreBillExpensesEditorComponent {
   };
 
   ngOnInit(): void {
+    this.ensureExpensesControls();
     this.initForm();
   }
+
+  private ensureExpensesControls() {
+    if (!this.formly.get('expensesData')) {
+      this.formly.addControl('expensesData', new FormControl([]));
+    }
+
+    if (!this.formly.get('totalExpenses')) {
+      this.formly.addControl('totalExpenses', new FormControl(0));
+    }
+  }
+
+  private emitExpensesChange(selectedAll: any[]) {
+    this.onCalc.emit({
+      total: this.totalAmount,
+      selected: selectedAll,
+    });
+  }
+
+  private syncTotalsFromGlobalSelection() {
+    const selectedAll = this.allRecords.filter((r) =>
+      this.globalSelectedIds.has(r.id)
+    );
+
+    this.totalAmount = selectedAll.reduce(
+      (s, x) => s + Number(x.amountInBase ?? x.amount ?? 0),
+      0
+    );
+
+    this.formly.patchValue(
+      {
+        expensesData: selectedAll,
+        totalExpenses: this.totalAmount,
+      },
+      { emitEvent: false }
+    );
+
+    this.emitExpensesChange(selectedAll);
+  }
+
   initForm() {
     this.fields = getPreBillExpensesFormlyField(this);
     if (this.model()) this.defaultSelected = this.model().expensesData;
   }
 
+  changePage(event: any) {
+    this.pagination = {
+      ...this.pagination,
+      pageNum: event.page + 1,
+      pagSize: event.rows,
+    };
+    this.applyClientPagination();
+  }
+
   onSort(e: any) {
-    if (this.isSorting) return;
-
-    this.isSorting = true;
-
     this.pagination = {
       ...this.pagination,
       orderBy: e.field,
       orderByDirection: e.order === 1 ? 'ASC' : 'DESC',
       pageNum: 1,
     };
-
     this.first = 0;
+    this.sortAllRecords();
+    this.applyClientPagination();
+  }
 
-    this.loadData();
+  private updateButtonLoadingState() {
+    const buttonField = this.fields?.[0]?.fieldGroup?.find(
+      (field: any) => field.type === 'button'
+    );
+
+    if (buttonField) {
+      buttonField.props = {
+        ...buttonField.props,
+        isLoading: this.isLoading,
+        disabled: this.isLoading,
+      };
+
+      this.fields = [...this.fields];
+    }
+  }
+
+  private formatLocalDate(d: any): string | null {
+    if (!d) return null;
+    const date = d instanceof Date ? d : new Date(d);
+    if (isNaN(date.getTime())) return null;
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${mm}-${dd}`;
   }
 
   private buildFilter() {
     const v = this.formly.value;
-
     return {
-      pageNum: this.pagination.pageNum,
-      pagSize: this.pagination.pagSize,
-      orderBy: this.pagination.orderBy,
-      orderByDirection: this.pagination.orderByDirection,
-      matterId: Number(v?.law_MatterId),
-      fromDate: new Date(v.ExpFromDate).toISOString().split('T')[0],
-      toDate: new Date(v.ExpToDate).toISOString().split('T')[0],
-      NeverBillExpenses: v?.NeverBillExpenses,
-      IncludeHoldExpenses: v?.IncludeHoldExpenses,
+      ExpensesDateFrom: this.formatLocalDate(v?.ExpFromDate),
+      ExpensesDateTo: this.formatLocalDate(v?.ExpToDate),
+      ExpensesNeverBill: v?.NeverBillExpenses,
+      ExpensesIncludeHold: !!v?.IncludeHoldExpenses,
     };
-  }
-
-  async loadAllTotals(): Promise<void> {
-    const fullFilter = {
-      ...this.filterOptions,
-      pageNum: 1,
-      pagSize: 999999,
-    };
-
-    const res: ApiRes = await firstValueFrom(
-      this._apiService
-        .get(API_Config.billExpensesList.get, fullFilter)
-        .pipe(this._unsubscribeService.takeUntilDestroy()),
-    );
-
-    this.allRecords = res.result?.dataList || [];
-
-    this.globalSelectedIds = new Set(this.allRecords.map((r) => r.id));
-
-    this.syncTotalsFromGlobalSelection();
   }
 
   private syncCurrentPageSelection() {
     this.isProgrammaticSelection = true;
 
     this.defaultSelected = this.data.filter((r) =>
-      this.globalSelectedIds.has(r.id),
+      this.globalSelectedIds.has(r.id)
     );
 
     setTimeout(() => {
@@ -163,59 +186,49 @@ export class PreBillExpensesEditorComponent {
     });
   }
 
-  async loadData(handleLoading: boolean = true): Promise<void> {
-    this.formly.updateValueAndValidity();
+  private sortAllRecords() {
+    const field = this.pagination.orderBy;
+    const direction = this.pagination.orderByDirection;
 
-    const v = this.formly.value;
-    const matterId = Number(v?.law_MatterId);
+    this.allRecords = [...this.allRecords].sort((a, b) => {
+      const valueA = a?.[field];
+      const valueB = b?.[field];
 
-    if (!matterId || matterId === 0) {
-      this.ToastrService.error('Please select a valid matter.');
-      return;
-    }
+      if (valueA == null && valueB == null) return 0;
+      if (valueA == null) return direction === 'ASC' ? -1 : 1;
+      if (valueB == null) return direction === 'ASC' ? 1 : -1;
 
-    if (!v?.ExpFromDate || !v?.ExpToDate) {
-      this.ToastrService.error('Please select both start and end dates.');
-      return;
-    }
-
-    this.filterOptions = {
-      ...this.buildFilter(),
-      pageNum: this.pagination.pageNum,
-      pagSize: this.pagination.pagSize,
-    };
-
-    if (handleLoading) {
-      this.isLoading = true;
-      this.updateButtonLoadingState();
-    }
-
-    try {
-      const res: ApiRes = await firstValueFrom(
-        this._apiService
-          .get(API_Config.billExpensesList.get, this.filterOptions)
-          .pipe(this._unsubscribeService.takeUntilDestroy()),
-      );
-
-      this.data = res.result?.dataList || [];
-
-      this.pagination = {
-        ...this.pagination,
-        totalElements: res.result?.totalCount || 0,
-      };
-
-      this.syncCurrentPageSelection();
-      this.syncTotalsFromGlobalSelection();
-    } finally {
-      if (handleLoading) {
-        this.isLoading = false;
-        this.updateButtonLoadingState();
+      if (typeof valueA === 'number' && typeof valueB === 'number') {
+        return direction === 'ASC' ? valueA - valueB : valueB - valueA;
       }
 
-      this.isSorting = false;
-    }
+      const dateA = Date.parse(valueA);
+      const dateB = Date.parse(valueB);
+      if (!isNaN(dateA) && !isNaN(dateB)) {
+        return direction === 'ASC' ? dateA - dateB : dateB - dateA;
+      }
+
+      return direction === 'ASC'
+        ? String(valueA).localeCompare(String(valueB))
+        : String(valueB).localeCompare(String(valueA));
+    });
   }
 
+  private applyClientPagination() {
+    const start = (this.pagination.pageNum - 1) * this.pagination.pagSize;
+    const end = start + this.pagination.pagSize;
+
+    this.data = this.allRecords.slice(start, end);
+    this.pagination = {
+      ...this.pagination,
+      totalElements: this.allRecords.length,
+    };
+
+    this.syncCurrentPageSelection();
+    this.syncTotalsFromGlobalSelection();
+  }
+
+  /** GET MatterInvoices/unbilled/{matterId}: the expenses list goes in this grid. */
   async loadEverything() {
     this.formly.updateValueAndValidity();
 
@@ -223,7 +236,7 @@ export class PreBillExpensesEditorComponent {
     const matterId = Number(v?.law_MatterId);
 
     if (!matterId || matterId === 0) {
-      this.ToastrService.error('Please select a valid matter.');
+      this.ToastrService.error('Please select a valid matter before loading data.');
       return;
     }
 
@@ -232,14 +245,8 @@ export class PreBillExpensesEditorComponent {
       return;
     }
 
-    this.pagination = {
-      ...this.pagination,
-      pageNum: 1,
-    };
-
+    this.pagination = { ...this.pagination, pageNum: 1 };
     this.first = 0;
-
-    this.filterOptions = this.buildFilter();
 
     this.globalSelectedIds.clear();
     this.allRecords = [];
@@ -249,8 +256,21 @@ export class PreBillExpensesEditorComponent {
     this.updateButtonLoadingState();
 
     try {
-      await this.loadAllTotals();
-      await this.loadData(false);
+      const res: ApiRes = await firstValueFrom(
+        this._apiService
+          .get(`${API_Config.matterInvoices.unbilled}/${matterId}`, this.buildFilter())
+          .pipe(this._unsubscribeService.takeUntilDestroy())
+      );
+
+      this.allRecords = ((res as any)?.result?.expenses || []).map((e: any) => ({
+        ...e,
+        amountInBase: Number(e.amountInBase ?? e.amount ?? 0),
+      }));
+      this.globalSelectedIds = new Set(this.allRecords.map((r) => r.id));
+      this.sortAllRecords();
+      this.applyClientPagination();
+    } catch (err: any) {
+      this.ToastrService.error(err?.error?.message || 'Failed to load expenses.');
     } finally {
       this.isLoading = false;
       this.updateButtonLoadingState();
@@ -261,7 +281,7 @@ export class PreBillExpensesEditorComponent {
     if (this.isProgrammaticSelection) return;
 
     const selectedIdsOnCurrentPage = new Set(
-      (selectedRows || []).map((row) => row.id),
+      (selectedRows || []).map((row) => row.id)
     );
 
     this.data.forEach((row) => {
@@ -276,70 +296,7 @@ export class PreBillExpensesEditorComponent {
     this.syncTotalsFromGlobalSelection();
   }
 
-  private emitExpensesChange(selectedAll: any[]) {
-    this.onCalc.emit({
-      total: this.totalAmount,
-      selected: selectedAll,
-    });
-  }
-
-  private syncTotalsFromGlobalSelection() {
-    const selectedAll = this.allRecords.filter((r) =>
-      this.globalSelectedIds.has(r.id),
-    );
-
-    this.totalAmount = selectedAll.reduce(
-      (s, x) => s + Number(x.amount || 0),
-      0,
-    );
-
-    this.formly.patchValue(
-      {
-        expensesData: selectedAll,
-        totalExpenses: this.totalAmount,
-      },
-      { emitEvent: false },
-    );
-
-    this.emitExpensesChange(selectedAll);
-  }
-  private updateButtonLoadingState() {
-    const buttonField = this.fields?.[0]?.fieldGroup?.find(
-      (field: any) => field.type === 'button',
-    );
-
-    if (buttonField) {
-      buttonField.props = {
-        ...buttonField.props,
-        isLoading: this.isLoading,
-        disabled: this.isLoading,
-      };
-
-      this.fields = [...this.fields];
-    }
-  }
-
-  // onRowSelect(e: any) {
-  //   this.defaultSelected = e;
-  //   this.calcTotalAmount();
-  // }
-
   calcTotalAmount() {
-    const selected = this.defaultSelected || [];
-
-    this.totalAmount = selected.reduce(
-      (accumulator, obj) => accumulator + Number(obj.amount || 0),
-      0,
-    );
-
-    this.formly.patchValue(
-      {
-        expensesData: selected,
-        totalExpenses: this.totalAmount,
-      },
-      { emitEvent: false },
-    );
-
-    this.emitExpensesChange(selected);
+    this.syncTotalsFromGlobalSelection();
   }
 }

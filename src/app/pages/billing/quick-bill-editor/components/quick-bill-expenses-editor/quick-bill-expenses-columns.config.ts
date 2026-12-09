@@ -6,28 +6,33 @@ export const Quick_Bill_Time_Fees_Columns = [
     isDate: true,
   },
   {
-    field: 'initial',
+    field: 'userInitial',
     header: 'Initial',
     isSort: true,
-    tooltipField: 'lawyerName',
+    tooltipField: 'userName',
   },
   {
-    field: 'amount',
+    field: 'expenseTypeName',
+    header: 'Type',
+    isSort: true,
+  },
+  {
+    field: 'description',
+    header: 'Description',
+  },
+  {
+    field: 'amountInBase',
     header: 'Amount',
     isSort: true,
     format: 'number',
     class: 'amount-col',
   },
   {
-    field: 'explanation',
-    header: 'Explanation',
+    field: 'currency',
+    header: 'Currency',
   },
   {
-    field: 'typeName',
-    header: 'Type',
-  },
-  {
-    field: 'holdId',
+    field: 'holdName',
     header: 'Hold',
   },
 ];
