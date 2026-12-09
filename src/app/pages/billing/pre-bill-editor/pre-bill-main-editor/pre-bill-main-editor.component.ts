@@ -10,7 +10,6 @@ import { FormGroup } from '@angular/forms';
 import { combineLatest, finalize } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
@@ -54,26 +53,113 @@ export class PreBillMainEditorComponent {
     this.fields = preBillsMainEditorFields(this);
   }
 
+  patchOptions(key: string, data: any[], valueKey: string, labelKey: string) {
+    const field = this.fields[0].fieldGroup.find((f: any) => f.key === key);
+    if (field) {
+      field.props.optionsArr = getOptionsArray(data, valueKey, labelKey);
+      field.props.loading = false;
+    }
+  }
+
+  billInvoiceNumberCheck(invoiceNumber: number) {
+    if (!invoiceNumber) return;
+
+    this._apiService
+      .get(API_Config.billInvoiceNumberCheck.get, {
+        InvoiceNumber: invoiceNumber,
+      })
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const payload = res?.data ?? res?.result;
+
+          if (payload && payload.isValid === false) {
+            this._toastrNotifiService.displayError(
+              payload.message || res?.message,
+            );
+          }
+        },
+      });
+  }
+
+  getMatterDetailsById(matterId: number) {
+    if (!matterId) return;
+
+    const url = API_Config.bill.getMatterDetailsById;
+
+    this._apiService
+      .get(url, { matterId: matterId })
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const ok = res?.success === true || res?.isSuccess === true;
+          const payload = res?.data ?? res?.result;
+
+          if (ok && payload) {
+            this.onMatterChange.emit(payload);
+            this.formly.patchValue(payload);
+          }
+        },
+        error: (err) => console.error('Error fetching matter details:', err),
+      });
+  }
+
   loadLookups(): void {
     this.isLoading = true;
     combineLatest({
       matterList: this._apiService.get(API_Config.general.getMatterCodes),
       templateList: this._apiService.get(
-        API_Config.general.getBillingTempletsList
+        API_Config.general.getBillingTempletsList,
       ),
     })
       .pipe(
         finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
+        this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: ({ matterList, templateList }) => {
-          if (!matterList.isSuccess || !templateList.isSuccess) return;
+        next: (res: any) => {
+          const isMatterSuccess =
+            res?.matterList?.success === true ||
+            res?.matterList?.isSuccess === true;
+          const isTemplateSuccess =
+            res?.templateList?.success === true ||
+            res?.templateList?.isSuccess === true;
 
-          this.lookupsData = { matterList, templateList };
+          if (!isMatterSuccess || !isTemplateSuccess) return;
 
-          this.patchOptions('law_MatterId', matterList.result, 'id', 'name');
-          this.patchOptions('templetId', templateList.result, 'id', 'name');
+          const matterItems =
+            res.matterList?.data?.items ||
+            res.matterList?.result?.items ||
+            res.matterList?.result ||
+            [];
+          const templateItems =
+            res.templateList?.data?.items ||
+            res.templateList?.result?.items ||
+            res.templateList?.result ||
+            [];
+
+          this.lookupsData = {
+            matterList: matterItems,
+            templateList: templateItems,
+          };
+
+          const langKey =
+            this._languageService.getSelectedLanguage() === 'ar'
+              ? 'nameAr'
+              : 'nameEn';
+
+          const mappedMatters = matterItems.map((m: any) => ({
+            ...m,
+            displayLabel: `${m.code} | ${m.descr}`,
+          }));
+
+          this.patchOptions(
+            'law_MatterId',
+            mappedMatters,
+            'id',
+            'displayLabel',
+          );
+          this.patchOptions('templetId', templateItems, 'id', langKey);
 
           if (this.model()) {
             this.getMatterDetailsById(this.model()?.law_MatterId);
@@ -81,47 +167,4 @@ export class PreBillMainEditorComponent {
         },
       });
   }
-
-  getMatterDetailsById(matterId: number) {
-    this._apiService
-      .get(`${API_Config.bill.getMatterDetailsById}`, { MatterId: matterId })
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.onMatterChange.emit(res.result);
-            this.formly.patchValue(res.result);
-          }
-        },
-      });
-  }
-
-patchOptions(key: string, data: any[], valueKey: string, labelKey: string) {
-  const field = this.fields[0].fieldGroup.find((f: any) => f.key === key);
-
-  if (field) {
-    const sortedData = (data || []).sort((a, b) =>
-      new Date(a.actionDate).getTime() - new Date(b.actionDate).getTime()
-    );
-
-    field.props.optionsArr = getOptionsArray(sortedData, valueKey, labelKey);
-    field.props.loading = false;
-  }
-}
-
-  billInvoiceNumberCheck(invoiceNumber: number) {
-    this._apiService
-      .get(API_Config.billInvoiceNumberCheck.get, {
-        InvoiceNumber: invoiceNumber,
-      })
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (!res.result.isValid) {
-            this._toastrNotifiService.displayError(res.result.message);
-          }
-        },
-      });
-  }
-
 }

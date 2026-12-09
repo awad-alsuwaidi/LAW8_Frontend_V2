@@ -5,16 +5,12 @@
 >
   <div class="logo flex items-center justify-between px-6 pt-5 pb-10">
     @if (_menuService.showSideBar) {
-      @if (logoLoaded) {
         <img
-          [src]="logoPath || defaultLogoPath"
+          [src]="defaultLogoPath"
           alt="Logo"
           class="w-[150px] h-12"
           (error)="onImageError($event)"
         />
-      } @else {
-        <div class="w-[150px] h-12 rounded-md bg-gray-100 animate-pulse"></div>
-      }
     }
     <i
       class="icon-split-screen text-borderPrimary cursor-pointer text-2xl"

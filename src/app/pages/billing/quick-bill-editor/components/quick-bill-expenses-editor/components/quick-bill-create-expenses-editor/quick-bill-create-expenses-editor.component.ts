@@ -19,6 +19,11 @@ import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { expensesEditorFormlyFields } from 'src/app/pages/accounts/expenses/expenses-editor/expenses-editor-formly.config';
 
+/**
+ * "Add New Expenses" popup of Quick Bill. Same lookups, form and
+ * POST MatterExpenses payload as accounts/expenses/expenses-editor,
+ * with the matter fixed to the one chosen on the Quick Bill page.
+ */
 @Component({
   selector: 'app-quick-bill-create-expenses-editor',
   standalone: true,
@@ -39,21 +44,17 @@ export class QuickBillCreateExpensesEditorComponent
   expensesIdentifier: InputSignal<any> = input();
   cdr = inject(ChangeDetectorRef);
 
-
- config = inject(DynamicDialogConfig);
+  config = inject(DynamicDialogConfig);
   @Input() matter!: number;
 
   ngOnInit(): void {
     this.matter = this.config.data?.matter;
-
-    console.log("Received matter:", this.matter);
-
     this.getLookupsData();
   }
 
   override initForm(): void {
-    this.formlyFields = expensesEditorFormlyFields(this);
-    this.setFormData();
+    this.formlyFields = expensesEditorFormlyFields(this as any);
+    this.formlyModel = { ...this.formlyModel, matterId: this.matter };
     setTimeout(() => {
       const matterControl = this.formly.get('matterId');
       if (matterControl) {
@@ -67,40 +68,53 @@ export class QuickBillCreateExpensesEditorComponent
     this.isLoading = true;
 
     combineLatest({
-      lawyers: this._apiService.get(API_Config.responsibleLawyerSecurity.get),
-      matters: this._apiService.get(API_Config.general.getMatterCodes),
-      holds: this._apiService.get(API_Config.general.getAllBillingHold),
-      types: this._apiService.get(API_Config.general.getAllBillingType),
+      lawyers: this._apiService.get(API_Config.general.getUsersLookupForReports),
+      matters: this._apiService.get(API_Config.general.getMainMatters),
+      lookups: this._apiService.get('lookups', {
+        'types[0]': 'expenseTypes',
+        'types[1]': 'billingHolds',
+      }),
     })
       .pipe(
         finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy()
+        this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
-        next: (res) => {
-          this.lookupsData = res;
+        next: (res: any) => {
+          this.lookupsData = {
+            lawyers:
+              res.lawyers?.data?.items ??
+              res.lawyers?.data ??
+              res.lawyers?.result?.items ??
+              res.lawyers?.result ??
+              [],
+
+            matters:
+              res.matters?.data?.items ?? res.matters?.result?.items ?? [],
+
+            types:
+              res.lookups?.data?.expenseTypes ??
+              res.lookups?.result?.expenseTypes ??
+              [],
+
+            holds:
+              res.lookups?.data?.billingHolds ??
+              res.lookups?.result?.billingHolds ??
+              [],
+          };
+
           this.initForm();
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Expenses Lookups Error:', err);
+          this._toastrNotifiService.displayError(
+            'Failed to load expenses dropdowns',
+          );
         },
       });
   }
 
-  setFormData() {
-    if (!this.expensesIdentifier()) return;
-    const param = {
-      id: this.expensesIdentifier(),
-    };
-    this._apiService
-      .get(API_Config.billingExpenses.getById, param)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: ApiRes) => {
-          if (res.isSuccess) {
-            this.formlyModel = res.result;
-            this.formlyModel.date = new Date(res.result.date);
-          }
-        },
-      });
-  }
   calcAmount() {
     const price = +this.formlyModel.price;
     const quantity = +this.formlyModel.quantity;
@@ -112,43 +126,62 @@ export class QuickBillCreateExpensesEditorComponent
       }
     }
   }
+
   cancel() {}
+
   override onSubmit(): void {
     if (this.formly.invalid) {
       this.formly.markAllAsTouched();
       return;
     }
-    this.formlyModel.amount = this.formlyModel?.amount?.toString();
-    this.formlyModel.typeName = this.formlyModel.type;
-    this.formlyModel.lawyerName = this.lookupsData.lawyers.result.find(
-      (obj: any) => obj.id === this.formlyModel.lawyerId
-    )?.name;
-    const requestPayload = this.formlyModel;
+
+    const model = this.formlyModel;
+
+    const requestPayload = {
+      matterId: Number(this.matter ?? model.matterId),
+      userId: model.lawyerId,
+      date: new Date(model.date).toISOString(),
+      expenseTypeId: Number(model.typeId),
+      quantity: Number(model.quantity),
+      unitPrice: Number(model.price),
+      amount: Number(model.amount),
+      isBillable: true,
+      receiptNumber: model.check_Receipt,
+      paidTo: model.paidToReceivedFrom,
+      explanation: model.explanation,
+      hold: Number(model.holdId),
+      submit: true,
+    };
+
     this.isSubmitted = true;
 
     this._apiService
-      .post(API_Config.quickBill.createBillExpenses, requestPayload)
+      .post(API_Config.billingExpenses.create, requestPayload)
       .pipe(
         finalize(() => (this.isSubmitted = false)),
-        this._unsubscribe.takeUntilDestroy()
+        this._unsubscribe.takeUntilDestroy(),
       )
-     .subscribe({
-  next: (res: ApiRes) => {
-    console.log(res);
-
-    if (res?.isSuccess) {
-      this._toastrNotifiService.displaySuccess(res?.message || 'Success');
-      this._dynamicDialogRef.close(true);
-    } else {
-      this._toastrNotifiService.displayError(res?.message || 'Something went wrong');
-    }
-  },
-  error: (err) => {
-    const message =
-      err?.error?.message || err?.message || 'Server error';
-
-    this._toastrNotifiService.displayError(message);
-  }
-});
+      .subscribe({
+        next: (res: ApiRes) => {
+          if (res?.isSuccess) {
+            this._toastrNotifiService.displaySuccess(res?.message || 'Success');
+            this._dynamicDialogRef.close(true);
+          } else {
+            this._toastrNotifiService.displayError(
+              res?.message || 'Something went wrong',
+            );
+          }
+        },
+        error: (err) => {
+          if (err?.error?.errors) {
+            const messages = Object.values(err.error.errors).flat().join('\n');
+            this._toastrNotifiService.displayError(messages);
+          } else {
+            this._toastrNotifiService.displayError(
+              err?.error?.message || err?.error?.title || 'Something went wrong',
+            );
+          }
+        },
+      });
   }
 }

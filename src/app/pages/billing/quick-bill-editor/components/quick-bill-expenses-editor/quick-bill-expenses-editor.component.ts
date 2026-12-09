@@ -75,6 +75,7 @@ export class QuickBillExpensesEditorComponent {
     orderByDirection: 'ASC',
     orderBy: 'date',
   };
+  holdsList: any[] = [];
 
   signalEffect = effect(() => {
     if (this.model()) {
@@ -89,7 +90,6 @@ export class QuickBillExpensesEditorComponent {
 
   ngOnInit(): void {
     this.initForm();
-    this.loadHolds();
   }
 
   changePage(event: any) {
@@ -118,22 +118,22 @@ export class QuickBillExpensesEditorComponent {
     }
   }
 
+  /** yyyy-MM-dd from the local date (toISOString would shift the day in UTC+ zones). */
+  private toDateParam(value: any): string | null {
+    if (!value) return null;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return null;
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${mm}-${dd}`;
+  }
+
   private buildFilter() {
-    const fromDateValue = this.formly.get('FromDate')?.value;
-    const toDateValue = this.formly.get('ToDate')?.value;
-    const matterId = Number(this.formly.get('law_MatterId')?.value);
-
     return {
-      MatterId: matterId,
-      FromDate: new Date(fromDateValue).toISOString().split('T')[0],
-      ToDate: new Date(toDateValue).toISOString().split('T')[0],
-      NeverBill: this.formly.get('NeverBill')?.value,
-      IncludeHold: this.formly.get('IncludeHold')?.value,
-      pagSize: 999999,
-      pageNum: 1,
-
-      orderBy: this.pagination.orderBy,
-      orderByDirection: this.pagination.orderByDirection,
+      ExpensesDateFrom: this.toDateParam(this.formly.get('FromDate')?.value),
+      ExpensesDateTo: this.toDateParam(this.formly.get('ToDate')?.value),
+      ExpensesNeverBill: this.formly.get('NeverBill')?.value,
+      ExpensesIncludeHold: !!this.formly.get('IncludeHold')?.value,
     };
   }
 
@@ -173,33 +173,13 @@ export class QuickBillExpensesEditorComponent {
   //   this.loadEverything();
   // }
 
+  /** Expenses list of GET MatterInvoices/unbilled/{matterId}; holdName comes from the API. */
   private extractRows(res: ApiRes): any[] {
     const result: any = res.result;
-
-    if (Array.isArray(result)) {
-      return result;
-    }
-
-    return result?.dataList || [];
-  }
-
-  private mapExpenseRows(rows: any[]) {
-    return (rows || []).map((item: any) => {
-      const row = { ...item };
-
-      const hold = this.holdsList.find((h: any) => h.id === row.holdId);
-
-      if (hold) {
-        const lang = localStorage.getItem('law8-LocalStore.lang') ?? 'en';
-
-        row.holdId =
-          lang === 'ar'
-            ? hold.nameAr || hold.nameEn
-            : hold.nameEn || hold.nameAr;
-      }
-
-      return row;
-    });
+    return (result?.expenses || []).map((item: any) => ({
+      ...item,
+      amountInBase: Number(item.amountInBase ?? item.amount ?? 0),
+    }));
   }
 
   private sortAllRecords() {
@@ -252,7 +232,7 @@ export class QuickBillExpensesEditorComponent {
     );
 
     this.totalAmount = selectedAll.reduce(
-      (s, x) => s + Number(x.amount || 0),
+      (s, x) => s + Number(x.amountInBase || 0),
       0,
     );
 
@@ -306,12 +286,14 @@ export class QuickBillExpensesEditorComponent {
     try {
       const res: ApiRes = await firstValueFrom(
         this._apiService
-          .get(API_Config.quickBill.getMatterExpensesList, this.filterOptions)
+          .get(
+            `${API_Config.matterInvoices.unbilled}/${matterId}`,
+            this.filterOptions,
+          )
           .pipe(this._unsubscribeService.takeUntilDestroy()),
       );
 
-      const rows = this.extractRows(res);
-      this.allRecords = this.mapExpenseRows(rows);
+      this.allRecords = this.extractRows(res);
 
       if (oldSelectedIds) {
         const newAllIds = new Set(this.allRecords.map((r) => r.id));
@@ -389,28 +371,6 @@ export class QuickBillExpensesEditorComponent {
     });
   }
 
-  loadHolds() {
-    this._apiService
-      .get('BillingExpenseHold/GetList', {
-        pageNum: 1,
-        pagSize: 100,
-        orderByDirection: 'ASC',
-      })
-      .pipe(this._unsubscribeService.takeUntilDestroy())
-      .subscribe({
-        next: (res: any) => {
-          if (res?.isSuccess && res.result?.dataList?.length) {
-            this.holdsList = res.result.dataList.map((x: any) => ({
-              id: x.id,
-              nameEn: x.nameEn,
-              nameAr: x.nameAr,
-            }));
-          }
-        },
-        error: (err) => console.error('Error fetching holds:', err),
-      });
-  }
-  holdsList: any[] = [];
   initForm() {
     this.fields = getQuickBillExpensesFormlyField(this);
     this.fields[0].options = {

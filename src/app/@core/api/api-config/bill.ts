@@ -1,26 +1,26 @@
 export const Bill_API = {
   bill: {
-    get: 'MatterInvoices',
-    create: 'Billing/Create',
+    get: 'MatterInvoices/summaries',
+    create: 'MatterInvoices/build',
     update: 'Billing/Update',
     getById: 'MatterInvoices',
-    cancel: (id: number) => `MatterInvoices/${id}/cancel`, 
+    cancel: (id: number) => `MatterInvoices/${id}/cancel`,
     pdf: (id: number, templateId: number) =>
-      `MatterInvoices/${id}/pdf?billingTemplateId=${templateId}`, 
+      `MatterInvoices/${id}/pdf?billingTemplateId=${templateId}`,
     adjustments: (id: number) => `MatterInvoices/${id}/adjustments`,
-    getMatterDetailsById: 'MatterDetailsById',
+    getMatterDetailsById: 'MatterInvoices/InvoiceNoAndClientName',
     printBill: 'Billing/GetBillingPrintReport',
     UnDoBill: 'Billing/UnDoBill',
     ReCreate: 'Billing/PrintInvoice',
   },
   billing: {
-    create: 'PreBilling/Create',
+    create: 'MatterInvoices/pre-bill',
   },
   billFeesList: {
-    get: 'Billing/GetMatterFeesList',
+    get: 'fees',
   },
   billExpensesList: {
-    get: 'Billing/GetMatterExpensesList',
+    get: 'MatterExpenses',
   },
   billInvoiceNumberCheck: {
     get: 'Billing/BillingInvoiceNumberCheck',
@@ -29,14 +29,12 @@ export const Bill_API = {
     create: 'Billing/ApplyDiscount',
   },
   trustFunds: {
-    // getOrNewRandomReceipt: '/trustfunds/receipt/getOrNewRandomReceipt',
     getOrNewRandomReceipt: 'Payments/CreateRandomReceipt',
     getMatterTrustBalance: 'TrustRecepitEntry/GetMatterBalance',
     createReceipt: 'TrustRecepitEntry/Create',
     getAllocationCodes: 'trustfunds/receipt/create',
     trustToGeneralTransfer: 'GeneralTransfer/Create',
   },
-  ////////////////////v2//////////////////
   matterInvoices: {
     list: 'MatterInvoices',
     unbilled: 'MatterInvoices/unbilled',

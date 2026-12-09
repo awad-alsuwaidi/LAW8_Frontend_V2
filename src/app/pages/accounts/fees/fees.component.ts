@@ -55,8 +55,7 @@ export class FeesComponent implements OnInit, OnDestroy {
   filterOptions: any = {
     pageNum: 1,
     pagSize: 10,
-    orderByDirection: 'ASC',
-    typeId: 2,
+    isDescending: false,
   };
   emptyConfig: EmptyConfig = {
     addPermission: '',
@@ -98,7 +97,10 @@ onRowSelected(rowData: any) {
 getData() {
   const {
     pageNum, pagSize, orderBy, orderByDirection, search, typeId,
-    ...rest          
+    ClientId, MatterId,       
+    FromDate, ToDate,         
+    dateFrom, dateTo,        
+    ...rest
   } = this.filterOptions;
 
   const params: any = {
@@ -111,31 +113,58 @@ getData() {
 
   Object.entries(rest).forEach(([key, value]: [string, any]) => {
     if (value === null || value === undefined || value === '') return;
-    const val = value instanceof Date ? value.toISOString().split('T')[0] : typeof value === 'object' && 'id' in value ? value.id : value;
+    const val =
+      value instanceof Date
+        ? value.toISOString().split('T')[0]
+        : typeof value === 'object' && 'id' in value
+        ? value.id
+        : value;
     params[`${key}`] = val;
   });
 
+  if (ClientId !== null && ClientId !== undefined && ClientId !== '') {
+    params['Filters[ClientId]'] = ClientId;
+  }
+
+  if (MatterId !== null && MatterId !== undefined && MatterId !== '') {
+    params['Filters[MatterId]'] = MatterId;
+  }
+
+  const from = FromDate ?? dateFrom;
+  const to   = ToDate   ?? dateTo;
+
+  if (from) {
+    params['filters[dateFrom]'] =
+      from instanceof Date ? from.toISOString().split('T')[0] : from;
+  }
+
+  if (to) {
+    params['filters[dateTo]'] =
+      to instanceof Date ? to.toISOString().split('T')[0] : to;
+  }
+
   Object.keys(params).forEach((k) => {
-    if (params[k] === undefined || params[k] === null || params[k] === '') delete params[k];
+    if (params[k] === undefined || params[k] === null || params[k] === '') {
+      delete params[k];
+    }
   });
+
+  console.log('FEES Request Params:', params);
 
   this.isLoading = true;
   this._apiService
     .get(API_Config.fees.getList, params)
     .pipe(
       finalize(() => (this.isLoading = false)),
-      this._unsubscribeService.takeUntilDestroy()
+      this._unsubscribeService.takeUntilDestroy(),
     )
     .subscribe({
       next: (res: any) => {
-        // ✅ نظبط شرط النجاح
         const isSuccess = res?.success === true || res?.isSuccess === true;
         if (!isSuccess) return;
-
-        // ✅ نظبط الداتا
         const root = res?.data ?? res?.result ?? res;
         const items = root?.items ?? root?.dataList ?? [];
-        
+
         this.data = items.map((x: any) => ({
           ...x,
           tmDate: x.date,
@@ -150,7 +179,7 @@ getData() {
       },
       error: (err) => {
         console.error('FEES API ERROR:', err);
-      }
+      },
     });
 }
 

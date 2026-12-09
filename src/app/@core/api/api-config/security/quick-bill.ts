@@ -1,6 +1,6 @@
 export const Quick_Bill_API = {
     quickBill:{
-        create: 'QuickBill/Create',
+        create: 'MatterInvoices/build',
         getMatterExpensesList: 'QuickBill/GetMatterExpensesList',
         createBillExpenses: 'QuickBill/CreateBillingExpense'
     }

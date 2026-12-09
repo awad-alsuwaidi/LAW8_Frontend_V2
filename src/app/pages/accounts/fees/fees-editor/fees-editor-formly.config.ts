@@ -35,7 +35,7 @@ export function feesEditorFormlyFields(
                     []
                   ).map((m: any) => ({
                     ...m,
-                    displayName: `${m.code} - ${m.descr}`,
+                    displayName: `${m.code} | ${m.descr}`,
                   })),
                   'id',
                   'displayName',

@@ -70,36 +70,12 @@ export class SidebarComponent implements OnInit, AfterViewInit {
     this.onResize();
     this.currentUrl = this._router.url;
     this.activeRoute = this.currentUrl;
-    this.getCompanyLogo();        
   }
 
   ngAfterViewInit() {
     setTimeout(() => this.updateScrollbar(), 0);
   }
 
-  getCompanyLogo(): void {
-    this._apiService
-      .get(API_Config.setting.getLogo)
-      .pipe(this._unsubscribe.takeUntilDestroy())
-      .subscribe({
-        next: (res: any) => {
-          const payload = res?.data ?? res?.result;
-          const ok = res?.success === true || res?.isSuccess === true;
-
-          if (ok && payload) {
-            this.logoPath = payload.logoUrl || payload.logoPath || this.defaultLogoPath;
-          } else {
-            this.logoPath = this.defaultLogoPath;
-          }
-          
-          this.logoLoaded = true;
-        },
-        error: () => {
-          this.logoPath = this.defaultLogoPath;
-          this.logoLoaded = true;
-        },
-      });
-  }
 
   onImageError(event: Event): void {
     const img = event.target as HTMLImageElement;

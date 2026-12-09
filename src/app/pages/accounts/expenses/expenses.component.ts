@@ -50,9 +50,7 @@ export class ExpensesComponent implements OnInit, OnDestroy {
   filterOptions: any = {
     pageNumber: 1,
     pageSize: 10,
-    sortBy: '',
     isDescending: false,
-    searchTerm: '',
   };
   emptyConfig: EmptyConfig = {
     addPermission: '',
@@ -68,6 +66,8 @@ export class ExpensesComponent implements OnInit, OnDestroy {
   data: any[] = [];
   totalRecords = 0;
   isLoading = false;
+
+  
   ngOnInit(): void {
     this.updateColumnsBasedOnView();
 
@@ -96,24 +96,31 @@ export class ExpensesComponent implements OnInit, OnDestroy {
     }
   }
 
-  getData(): void {
-    this.isLoading = true;
+getData(): void {
+  this.isLoading = true;
 
-    const { ClientId, MatterId, ...otherFilters } = this.filterOptions;
+  const {
+    ClientId,
+    MatterId,
+    FromDate,
+    ToDate,
+    dateFrom,
+    dateTo,
+    ...otherFilters
+  } = this.filterOptions;
 
-    const params: any = {
-      ...otherFilters,
-    };
+  const from = FromDate ?? dateFrom;
+  const to   = ToDate   ?? dateTo;
 
-    if (ClientId !== null && ClientId !== undefined && ClientId !== '') {
-      params['Filters[ClientId]'] = ClientId;
-    }
+  const params: any = { ...otherFilters };
 
-    if (MatterId !== null && MatterId !== undefined && MatterId !== '') {
-      params['Filters[MatterId]'] = MatterId;
-    }
+  if (ClientId != null && ClientId !== '') params['Filters[ClientId]'] = ClientId;
+  if (MatterId != null && MatterId !== '') params['Filters[MatterId]'] = MatterId;
 
-    console.log('Matter Expenses Request Params:', params);
+  if (from) params['filters[dateFrom]'] = from;
+  if (to)   params['filters[dateTo]']   = to;
+
+  console.log('Matter Expenses Request Params:', params);
 
     this._apiService
       .get(API_Config.billingExpenses.get, params)

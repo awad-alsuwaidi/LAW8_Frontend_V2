@@ -6,24 +6,29 @@ export const Bill_Time_Fees_Columns = [
     isDate: true,
   },
   {
-    field: 'initial',
+    field: 'userInitial',
     header: 'Initial',
     isSort: true,
-    tooltipField: 'lawyerName',
+    tooltipField: 'userName',
   },
   {
-    field: 'amount',
+    field: 'expenseTypeName',
+    header: 'Type',
+    isSort: true,
+  },
+  {
+    field: 'description',
+    header: 'Explanation',
+  },
+  {
+    field: 'amountInBase',
     header: 'Amount',
     isSort: true,
     class: 'amount-col',
   },
   {
-    field: 'explanation',
-    header: 'Explanation',
-  },
-  {
-    field: 'typeName',
-    header: 'Type',
+    field: 'currency',
+    header: 'Currency',
   },
   {
     field: 'holdName',

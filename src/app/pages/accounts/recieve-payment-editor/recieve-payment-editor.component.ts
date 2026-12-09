@@ -8,21 +8,27 @@ import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { recievePaymentMainEditorFields } from './recieve-payment-editor-main-formly.config';
 import { recievePaymentReferenceEditorFields } from './recieve-payment-editor-reference-formly.config';
 import { recievePaymentSummaryEditorFields } from './recieve-payment-summary-formly.config';
-import { catchError, combineLatest, defaultIfEmpty, finalize, of, tap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  defaultIfEmpty,
+  finalize,
+  of,
+  tap,
+} from 'rxjs';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { findField } from 'src/app/@core/utilities/functions/find-field';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { environment } from 'src/environments/environment';
-import { extractPayload, isApiSuccess } from '../../profile/interface/profile.mapper';
+import {
+  extractPayload,
+  isApiSuccess,
+} from '../../profile/interface/profile.mapper';
 
 @Component({
   selector: 'app-recieve-payment-editor',
   standalone: true,
-  imports: [
-    SharedModule,
-    FormlyConfigModule,
-    SharedButtonComponent,
-  ],
+  imports: [SharedModule, FormlyConfigModule, SharedButtonComponent],
   templateUrl: './recieve-payment-editor.component.html',
   styleUrl: './recieve-payment-editor.component.scss',
 })
@@ -32,17 +38,18 @@ export class RecievePaymentEditorComponent
 {
   [x: string]: any;
   sumPaymentsExceedAmount: boolean = false;
-    isInhouse = environment.brand === 'inhouse';
-    isLoadingInvoices = false;
-mattersOptions: any[] = [];
-clientsOptions: any[] = [];
+  isInhouse = environment.brand === 'inhouse';
+  isLoadingInvoices = false;
+  mattersOptions: any[] = [];
+  clientsOptions: any[] = [];
+  invoiceNumbersOptions: any[] = [];
+  isLoadingInvoiceNumbers = false;
 
-ngOnInit(): void {
-  this.getLookupsData();   
-}
+  ngOnInit(): void {
+    this.getLookupsData();
+  }
 
-
-override getLookupsData(): void {
+ override getLookupsData(): void {
   this.isLoading = true;
 
   const safe = (name: string, obs$: any) =>
@@ -62,198 +69,250 @@ override getLookupsData(): void {
     })),
     matters: safe('matters', this._apiService.get(API_Config.general.getMatterCodes)),
     clients: safe('clients', this._apiService.get(API_Config.general.getClients)),
+    invoiceNumbers: safe(
+      'invoiceNumbers',
+      this._apiService.get(API_Config.general.getInvoiceNumbers, {
+        pageNum: 1,
+        pagSize: 500,
+      }),
+    ),
   })
     .pipe(
       finalize(() => (this.isLoading = false)),
-      this._unsubscribe.takeUntilDestroy()
+      this._unsubscribe.takeUntilDestroy(),
     )
     .subscribe({
-      next: ({ lookups, matters, clients }: any) => {
-        console.log('subscribe fired');
-      if (isApiSuccess(lookups)) {
-        this.lookupsData = extractPayload(lookups);
-      }
+      next: ({ lookups, matters, clients, invoiceNumbers }: any) => {
+        if (isApiSuccess(lookups)) {
+          this.lookupsData = extractPayload(lookups);
+        }
 
-const matterItems = matters?.isSuccess ? matters.result?.items ?? [] : [];
-this.mattersOptions = getOptionsArray(
-  matterItems.map((m: any) => ({
-    ...m,
-    displayName: `${m.code} - ${m.descr}`,
-  })),
-  'id',
-  'displayName'
-);
+        const matterItems = matters?.isSuccess ? matters.result?.items ?? [] : [];
+        this.mattersOptions = getOptionsArray(
+          matterItems.map((m: any) => ({ ...m, displayName: `${m.code} 
+            | ${m.descr}` })),
+          'id',
+          'displayName',
+        );
 
-const clientItems = clients?.isSuccess ? clients.result?.items ?? [] : [];
-this.clientsOptions = getOptionsArray(
-  clientItems.map((c: any) => ({
-    ...c,
-    displayName: c.nameEn || c.nameAr || c.clientCode,
-  })),
-  'id',
-  'displayName'
-);
+        const clientItems = clients?.isSuccess ? clients.result?.items ?? [] : [];
+        this.clientsOptions = getOptionsArray(
+          clientItems.map((c: any) => ({
+            ...c,
+            displayName: c.nameEn || c.nameAr || c.clientCode,
+          })),
+          'id',
+          'displayName',
+        );
 
-      console.log('matters', this.mattersOptions);
-      console.log('clients', this.clientsOptions);
+        if (invoiceNumbers?.success) {
+          const items: any[] = invoiceNumbers?.data?.items ?? [];
+          this.invoiceNumbersOptions = items.map((it: any) => ({
+            label:
+              it.invoiceNumber ??
+              it.number ??
+              it.invoiceNo ??
+              it.code ??
+              it.name ??
+              String(it),
+            value:
+              it.invoiceNumber ??
+              it.number ??
+              it.invoiceNo ??
+              it.code ??
+              it.id ??
+              it,
+          }));
+          console.log('INVOICE NUMBERS OPTIONS:', this.invoiceNumbersOptions);
+        }
 
-      this.initForm();  
+        this.initForm();   
       },
       error: (e) => console.error('combineLatest error', e),
-      complete: () => console.log('combineLatest complete'),
     });
 }
 
-override initForm(): void {
-  this.formlyFields = [
-    ...recievePaymentMainEditorFields(this),
-    ...recievePaymentReferenceEditorFields(this),
-    ...recievePaymentSummaryEditorFields(this),
-  ];
-}
+  override initForm(): void {
+    this.formlyFields = [
+      ...recievePaymentMainEditorFields(this),
+      ...recievePaymentReferenceEditorFields(this),
+      ...recievePaymentSummaryEditorFields(this),
+    ];
+  }
 
-
-getMatters() {
-  this._apiService.get(API_Config.general.getMatterCodes)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe((res: any) => {
-      if (!res?.success) return;
-      const mapped = (res.data?.items ?? []).map((m: any) => ({
-        ...m, displayName: `${m.code} - ${m.descr}`,
-      }));
-      this.mattersOptions = getOptionsArray(mapped, 'id', 'displayName');
-      console.log('matters', this.mattersOptions);
-    });
-}
-
-getClients() {
-  this._apiService.get(API_Config.general.getClients)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe((res: any) => {
-      if (!res?.success) return;
-      const mapped = (res.data?.items ?? []).map((c: any) => ({
-        ...c, displayName: c.nameEn || c.nameAr || c.clientCode,
-      }));
-      this.clientsOptions = getOptionsArray(mapped, 'id', 'displayName');
-      console.log('clients', this.clientsOptions);
-    });
-}
-
-  getInvoices() {
+  getMatters() {
     this._apiService
-      .get(API_Config.general.getInvoicesList)
+      .get(API_Config.general.getMatterCodes)
       .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe((res: any) => {
+        if (!res?.success) return;
+        const mapped = (res.data?.items ?? []).map((m: any) => ({
+          ...m,
+          displayName: `${m.code} | ${m.descr}`,
+        }));
+        this.mattersOptions = getOptionsArray(mapped, 'id', 'displayName');
+        console.log('matters', this.mattersOptions);
+      });
+  }
+
+  getClients() {
+    this._apiService
+      .get(API_Config.general.getClients)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe((res: any) => {
+        if (!res?.success) return;
+        const mapped = (res.data?.items ?? []).map((c: any) => ({
+          ...c,
+          displayName: c.nameEn || c.nameAr || c.clientCode,
+        }));
+        this.clientsOptions = getOptionsArray(mapped, 'id', 'displayName');
+        console.log('clients', this.clientsOptions);
+      });
+  }
+
+  getInvoiceNumbers(): void {
+    this.isLoadingInvoiceNumbers = true;
+
+    this._apiService
+      .get(API_Config.general.getInvoiceNumbers, {
+        pageNum: 1,
+        pagSize: 500,
+      })
+      .pipe(
+        finalize(() => (this.isLoadingInvoiceNumbers = false)),
+        this._unsubscribe.takeUntilDestroy(),
+      )
       .subscribe({
-        next: (res: ApiRes) => {
-          if (res && res.result) {
-            const field: FormlyFieldConfig = findField(
-              this.formlyFields,
-              'invoiceId'
-            );
-            if (field && field.props) {
-              field.props['optionsArr'] = getOptionsArray(
-                res.result,
-                'id',
-                'name'
-              );
-            }
+        next: (res: any) => {
+          console.log('INVOICE NUMBERS RAW:', res);
+
+          if (!res?.success) return;
+
+          const items: any[] = res?.data?.items ?? [];
+
+          this.invoiceNumbersOptions = items.map((it: any) => ({
+            label:
+              it.invoiceNumber ??
+              it.number ??
+              it.invoiceNo ??
+              it.code ??
+              it.name ??
+              String(it),
+            value:
+              it.invoiceNumber ??
+              it.number ??
+              it.invoiceNo ??
+              it.code ??
+              it.id ??
+              it,
+          }));
+
+          const field = findField(this.formlyFields, 'invoiceId');
+          if (field?.props) {
+            field.props['optionsArr'] = this.invoiceNumbersOptions;
           }
+
+          console.log('INVOICE NUMBERS OPTIONS:', this.invoiceNumbersOptions);
+        },
+        error: (err) => {
+          console.error('INVOICE NUMBERS ERROR:', err);
         },
       });
   }
 
-getInvoiceList() {
-  const extractId = (v: any): number | string | undefined => {
-    if (v === null || v === undefined) return undefined;
-    if (typeof v === 'number' || typeof v === 'string') return v;
-    if (typeof v.value === 'number' || typeof v.value === 'string') return v.value;
-    if (v.value?.id !== undefined) return v.value.id;
-    if (v.id !== undefined) return v.id;
-    return undefined;
-  };
+  getInvoiceList() {
+    const extractId = (v: any): number | string | undefined => {
+      if (v === null || v === undefined) return undefined;
+      if (typeof v === 'number' || typeof v === 'string') return v;
+      if (typeof v.value === 'number' || typeof v.value === 'string')
+        return v.value;
+      if (v.value?.id !== undefined) return v.value.id;
+      if (v.id !== undefined) return v.id;
+      return undefined;
+    };
 
-  const params: any = {
-    clientId: extractId(this.formlyModel?.clientId),
-    matterId: extractId(this.formlyModel?.matterId),
-    currency: this.formlyModel?.currency,
-    search: extractId(this.formlyModel?.invoiceId),
-  };
+    const params: any = {
+      clientId: extractId(this.formlyModel?.clientId),
+      matterId: extractId(this.formlyModel?.matterId),
+      currency: this.formlyModel?.currency,
+      search: extractId(this.formlyModel?.invoiceId),
+    };
 
-  Object.keys(params).forEach((k) => {
-    if (params[k] === null || params[k] === undefined || params[k] === '') {
-      delete params[k];
-    }
-  });
-
-  if (!params.clientId && !params.matterId && !params.search) {
-    this._toastrNotifiService.displayError(
-      'Pick a client, a matter or an invoice number.'
-    );
-    return;
-  }
-
-  this.isLoadingInvoices = true;
-
-  this._apiService
-    .get(API_Config.recievePayment.getOpenInvoices, params)
-    .pipe(
-      finalize(() => (this.isLoadingInvoices = false)),
-      this._unsubscribe.takeUntilDestroy()
-    )
-    .subscribe({
-      next: (res: any) => {
-        if (!res?.success) {
-          const msg =
-            res?.message ||
-            (Array.isArray(res?.error) ? res.error[0] : res?.error) ||
-            'Failed to load invoices';
-          this._toastrNotifiService.displayError(msg);
-          return;
-        }
-
-        const items = res.data?.items ?? res.data ?? [];
-
-        if (!items.length) {
-          this._toastrNotifiService.displayError('No invoices found.');
-          return;
-        }
-
-        const invoicesData = items.map((invoice: any) => ({
-          ...invoice,
-          date: invoice.date
-            ? new Date(invoice.date).toISOString().split('T')[0]
-            : '',
-          disb: invoice.totalExpenses ?? invoice.disb,
-        }));
-
-        this.formlyModel = {
-          ...this.formlyModel,
-          invoicesDetails: invoicesData,
-        };
-      },
-      error: (err: any) => {
-        const msg =
-          err?.error?.message ||
-          err?.error?.error?.[0] ||
-          err?.message ||
-          'Something went wrong';
-        this._toastrNotifiService.displayError(msg);
-      },
+    Object.keys(params).forEach((k) => {
+      if (params[k] === null || params[k] === undefined || params[k] === '') {
+        delete params[k];
+      }
     });
-}
+
+    if (!params.clientId && !params.matterId && !params.search) {
+      this._toastrNotifiService.displayError(
+        'Pick a client, a matter or an invoice number.',
+      );
+      return;
+    }
+
+    this.isLoadingInvoices = true;
+
+    this._apiService
+      .get(API_Config.recievePayment.getOpenInvoices, params)
+      .pipe(
+        finalize(() => (this.isLoadingInvoices = false)),
+        this._unsubscribe.takeUntilDestroy(),
+      )
+      .subscribe({
+        next: (res: any) => {
+          if (!res?.success) {
+            const msg =
+              res?.message ||
+              (Array.isArray(res?.error) ? res.error[0] : res?.error) ||
+              'Failed to load invoices';
+            this._toastrNotifiService.displayError(msg);
+            return;
+          }
+
+          const items = res.data?.items ?? res.data ?? [];
+
+          if (!items.length) {
+            this._toastrNotifiService.displayError('No invoices found.');
+            return;
+          }
+
+          const invoicesData = items.map((invoice: any) => ({
+            ...invoice,
+            date: invoice.date
+              ? new Date(invoice.date).toISOString().split('T')[0]
+              : '',
+            disb: invoice.totalExpenses ?? invoice.disb,
+          }));
+
+          this.formlyModel = {
+            ...this.formlyModel,
+            invoicesDetails: invoicesData,
+          };
+        },
+        error: (err: any) => {
+          const msg =
+            err?.error?.message ||
+            err?.error?.error?.[0] ||
+            err?.message ||
+            'Something went wrong';
+          this._toastrNotifiService.displayError(msg);
+        },
+      });
+  }
 
   checkMoreThanAmount() {
     console.log('this.checkMoreThanAmount');
     const totalPayment =
       this.formlyModel?.invoicesDetails?.reduce(
         (acc: any, curr: any) => acc + +curr.payment,
-        0
+        0,
       ) || 0;
     const totalAllocated = this.formlyModel.amount - totalPayment;
     if (totalAllocated < 0) {
       this.sumPaymentsExceedAmount = true;
       this._toastrNotifiService.displayError(
-        'Total payment should not be more than Amount'
+        'Total payment should not be more than Amount',
       );
       return;
     } else {
@@ -271,7 +330,7 @@ getInvoiceList() {
     const totalPayment =
       this.formlyModel?.invoicesDetails?.reduce(
         (acc: any, curr: any) => acc + +curr.payment,
-        0
+        0,
       ) || 0;
 
     const transferOrRemaining =
@@ -289,60 +348,57 @@ getInvoiceList() {
       unAllocated: unAllocated,
     });
   }
- 
-override onSubmit(): void {
-  this.calcUnallocated();
 
-  if (this.formly.invalid || this.sumPaymentsExceedAmount) {
-    this.formly.markAllAsTouched();
-    return;
+  override onSubmit(): void {
+    this.calcUnallocated();
+
+    if (this.formly.invalid || this.sumPaymentsExceedAmount) {
+      this.formly.markAllAsTouched();
+      return;
+    }
+    if (this.formlyModel.unAllocated !== 0) {
+      this._toastrNotifiService.displayError(
+        `Unallocated amount must be zero "0": ${this.formlyModel.unAllocated}`,
+      );
+      return;
+    }
+
+    this.isLoading = true;
+    const m = this.formlyModel;
+
+    const payload = {
+      direction: 0, 
+      amount: Number(m.amount ?? 0),
+      currency: m.currency ?? 'AED',
+      paymentDate: m.date,
+      paymentMethodId: m.paymentMethodId,
+      bankAccountId: m.accId?.id ?? m.accId,
+      clientId: m.clientId?.id ?? m.clientId,
+      matterId: m.matterId,
+      referenceNumber: m.clientCheckNo ?? m.receipt,
+      payerName: m.fromName,
+      payerBank: m.originalBank,
+      lines: (m.invoicesDetails ?? []).map((obj: any) => ({
+        invoiceId: Number(obj.id ?? obj.invoiceId),
+        amount: Number(obj.payment ?? 0),
+      })),
+      allocateOldestFirst: true,
+      transferToTrust: Number(m.transferToTrust ?? 0),
+      refundToClient: Number(m.sendRefundToClient ?? 0),
+    };
+
+    this._apiService
+      .post(API_Config.recievePayment.receive, payload)
+      .pipe(
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribe.takeUntilDestroy(),
+      )
+      .subscribe({
+        next: (res: ApiRes) => {
+          if (res.isSuccess) {
+            this._toastrNotifiService.displaySuccess(res.message);
+          }
+        },
+      });
   }
-  if (this.formlyModel.unAllocated !== 0) {
-    this._toastrNotifiService.displayError(
-      `Unallocated amount must be zero "0": ${this.formlyModel.unAllocated}`
-    );
-    return;
-  }
-
-  this.isLoading = true;
-  const m = this.formlyModel;
-
-  const payload = {
-    direction: 0,                              // 0 = Receive
-    amount: Number(m.amount ?? 0),
-    currency: m.currency ?? 'AED',
-    paymentDate: m.date,
-    paymentMethodId: m.paymentMethodId,
-    // accId في الفورم هو الـ bankAccountId في الـ API الجديد
-    bankAccountId: m.accId?.id ?? m.accId,
-    clientId: m.clientId?.id ?? m.clientId,
-    matterId: m.matterId,
-    // receipt / clientCheckNo الاتنين بيروحوا في نفس الحقل الجديد
-    referenceNumber: m.clientCheckNo ?? m.receipt,
-    payerName: m.fromName,
-    payerBank: m.originalBank,
-    // invoicesDetails → lines (payment → amount)
-    lines: (m.invoicesDetails ?? []).map((obj: any) => ({
-      invoiceId: Number(obj.id ?? obj.invoiceId),
-      amount: Number(obj.payment ?? 0),
-    })),
-    allocateOldestFirst: true,
-    transferToTrust: Number(m.transferToTrust ?? 0),
-    refundToClient: Number(m.sendRefundToClient ?? 0),
-  };
-
-  this._apiService
-    .post(API_Config.recievePayment.receive, payload)
-    .pipe(
-      finalize(() => (this.isLoading = false)),
-      this._unsubscribe.takeUntilDestroy()
-    )
-    .subscribe({
-      next: (res: ApiRes) => {
-        if (res.isSuccess) {
-          this._toastrNotifiService.displaySuccess(res.message);
-        }
-      },
-    });
-}
 }

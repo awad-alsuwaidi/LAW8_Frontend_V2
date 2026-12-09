@@ -40,64 +40,45 @@ export function recievePaymentReferenceEditorFields(
                 value: THIS._languageService.getTransValue('Matter'),
               },
             ],
-            // onChange: (e: DropdownChangeEvent) => {
-            //   if (e.value === THIS._languageService.getTransValue('Matter')) {
-            //     THIS.getMatters();
-            //   }
-            //   if (e.value === THIS._languageService.getTransValue('Client')) {
-            //     THIS.getClients();
-            //   }
-            //   if (e.value === THIS._languageService.getTransValue('Invoice')) {
-            //     THIS.getInvoices();
-            //   }
-            // },
           },
         },
-{
-  key: 'matterId',
-  type: 'select',
-  props: {
-    label: 'Matter',
-    optionsArr: THIS.mattersOptions,
-  },
-  hideExpression: (model) =>
-    model.reference !== THIS._languageService.getTransValue('Matter'),
-},
-{
-  key: 'clientId',
-  type: 'select',
-  props: {
-    label: 'Client',
-    optionsArr: THIS.clientsOptions,
-    onChange: (field: any, e: any) => {
-      const id = e?.value ?? e;
-      const client = THIS.clientsOptions.find((o: any) => o.value === id);
-      if (client) THIS.formly.get('fromName')?.patchValue(client.label);
-    },
-  },
-  hideExpression: (model) =>
-    model.reference !== THIS._languageService.getTransValue('Client'),
-},
+        {
+          key: 'matterId',
+          type: 'select',
+          props: {
+            label: 'Matter',
+            optionsArr: THIS.mattersOptions,
+          },
+          hideExpression: (model) =>
+            model.reference !== THIS._languageService.getTransValue('Matter'),
+        },
+        {
+          key: 'clientId',
+          type: 'select',
+          props: {
+            label: 'Client',
+            optionsArr: THIS.clientsOptions,
+            onChange: (field: any, e: any) => {
+              const id = e?.value ?? e;
+              const client = THIS.clientsOptions.find(
+                (o: any) => o.value === id,
+              );
+              if (client) THIS.formly.get('fromName')?.patchValue(client.label);
+            },
+          },
+          hideExpression: (model) =>
+            model.reference !== THIS._languageService.getTransValue('Client'),
+        },
         {
           key: 'invoiceId',
           type: 'select',
           props: {
             label: 'Invoice',
-            optionsArr: [],
+            optionsArr: THIS.invoiceNumbersOptions,
           },
           hideExpression: (model) =>
             model.reference !== THIS._languageService.getTransValue('Invoice'),
         },
-        // {
-        //   type: 'button',
-        //   className: 'flex justify-end',
-        //   props: {
-        //     label: 'Load',
-        //     class:
-        //       'text-primary border border-primary !px-8 !py-3 !w-[auto] h-10 !leading-3	!text-sm',
-        //     onClick: () => THIS.getInvoiceList(),
-        //   },
-        // },
         {
           type: 'button',
           className: 'flex justify-end',
