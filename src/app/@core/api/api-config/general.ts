@@ -4,6 +4,7 @@ export const General_API = {
     getLookups: 'lookups',
     searchClients: 'lookups/clients',
     getMainMatters: 'lookups/matters',
+    getInvoiceNumbers: 'MatterInvoices/InvoiceNumbers'
     getIndustryModel: 'lookups/industries',
     getRateTypeLookup: 'lookups/rate-types',
     getDepartmentLookup: 'lookups/departments',

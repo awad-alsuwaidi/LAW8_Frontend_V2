@@ -261,28 +261,43 @@ export class RecievePaymentEditorComponent
       )
       .subscribe({
         next: (res: any) => {
-          if (!res?.success) {
+          if (!res?.isSuccess) {
             const msg =
-              res?.message ||
               (Array.isArray(res?.error) ? res.error[0] : res?.error) ||
+              res?.message ||
               'Failed to load invoices';
             this._toastrNotifiService.displayError(msg);
             return;
           }
 
-          const items = res.data?.items ?? res.data ?? [];
+          const items = Array.isArray(res.result)
+            ? res.result
+            : (res.result?.items ?? []);
 
           if (!items.length) {
-            this._toastrNotifiService.displayError('No invoices found.');
+            this.formlyModel = {
+              ...this.formlyModel,
+              invoicesDetails: [],
+            };
+            this._toastrNotifiService.displayError?.('No invoices found.');
             return;
           }
 
           const invoicesData = items.map((invoice: any) => ({
             ...invoice,
-            date: invoice.date
-              ? new Date(invoice.date).toISOString().split('T')[0]
+            id: invoice.invoiceId ?? invoice.id,
+            date: invoice.invoiceDate
+              ? String(invoice.invoiceDate).split('T')[0]
               : '',
-            disb: invoice.totalExpenses ?? invoice.disb,
+            invoiceNumber: invoice.invoiceNumber ?? '',
+            matter: invoice.matterCode ?? '',
+            totalFees: Number(invoice.fees ?? 0),
+            taxes: Number(invoice.feesTax ?? 0),
+            disb: Number(invoice.expenses ?? 0),
+            taxe: Number(invoice.expensesTax ?? 0),
+            grandTotal: Number(invoice.total ?? 0),
+            paid: Number(invoice.paidAmount ?? 0),
+            remain: Number(invoice.balance ?? 0),
           }));
 
           this.formlyModel = {
@@ -291,6 +306,20 @@ export class RecievePaymentEditorComponent
           };
         },
         error: (err: any) => {
+          if (err?.error?.success === true || err?.success === true) {
+            const body = err.error || err;
+            const items = Array.isArray(body.data)
+              ? body.data
+              : (body.data?.items ?? []);
+
+            this.formlyModel = {
+              ...this.formlyModel,
+              invoicesDetails: [],
+            };
+            this._toastrNotifiService.displayError?.('No invoices found.');
+            return;
+          }
+
           const msg =
             err?.error?.message ||
             err?.error?.error?.[0] ||
