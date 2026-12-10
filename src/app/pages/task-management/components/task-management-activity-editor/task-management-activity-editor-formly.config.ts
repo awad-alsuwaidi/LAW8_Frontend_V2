@@ -733,10 +733,13 @@ export function taskManagementActivityEditorFields(
     ],
     expressions: {
       hide: () =>
+        THIS.mode === 'view' ||
         !THIS.formly.get('law_AdjournmentReasonsId')?.value ||
         !!THIS._dynamicDialogConfig?.data?.rowData?.law_AdjournmentReasonsId,
     },
   });
+
+  
 
   const createFinalJudgementSection = (): FormlyFieldConfig => ({
     fieldGroupClassName:
