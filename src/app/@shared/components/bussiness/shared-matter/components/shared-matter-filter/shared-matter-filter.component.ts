@@ -69,6 +69,7 @@ export class SharedMatterFilterComponent implements OnInit {
                     header:
                       this._languageService.getTransValue('common.filter'),
                     width: '45vw',
+                    styleClass: 'matter-filter-dialog',
                     data: { formlyModel: this.formlyModel },
                   },
                 );

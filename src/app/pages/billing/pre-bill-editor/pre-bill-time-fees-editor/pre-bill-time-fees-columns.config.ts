@@ -11,7 +11,7 @@ export const Bill_Time_Fees_Columns = [
     isNumber: true,
     class: 'text-left-important',
   },
-  { field: 'rateAmount', header: 'Rate', isSort: true },
+  { field: 'rateAmount', header: 'Rate', isSort: true, isNumber: true },
   { field: 'amount', header: 'Amount', isSort: true, class: 'amount-col' },
   { field: 'description', header: 'Explanation' },
   { field: 'holdName', header: 'Hold' },

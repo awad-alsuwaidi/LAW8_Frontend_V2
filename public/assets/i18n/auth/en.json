@@ -6,6 +6,7 @@
     "loginToYourAccount": "Login to your account",
     "username": "Username",
     "password": "Password",
+    "currentPassword": "Current Password",
     "rememberMe": "Remember Me",
     "forgetPassword": "Forget Password",
     "loading": "Loading...",

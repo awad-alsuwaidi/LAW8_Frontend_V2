@@ -20,14 +20,17 @@ export const Bill_Columns = [
   {
     header: 'Billed',
     field: 'billied',
+    isNumber: true
   },
   {
     header: 'Paid',
     field: 'paid',
+    isNumber: true
   },
   {
     header: 'Balance',
     field: 'balance',
+    isNumber: true
   },
 ];
 
@@ -65,12 +68,14 @@ export const Bill_List_Columns = [
     header: 'Fees',
     field: 'fees',
     isMoney1: true,
+    isNumber: true,
     style: { width: '120px' },
   },
   {
     header: 'Fees Tax',
     field: 'taxes',
     isMoney1: true,
+    isNumber: true,
     style: { width: '120px' },
   },
   {

@@ -1,5 +1,7 @@
 ::ng-deep{
-    .p-dialog .p-dialog-content{
+    // Only the Filter popup of this component: a bare .p-dialog rule here
+    // removed the padding of every popup while the Related Matters tab was open.
+    .p-dialog.matter-filter-dialog .p-dialog-content{
         @apply p-0
     }
     .p-chip{

@@ -20,11 +20,12 @@ export const Fees_Columns = [
     field: 'law_Lawer',
     isSort: true,
   },
-    {
+  {
     header: 'timesheet.hold',
     field: 'holdName',
     isSort: true,
-  },   {
+  },
+  {
     header: 'Invoice No.',
     field: 'invoiceNo',
     isSort: true,

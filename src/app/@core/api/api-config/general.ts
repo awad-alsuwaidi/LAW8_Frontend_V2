@@ -1,6 +1,5 @@
 export const General_API = {
   general: {
-    // ============ V2 ============
     getLookups: 'lookups',
     searchClients: 'lookups/clients',
     getMainMatters: 'lookups/matters',
@@ -34,18 +33,16 @@ export const General_API = {
     getBatchLookups: 'lookups',
     getClientsLookup: 'lookups/clients',
     getUsersInitialViewForTimeShet: 'MatterTimesheet/users',
-    getTaskCode: 'lookups',
+    getTaskCode: 'lookups/task-codes',
     getMatterCodes: 'lookups/matters',
     getPartyTypes: 'lookups/party-types',
     getPartiesDescription: 'lookups/party-descriptions',
-    checkIsLitigation: 'AppLookup/CheckIsLitigation',
-    getJudicatureByJurisdictionId: 'AppLookup/GetLaw_JudicatureLookup',
-    getLawMattertCodeByClient: 'AppLookup/GetLawMattertCodeByClientLookup',
     getContactsType: 'lookups/GetContactsType',
     getUsersLookupForReports: 'users/lookup?isLawyer=true',
     getMattersForReport: 'Matters',
     Payments: 'Payments',
     getBillingTempletsList: 'lookups/billing-templates',
+    getLawyerShort: 'users/lookup?isLawyer=true',
 
     // ============ V1 (ال شغال حاليا) ============
     getLawyer: '/GetSPList',
@@ -61,7 +58,6 @@ export const General_API = {
     getRecentMatters: 'AppLookup/GetRecentMatterCodeForUserLookup',
     getAssignedUsersCalender:
       'AppLookup/GetLaw_AssignViewUsersForCalendertLookup',
-    getLawyerShort: 'AppLookup/GetLaw_LawyerShortLookup',
     getPartyPosition: 'AppLookup/GetLaw_MatterPartiesPositionsLookup',
     getUsersInitialSaparateForTimeShet:
       'AppLookup/GetLaw_AssignAddUsersInitialSaparateForTimeShetLookup',
