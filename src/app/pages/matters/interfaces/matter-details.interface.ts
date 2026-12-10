@@ -40,6 +40,7 @@ export interface MatterDetailsDto {
     cDate: string;
     usrSign: null;
     wordMark: null;
+    closeDate: null;
     isCaseSensitive: null;
     tradmarkTypeId: null;
     matterBalance: null;
