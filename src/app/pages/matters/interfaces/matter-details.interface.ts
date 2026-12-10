@@ -37,10 +37,10 @@ export interface MatterDetailsDto {
     law_BranchId: number;
     law_Branch: string;
     notes: null;
-    closeDate: null;
     cDate: string;
     usrSign: null;
     wordMark: null;
+    closeDate: null;
     isCaseSensitive: null;
     tradmarkTypeId: null;
     matterBalance: null;

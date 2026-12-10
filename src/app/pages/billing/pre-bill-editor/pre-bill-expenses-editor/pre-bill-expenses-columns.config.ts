@@ -22,6 +22,7 @@ export const Bill_Time_Fees_Columns = [
   },
   {
     field: 'amountInBase',
+    isNumber: true,
     header: 'Amount',
     isSort: true,
     class: 'amount-col',

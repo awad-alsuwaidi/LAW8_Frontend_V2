@@ -5,6 +5,7 @@ export const Auth_API = {
     verifyOtp: 'Auth/verify-otp',
     token: 'Auth/token',
     refreshToken: 'Auth/refresh-token',
+    logout: 'Auth/logout',
     forgotPassword: 'Auth/forgot-password',
     verifyResetOtp: 'Auth/verify-reset-otp',
     resetPassword: 'Auth/reset-password',

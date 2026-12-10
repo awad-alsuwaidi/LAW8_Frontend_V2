@@ -22,6 +22,7 @@ export const Quick_Bill_Time_Fees_Columns = [
   },
   {
     field: 'amountInBase',
+    isNumber: true,
     header: 'Amount',
     isSort: true,
     format: 'number',

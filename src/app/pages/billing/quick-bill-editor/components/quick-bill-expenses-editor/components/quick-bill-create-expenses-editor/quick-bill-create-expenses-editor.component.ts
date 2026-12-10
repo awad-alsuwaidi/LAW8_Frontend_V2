@@ -19,11 +19,6 @@ import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { expensesEditorFormlyFields } from 'src/app/pages/accounts/expenses/expenses-editor/expenses-editor-formly.config';
 
-/**
- * "Add New Expenses" popup of Quick Bill. Same lookups, form and
- * POST MatterExpenses payload as accounts/expenses/expenses-editor,
- * with the matter fixed to the one chosen on the Quick Bill page.
- */
 @Component({
   selector: 'app-quick-bill-create-expenses-editor',
   standalone: true,

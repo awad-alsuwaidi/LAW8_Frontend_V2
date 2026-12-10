@@ -49,88 +49,104 @@ export class RecievePaymentEditorComponent
     this.getLookupsData();
   }
 
- override getLookupsData(): void {
-  this.isLoading = true;
+  override getLookupsData(): void {
+    this.isLoading = true;
 
-  const safe = (name: string, obs$: any) =>
-    obs$.pipe(
-      tap((r: any) => console.log(`RAW ${name}`, r)),
-      catchError((err) => {
-        console.error(`${name} failed`, err);
-        return of(null);
-      }),
-      defaultIfEmpty(null),
-    );
+    const safe = (name: string, obs$: any) =>
+      obs$.pipe(
+        tap((r: any) => console.log(`RAW ${name}`, r)),
+        catchError((err) => {
+          console.error(`${name} failed`, err);
+          return of(null);
+        }),
+        defaultIfEmpty(null),
+      );
 
-  combineLatest({
-    lookups: safe('lookups', this._apiService.get(API_Config.general.getBatchLookups, {
-      'types[0]': 'bankaccounttypes',
-      'types[1]': 'paymentmethods',
-    })),
-    matters: safe('matters', this._apiService.get(API_Config.general.getMatterCodes)),
-    clients: safe('clients', this._apiService.get(API_Config.general.getClients)),
-    invoiceNumbers: safe(
-      'invoiceNumbers',
-      this._apiService.get(API_Config.general.getInvoiceNumbers, {
-        pageNum: 1,
-        pagSize: 500,
-      }),
-    ),
-  })
-    .pipe(
-      finalize(() => (this.isLoading = false)),
-      this._unsubscribe.takeUntilDestroy(),
-    )
-    .subscribe({
-      next: ({ lookups, matters, clients, invoiceNumbers }: any) => {
-        if (isApiSuccess(lookups)) {
-          this.lookupsData = extractPayload(lookups);
-        }
+    combineLatest({
+      lookups: safe(
+        'lookups',
+        this._apiService.get(API_Config.general.getBatchLookups, {
+          'types[0]': 'bankaccounttypes',
+          'types[1]': 'paymentmethods',
+        }),
+      ),
+      matters: safe(
+        'matters',
+        this._apiService.get(API_Config.general.getMatterCodes),
+      ),
+      clients: safe(
+        'clients',
+        this._apiService.get(API_Config.general.getClients),
+      ),
+      invoiceNumbers: safe(
+        'invoiceNumbers',
+        this._apiService.get(API_Config.general.getInvoiceNumbers, {
+          pageNum: 1,
+          pagSize: 500,
+        }),
+      ),
+    })
+      .pipe(
+        finalize(() => (this.isLoading = false)),
+        this._unsubscribe.takeUntilDestroy(),
+      )
+      .subscribe({
+        next: ({ lookups, matters, clients, invoiceNumbers }: any) => {
+          if (isApiSuccess(lookups)) {
+            this.lookupsData = extractPayload(lookups);
+          }
 
-        const matterItems = matters?.isSuccess ? matters.result?.items ?? [] : [];
-        this.mattersOptions = getOptionsArray(
-          matterItems.map((m: any) => ({ ...m, displayName: `${m.code} 
-            | ${m.descr}` })),
-          'id',
-          'displayName',
-        );
+          const matterItems = matters?.isSuccess
+            ? (matters.result?.items ?? [])
+            : [];
+          this.mattersOptions = getOptionsArray(
+            matterItems.map((m: any) => ({
+              ...m,
+              displayName: `${m.code} 
+            | ${m.descr}`,
+            })),
+            'id',
+            'displayName',
+          );
 
-        const clientItems = clients?.isSuccess ? clients.result?.items ?? [] : [];
-        this.clientsOptions = getOptionsArray(
-          clientItems.map((c: any) => ({
-            ...c,
-            displayName: c.nameEn || c.nameAr || c.clientCode,
-          })),
-          'id',
-          'displayName',
-        );
+          const clientItems = clients?.isSuccess
+            ? (clients.result?.items ?? [])
+            : [];
+          this.clientsOptions = getOptionsArray(
+            clientItems.map((c: any) => ({
+              ...c,
+              displayName: c.nameEn || c.nameAr || c.clientCode,
+            })),
+            'id',
+            'displayName',
+          );
 
-        if (invoiceNumbers?.success) {
-          const items: any[] = invoiceNumbers?.data?.items ?? [];
-          this.invoiceNumbersOptions = items.map((it: any) => ({
-            label:
-              it.invoiceNumber ??
-              it.number ??
-              it.invoiceNo ??
-              it.code ??
-              it.name ??
-              String(it),
-            value:
-              it.invoiceNumber ??
-              it.number ??
-              it.invoiceNo ??
-              it.code ??
-              it.id ??
-              it,
-          }));
-          console.log('INVOICE NUMBERS OPTIONS:', this.invoiceNumbersOptions);
-        }
+          if (invoiceNumbers?.success) {
+            const items: any[] = invoiceNumbers?.data?.items ?? [];
+            this.invoiceNumbersOptions = items.map((it: any) => ({
+              label:
+                it.invoiceNumber ??
+                it.number ??
+                it.invoiceNo ??
+                it.code ??
+                it.name ??
+                String(it),
+              value:
+                it.invoiceNumber ??
+                it.number ??
+                it.invoiceNo ??
+                it.code ??
+                it.id ??
+                it,
+            }));
+            console.log('INVOICE NUMBERS OPTIONS:', this.invoiceNumbersOptions);
+          }
 
-        this.initForm();   
-      },
-      error: (e) => console.error('combineLatest error', e),
-    });
-}
+          this.initForm();
+        },
+        error: (e) => console.error('combineLatest error', e),
+      });
+  }
 
   override initForm(): void {
     this.formlyFields = [
@@ -396,7 +412,7 @@ export class RecievePaymentEditorComponent
     const m = this.formlyModel;
 
     const payload = {
-      direction: 0, 
+      direction: 0,
       amount: Number(m.amount ?? 0),
       currency: m.currency ?? 'AED',
       paymentDate: m.date,

@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, WritableSignal, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '@core/api/api.service';
@@ -8,6 +9,7 @@ import { UserProfileDto } from 'src/app/pages/profile/interface/user-profile.int
 import { Auth_API } from '../api/api-config/auth';
 import { DecodedToken } from '../models/decodedToken.interface';
 import { StorageService } from './storage.service';
+import { AuthSyncMessage, AuthSyncService } from './auth-sync.service';
 import { environment } from 'src/environments/environment';
 
 export interface PkcePair {
@@ -26,6 +28,8 @@ export class AuthService {
   private _api = inject(ApiService);
   private _router = inject(Router);
   private _storageService = inject(StorageService);
+  private _authSync = inject(AuthSyncService);
+  private _http = inject(HttpClient);
   readonly redirectUri = `${window.location.origin}/auth/callback`;
 
   //  TEMP
@@ -49,9 +53,48 @@ export class AuthService {
 
     this.user = this._storage.getLocal(USER) || null;
     this.updateUserProfile(this.user);
+
+    this._authSync.messages$.subscribe((msg) => this.handleSyncMessage(msg));
+    if (!storedToken) this._authSync.post({ type: 'request-session' });
   }
 
-  //  TEMP
+  private handleSyncMessage(msg: AuthSyncMessage): void {
+    switch (msg.type) {
+      case 'logout':
+        if (this.hasToken()) this.logout({ broadcast: false });
+        break;
+
+      case 'request-session': {
+        const token = this.getAccessToken();
+        if (token) {
+          this._authSync.post({
+            type: 'session',
+            accessToken: token,
+            refreshToken: this.getRefreshToken(),
+          });
+        }
+        break;
+      }
+
+      case 'session':
+        this.adoptSession(msg.accessToken, msg.refreshToken);
+        break;
+    }
+  }
+
+  private adoptSession(accessToken: string, refreshToken: string | null): void {
+    if (!accessToken || accessToken === this.getAccessToken()) return;
+
+    const hadSession = this.hasToken();
+    const previousUser = this.getCurrentUserId();
+
+    this.setTokens(accessToken, refreshToken ?? undefined, { broadcast: false });
+
+    const sameUser =
+      hadSession && String(previousUser) === String(this.getCurrentUserId());
+    if (!sameUser) window.location.reload();
+  }
+
   setTenantSubdomain(subdomain: string): void {
     const clean = (subdomain ?? '').trim().toLowerCase();
     if (clean) {
@@ -59,7 +102,6 @@ export class AuthService {
     }
   }
 
-  //  TEMP
   getTenantSubdomain(): string {
     return (
       this._storage.getLocal<string>(this.TENANT_KEY) ??
@@ -68,7 +110,6 @@ export class AuthService {
     );
   }
 
-  //  TEMP
   clearTenantSubdomain(): void {
     this._storage.removeLocal(this.TENANT_KEY);
   }
@@ -214,13 +255,24 @@ export class AuthService {
     this._codeChallenge = null;
   }
 
-  setTokens(accessToken: string, refreshToken?: string): void {
+  setTokens(
+    accessToken: string,
+    refreshToken?: string,
+    options: { broadcast?: boolean } = {},
+  ): void {
     this._accessToken.set(accessToken);
 
     this._storage.setSession('accessToken', accessToken);
 
     if (refreshToken) {
       this._storage.setSession('refreshToken', refreshToken);
+    }
+    if (options.broadcast !== false) {
+      this._authSync.post({
+        type: 'session',
+        accessToken,
+        refreshToken: this.getRefreshToken(),
+      });
     }
   }
 
@@ -264,7 +316,31 @@ export class AuthService {
     return false;
   }
 
-  logout(): void {
+  private revokeSessionOnServer(): void {
+    const accessToken = this.getAccessToken();
+    const refreshToken = this.getRefreshToken();
+    if (!accessToken && !refreshToken) return;
+
+    const headers: Record<string, string> = {};
+    if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+
+    this._http
+      .post(
+        `${environment.authUrl}/${Auth_API.auth.logout}`,
+        { refreshToken, allDevices: false },
+        { headers },
+      )
+      .subscribe({
+        error: (err) => console.warn('[Auth] server logout failed', err?.status),
+      });
+  }
+
+  logout(options: { broadcast?: boolean } = {}): void {
+    if (options.broadcast !== false) {
+      this.revokeSessionOnServer();
+      this._authSync.post({ type: 'logout' });
+    }
+
     this._accessToken.set(null);
     this._storage.removeSession('accessToken');
     this._storage.removeSession('refreshToken');

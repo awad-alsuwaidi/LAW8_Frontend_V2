@@ -31,6 +31,16 @@ export class ChangePasswordEditorComponent
       {
         fieldGroup: [
           {
+            key: 'currentPassword',
+            type: 'password',
+            props: {
+              label: this._languageService.getTransValue(
+                'auth.currentPassword',
+              ),
+              required: true,
+            },
+          },
+          {
             key: 'newPassword',
             type: 'password',
             props: {
@@ -41,7 +51,6 @@ export class ChangePasswordEditorComponent
               strongPassword: {
                 expression: (control: AbstractControl) => {
                   if (!control.value) return false;
-
                   return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,16}$/.test(
                     control.value,
                   );
@@ -49,6 +58,25 @@ export class ChangePasswordEditorComponent
                 message: this._languageService.getTransValue(
                   'validation.password',
                 ),
+              },
+              notSameAsCurrent: {
+                expression: (control: AbstractControl) => {
+                  const current = control.parent?.get('currentPassword')?.value;
+                  return control.value !== current;
+                },
+                message: this._languageService.getTransValue(
+                  'validation.newPasswordSameAsOld',
+                ),
+              },
+            },
+            hooks: {
+              onInit: (field) => {
+                const currentCtrl = field.form?.get('currentPassword');
+                currentCtrl?.valueChanges.subscribe(() => {
+                  field.formControl?.updateValueAndValidity({
+                    emitEvent: false,
+                  });
+                });
               },
             },
           },
@@ -61,7 +89,6 @@ export class ChangePasswordEditorComponent
               ),
               required: true,
             },
-
             validators: {
               fieldMatch: {
                 expression: (control: AbstractControl) => {
@@ -77,7 +104,9 @@ export class ChangePasswordEditorComponent
               onInit: (field) => {
                 const newPassCtrl = field.form?.get('newPassword');
                 newPassCtrl?.valueChanges.subscribe(() => {
-                  field.formControl?.updateValueAndValidity();
+                  field.formControl?.updateValueAndValidity({
+                    emitEvent: false,
+                  });
                 });
               },
             },
@@ -95,10 +124,7 @@ export class ChangePasswordEditorComponent
             ),
           },
         },
-
-        validation: {
-          show: true,
-        },
+        validation: { show: true },
       },
     ];
   }
@@ -112,9 +138,11 @@ export class ChangePasswordEditorComponent
     if (this.isSubmitting) return;
 
     this.isSubmitting = true;
-    delete this.formlyModel.confirmPassword;
+
+    const { confirmPassword, ...payload } = this.formlyModel;
+
     this._apiService
-      .post(Auth_API.auth.changePassword, this.formlyModel)
+      .post(Auth_API.auth.changePassword, payload)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: ApiRes) => {

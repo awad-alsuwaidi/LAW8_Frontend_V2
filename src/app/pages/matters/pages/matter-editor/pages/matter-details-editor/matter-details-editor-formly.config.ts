@@ -327,12 +327,6 @@ export function matterDetailsEditorFields(
                 THIS.practiceArea.IntelecturualProperty ||
               !field.model?.practsAreaId,
           },
-          expressionProperties: {
-            'model.closeDate': (model: any) =>
-              model.statusId === 3
-                ? new Date().toISOString().split('T')[0]
-                : null,
-          },
         },
         {
           type: 'select',
