@@ -60,6 +60,6 @@ export class ForgetpasswordComponent {
     if (img.src !== this.defaultLogoPath) {
       img.src = this.defaultLogoPath;
     }
-  }    
+  }
    
 }

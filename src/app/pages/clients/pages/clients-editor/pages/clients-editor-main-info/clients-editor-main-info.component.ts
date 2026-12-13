@@ -53,48 +53,51 @@ export class ClientsEditorMainInfoComponent implements OnInit, OnChanges {
     this.setClientTypeField();
   }
 
+  private _clientService = inject(ClientService);
 
-  private _clientService = inject(ClientService);      
+  getLookupsData() {
+    const isView =
+      this._router.url.includes('view') || this._router.url.includes('details');
+    const isAdd = this._router.url.includes('add');
+    if (isView) {
+      this.formlyFields = clientsEditorMainInfoFormlyFieldsConfig(this);
+      setTimeout(() => {
+        this.getClientGroupOptions();
+        this.getIntroducingLawyerOptions();
+        this.setClientTypeField();
+      });
+      return;
+    }
 
- getLookupsData() {
-  const isView =
-    this._router.url.includes('view') ||
-    this._router.url.includes('details');
-  const isAdd = this._router.url.includes('add');
-  if (isView) {
-    this.formlyFields = clientsEditorMainInfoFormlyFieldsConfig(this);
-    setTimeout(() => {
-      this.getClientGroupOptions();
-      this.getIntroducingLawyerOptions();
-      this.setClientTypeField();
-    });
-    return;
-  }
+    const endpoints: any = {
+      introducingLawyer: this._apiService.get(API_Config.usersLookup.get, {
+        isLawyer: true,
+      }),
+      clientGroup: this._apiService.get(API_Config.clientGroups.get, {
+        'filters[isActive]': true,
+      }),
+    };
 
-  const endpoints: any = {
-    introducingLawyer: this._apiService.get(API_Config.usersLookup.get, { isLawyer: true }),
-    clientGroup: this._apiService.get(API_Config.clientGroups.get),
-  };
+    if (isAdd) {
+      endpoints.clientCode = this._apiService.get(API_Config.client.nextCode);
+    }
 
-  if (isAdd) {
-    endpoints.clientCode = this._apiService.get(API_Config.client.nextCode);
-  }
-
-  combineLatest(endpoints)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
+    combineLatest(endpoints)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
           const unwrap = (r: any) => {
             const body = r?.data ?? r?.result ?? r;
             return {
-              result: body?.items ?? body?.dataList ?? (Array.isArray(body) ? body : []),
+              result:
+                body?.items ??
+                body?.dataList ??
+                (Array.isArray(body) ? body : []),
             };
           };
 
           const codeBody =
-            res?.clientCode?.data ??
-            res?.clientCode?.result ??
-            res?.clientCode;
+            res?.clientCode?.data ?? res?.clientCode?.result ?? res?.clientCode;
 
           if (isAdd && codeBody) {
             this._clientService.setClientCode(codeBody);
@@ -116,7 +119,7 @@ export class ClientsEditorMainInfoComponent implements OnInit, OnChanges {
             if (isAdd && codeBody) {
               const codeField: FieldTypeConfig = findField(
                 this.formlyFields,
-                'clientCode'
+                'clientCode',
               );
               if (codeField?.formControl) {
                 codeField.formControl.setValue(codeBody);
@@ -128,77 +131,94 @@ export class ClientsEditorMainInfoComponent implements OnInit, OnChanges {
       });
   }
 
+  setIntroducingLawyerValue() {
+    const selected = (this.lookupsData?.introducingLawyer?.result ?? []).find(
+      (obj: any) => obj.userId == this.formlyModel?.introducingLawyer,
+    );
+    if (!selected) return null;
 
-setIntroducingLawyerValue() {
-  const selected = (this.lookupsData?.introducingLawyer?.result ?? []).find(
-    (obj: any) => obj.userId == this.formlyModel?.introducingLawyer   
-  );
-  if (!selected) return null;
+    const nameKey =
+      this._languageService.getSelectedLanguage() === 'en'
+        ? 'nameEn'
+        : 'nameAr';
 
-  const nameKey =
-    this._languageService.getSelectedLanguage() === 'en' ? 'nameEn' : 'nameAr';
-
-  return {
-    label: selected[nameKey] ?? selected.name ?? '',
-    value: selected.userId,                            
-  };
-}
-getIntroducingLawyerOptions() {
-  const field: FieldTypeConfig = findField(
-    this.formlyFields,
-    'introducingLawyer'
-  );
-  if (!field) return;
-
-  const nameKey =
-    this._languageService.getSelectedLanguage() === 'en' ? 'nameEn' : 'nameAr';
-
-  field.props['optionsArr'] = this.lookupsData?.introducingLawyer?.result ?? [];
-  field.props['optionLabel'] = nameKey;
-  field.props['optionValue'] = 'userId';              
-
-  if (this.formlyModel?.introducingLawyer) {
-    field.props['selectedObj'] = this.setIntroducingLawyerValue();
+    return {
+      label: selected[nameKey] ?? selected.name ?? '',
+      value: selected.userId,
+    };
   }
-}
+  getIntroducingLawyerOptions() {
+    const field: FieldTypeConfig = findField(
+      this.formlyFields,
+      'introducingLawyer',
+    );
+    if (!field) return;
 
-getClientGroupOptions() {
-  const field: FieldTypeConfig = findField(this.formlyFields, 'clientGroupId');
-  if (!field) return;
+    const nameKey =
+      this._languageService.getSelectedLanguage() === 'en'
+        ? 'nameEn'
+        : 'nameAr';
 
-  const nameKey =
-    this._languageService.getSelectedLanguage() === 'en' ? 'nameEn' : 'nameAr';
+    field.props['optionsArr'] =
+      this.lookupsData?.introducingLawyer?.result ?? [];
+    field.props['optionLabel'] = nameKey;
+    field.props['optionValue'] = 'userId';
 
-  field.props['optionsArr'] = this.lookupsData?.clientGroup?.result ?? [];
-  field.props['optionLabel'] = nameKey;                
-
-  if (this.formlyModel?.clientGroupId) {
-    field.props['selectedObj'] = this.setClientGroupValue();
+    if (this.formlyModel?.introducingLawyer) {
+      field.props['selectedObj'] = this.setIntroducingLawyerValue();
+    }
   }
-}
 
-setClientGroupValue() {
-  const selected = (this.lookupsData?.clientGroup?.result ?? []).find(
-    (obj: any) => obj.id == this.formlyModel?.clientGroupId
-  );
-  if (!selected) return null;
+  getClientGroupOptions() {
+    const field: FieldTypeConfig = findField(
+      this.formlyFields,
+      'clientGroupId',
+    );
+    if (!field) return;
 
-  const nameKey =
-    this._languageService.getSelectedLanguage() === 'en' ? 'nameEn' : 'nameAr';
+    const nameKey =
+      this._languageService.getSelectedLanguage() === 'en'
+        ? 'nameEn'
+        : 'nameAr';
 
-  return {
-    label: selected[nameKey] ?? selected.name ?? '',
-    value: selected.id,
-  };
-}
+    field.props['optionsArr'] = this.lookupsData?.clientGroup?.result ?? [];
+    field.props['optionLabel'] = nameKey;
+
+    if (this.formlyModel?.clientGroupId) {
+      field.props['selectedObj'] = this.setClientGroupValue();
+    }
+  }
+
+  setClientGroupValue() {
+    const selected = (this.lookupsData?.clientGroup?.result ?? []).find(
+      (obj: any) => obj.id == this.formlyModel?.clientGroupId,
+    );
+    if (!selected) return null;
+
+    const nameKey =
+      this._languageService.getSelectedLanguage() === 'en'
+        ? 'nameEn'
+        : 'nameAr';
+
+    return {
+      label: selected[nameKey] ?? selected.name ?? '',
+      value: selected.id,
+    };
+  }
 
   setClientTypeField() {
     const field: FieldTypeConfig = findField(this.formlyFields, 'clientTypeId');
     if (!field) return;
 
     field.props['optionsArr'] = [
-      { label: this._languageService.getTransValue('clients.individual'), value: 1 },
-      { label: this._languageService.getTransValue('clients.organization'), value: 2 },
+      {
+        label: this._languageService.getTransValue('clients.individual'),
+        value: 1,
+      },
+      {
+        label: this._languageService.getTransValue('clients.organization'),
+        value: 2,
+      },
     ];
 
     if (this.formlyModel?.clientTypeId) {

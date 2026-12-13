@@ -70,8 +70,8 @@ export class AppComponent implements OnInit, OnDestroy {
     const token = this._authService.getAccessToken();
     if (!token) return;
 
+
     const alreadyLoaded = this._permissionService.getUserPermissions().length > 0;
-    if (alreadyLoaded) return;
 
     this._apiService.get<any>(Auth_API.auth.me).subscribe({
       next: (res: any) => {
@@ -79,6 +79,7 @@ export class AppComponent implements OnInit, OnDestroy {
         const me = res?.result ?? res?.data;
 
         if (!ok || !me) {
+          if (alreadyLoaded) return;
           console.warn('⚠️ /me returned no valid data — clearing session');
           this._authService.logout();
           return;

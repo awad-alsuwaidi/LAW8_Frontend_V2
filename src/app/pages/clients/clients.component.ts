@@ -119,7 +119,9 @@ export class ClientsComponent implements OnInit, OnDestroy {
           if (this.filterOptions.searchTerm) {
             params.searchTerm = this.filterOptions.searchTerm;
           }
-          params.isActive = !isInactive;
+          if (!this.isPortal) {
+            params.isActive = !isInactive;
+          }
 
           return this._apiService.get(API_Config.client.get, params);
         }),
@@ -128,13 +130,15 @@ export class ClientsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => this.handleResponse(res),
         error: (err) => {
-          console.error('❌ fetch clients failed:', err);
+          console.error('fetch clients failed:', err);
           this.isLoading = false;
           this.isFirstLoad = false;
         },
       });
 
-    if (this._router.url.includes('inactive')) {
+    if (this.isPortal) {
+      this.titleKey = 'menu.clientportal';
+    } else if (this._router.url.includes('inactive')) {
       this.titleKey = this.isInhouse
         ? 'clients.inactiveEntities'
         : 'clients.inactiveClients';
@@ -180,10 +184,18 @@ export class ClientsComponent implements OnInit, OnDestroy {
       const isInactive = this._router.url.includes('inactive');
 
       this._router.navigate(
-        [isInactive ? '/clients/inactive/view' : '/clients/view', selectedId],
+        [isInactive ? '/clients/inactive/view' : `${this.basePath}/view`, selectedId],
         { replaceUrl: true },
       );
     }
+  }
+
+  get basePath(): string {
+    return this.isPortal ? '/portal' : '/clients';
+  }
+
+  get isPortal(): boolean {
+    return this._router.url.startsWith('/portal');
   }
 
   getData(): void {

@@ -1,6 +1,5 @@
 export const Matters_API = {
   matters: {
-    // ============ NEW ============
     get: 'Matters',
     create: 'Matters',
     update: 'Matters',
@@ -17,11 +16,6 @@ export const Matters_API = {
     getPartiesByMatterId: 'Law_MattParties/GetMatterPartiesById',
     importentMatter: 'Matters',
     sendMatterToSAP: 'Settings/general/send-matter-to-sap',
-    claim: 'Matters',                         
-
-    // ============ V1 (شغالة) ============
-    delete: 'Law_Matter/Delete',
-    uploadLogo: 'Law_Matter/UploadLogo',
-    updateGeneral: 'Law_Matter/UpdateGeneral',
+    claim: 'Matters',
   },
 };
