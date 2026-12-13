@@ -313,7 +313,7 @@ export class Menu {
           icon: 'icon-omega-circle',
           label: 'menu.clientportal',
           route: '/portal',
-          permission: 'ClientPortal',
+          // permission: 'ClientPortal',
           activeMatchers: [
             /^\/portal\/.*/,
             /^\/portal\/view\/[^/]+$/,
