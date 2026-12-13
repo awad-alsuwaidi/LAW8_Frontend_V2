@@ -318,7 +318,6 @@ export class LoginComponent extends FormBaseClass implements OnInit {
       {
         fieldGroupClassName: 'flex flex-col gap-8',
         fieldGroup: [
-          //  TEMP
           {
             key: 'tenantSubdomain',
             type: 'input',
@@ -348,6 +347,7 @@ export class LoginComponent extends FormBaseClass implements OnInit {
               placeholder: 'auth.passwordPlaceholder',
               required: true,
               feedback: false,
+              toggleMask: false,
             },
           },
           {

@@ -35,8 +35,8 @@ export class SidebarComponent implements OnInit, AfterViewInit {
   _router = inject(Router);
   _appConfigService = inject(AppConfigService);
   _authService = inject(AuthService);
-  _apiService = inject(ApiService);                 // ← جديد
-  _unsubscribe = inject(UnsubscribeService);        // ← جديد
+  _apiService = inject(ApiService);                 
+  _unsubscribe = inject(UnsubscribeService);       
 
   showLink8Dialog = false;
   showMessageDialog = false;

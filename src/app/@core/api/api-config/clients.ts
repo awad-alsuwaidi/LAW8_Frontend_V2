@@ -1,19 +1,3 @@
-// export const Clients_API = {
-//   client: {
-//     get:'ClientV2/GetActiveList', //'Client/GetList',
-//     getById: 'ClientV2/GetById',
-//     create: 'ClientV2/Create',
-//     update: 'ClientV2/Update',
-//     getOrNewClientCode:"ClientV2/GetClientCodeorNewClient",
-//     // createIntake: '/CreateClientIntake',
-//     activationClient:'ClientV2/Activation',
-//   },
-//   clientInActiveList:{
-//     get:"ClientV2/GetInActiveList"
-
-//   }
-// };
-
 export const Clients_API = {
   client: {
     get: 'Clients',
@@ -47,15 +31,5 @@ export const Clients_API = {
 
   usersLookup: {
     get: 'users/lookup',
-  },
-};
-
-export const Clients_Contact_API = {
-  clientsContact: {
-    get: 'Contacts',
-    getById: 'Contacts',
-    create: 'Contacts',
-    update: 'Contacts',
-    delete: 'Contacts',
   },
 };

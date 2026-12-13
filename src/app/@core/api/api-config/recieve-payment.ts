@@ -6,7 +6,6 @@ export const RecievePayment_API = {
     update: 'Payments/Update',
     getById: 'Payments/GetById',
     getOrNewRandomReceipt: 'Payments/CreateRandomReceipt',
-    ///////////////////////////
     getOpenInvoices: 'Payments/open-invoices',
     receive: '/Payments/receive',
   },

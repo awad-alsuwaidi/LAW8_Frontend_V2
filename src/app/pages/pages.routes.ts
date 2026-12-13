@@ -153,8 +153,10 @@ export const PAGES_ROUTES: Routes = [
   },
   {
     path: 'portal',
+    loadComponent: () =>
+      import('./clients/clients.component').then((m) => m.ClientsComponent),
     loadChildren: () =>
-      import('./clientPortal/portal.routes').then((mod) => mod.PORTAL_ROUTES),
+      import('./clients/clients.routes').then((m) => m.clientsRoutes),
   },
   {
     path: 'users/view-list/:userIdentifier',

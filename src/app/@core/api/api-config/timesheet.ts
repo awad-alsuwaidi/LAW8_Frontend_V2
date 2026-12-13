@@ -1,29 +1,5 @@
-// export const Timesheet_API = {
-//   "timesheet":{
-//   //  "get":"TimeSheet/GetList",
-//       "get":"TimeSheet/GetListForMatterById",
-//       "getList":"TimeSheet/GetListTimeSheet",
-//       "getById":"TimeSheet/GetByIdTimeSheet",
-//       "getTempTimeSheet":"/GetTempTimeSheet/?empCode=",
-//       "getClientNameByMatterId":"AppLookup/GetClientNameByMatterIdLookup",
-//       "getRateFromLawyerIdAndMatterId":"AppLookup/GetClientNameAndRateByMatterId",
-//       "getDraftTimeSheet":"TimeSheet/GetListWithoutPag",
-//       "create":"TimeSheet/SubmitTemps",
-//       "createe":"TimeSheet/Create",
-//       "update":"TimeSheet/Update",
-//       "deleteList":"TimeSheet/DeleteTimeSheet",
-//       "delete":"TimeSheet/Delete",
-//       "updateList":"TimeSheet/UpdateRowTimeSheet",
-//   }
-
-// }
-
-// =====================================================
-// Timesheet_API  —  LAW8 · Phase 10
-// =====================================================
 export const Timesheet_API = {
   timesheet: {
-    // =============== NEW ===============
     lookups: 'lookups',
     users: 'MatterTimesheet/users',
     taskCodesByMatter: 'MatterTimesheet/task-codes',
@@ -48,7 +24,6 @@ export const Timesheet_API = {
     delete: 'TimeSheet/Delete',
     deleteList: 'TimeSheet/DeleteTimeSheet',
     getRateFromLawyerIdAndMatterId: 'AppLookup/GetClientNameAndRateByMatterId',
-    getClientNameByMatterId: 'AppLookup/GetClientNameByMatterIdLookup',
     getTempTimeSheet: '/GetTempTimeSheet/?empCode=',
     get: 'TimeSheet/GetListForMatterById',
   },

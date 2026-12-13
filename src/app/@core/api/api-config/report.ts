@@ -1,41 +1,13 @@
-// export const Report_API = {
-//   report: {
-//     get: 'Report/TestReportArr',
-//     // create:'Law_MatterActivity/GetMatterActivityReport'
-//     create: 'ReportsDev/MattersActivitesReport',
-//     // create:'Law_MatterActivity/GetMatterActivityForReport'
-//   },
-//   matterReport: {
-//     create: 'ReportsDev/MattersReport',
-//   },
-//     clientsReport: {
-//     create: 'ReportsDev/clientsReport',
-//   },
-//   utilizationReport: {
-//     create: 'ReportsDev/UtilizationReport',
-//   },
-//   ProductivityReport: {
-//     create: 'ReportsDev/ProductivityReport',
-//   },
-//   timesheetReport: {
-//     // create:'TimeSheet/GetTimeSheetReport'
-//     create: 'ReportsDev/TimeSheetReport',
-//   },
-//     arReport: {
-//     create: 'ReportsDev/AgingReportPrint',
-//   },
-// };
-
 export const Report_API = {
   activitiesReport: {
     export: 'Reports/activities/export',
     list: 'Reports/activities',
-    create: 'Reports/activities/export', // @deprecated
+    create: 'Reports/activities/export',
   },
   agingReport: {
     export: 'Reports/aging/export',
     list: 'Reports/aging',
-    create: 'Reports/aging/export', // @deprecated
+    create: 'Reports/aging/export',
   },
   appealDeadlinesReport: {
     export: 'Reports/appeal-deadlines/export',
