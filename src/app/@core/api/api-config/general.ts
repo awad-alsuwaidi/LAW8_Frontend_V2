@@ -41,7 +41,7 @@ export const General_API = {
     getUsersLookupForReports: 'users/lookup?isLawyer=true',
     getMattersForReport: 'Matters',
     Payments: 'Payments',
-    getBillingTempletsList: 'lookups/billing-templates',
+    getBillingTempletsList: 'billing-templates',
     getLawyerShort: 'users/lookup?isLawyer=true',
 
     // ============ V1 (ال شغال حاليا) ============
