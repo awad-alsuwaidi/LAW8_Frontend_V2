@@ -72,13 +72,17 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
       ) || this.items[0];
   }
 
+  private currentUserId?: string;
+
   getUser(userIdentifier: string) {
     if (!userIdentifier) return;
-        this._userDetailsService
+    this.currentUserId = userIdentifier;
+    this._userDetailsService
       .getUserById(userIdentifier)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: any) => {
+          if (this.currentUserId !== userIdentifier) return;
           const body = res?.data ?? res?.result ?? res;
           if (body) {
             this.user = { ...body };

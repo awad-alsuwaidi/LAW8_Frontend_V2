@@ -56,7 +56,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: false }"
                 [ngClass]="
-                  client.isActive === false
+                  client.isActive === false && !_router.url.includes('inactive')
                     ? 'bg-red-50 border-red-300'
                     : 'border-white'
                 "

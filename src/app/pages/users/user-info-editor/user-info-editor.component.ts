@@ -149,6 +149,7 @@ export class UserInfoEditorComponent
     this.isLoading = true;
     this._userDetailsService.getUserById(userId).subscribe({
       next: (res: any) => {
+        if (this.lastLoadedUserId !== userId) return;
         this.isLoading = false;
         const userData = res?.data ?? res?.result ?? res;
         if (userData) {
