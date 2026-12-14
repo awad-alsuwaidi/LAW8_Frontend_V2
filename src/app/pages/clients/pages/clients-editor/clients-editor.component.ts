@@ -172,8 +172,6 @@ export class ClientsEditorComponent implements OnInit {
     } else if (v.profileImagePath) {
     }
 
-    console.log('📤 FormData ready for submission');
-
     const url = this.clientIdentifier
       ? `${API_Config.client.update}/${this.clientIdentifier}`
       : API_Config.client.create;
@@ -217,6 +215,16 @@ export class ClientsEditorComponent implements OnInit {
       });
 
     this._toggleFormService.updateToggleEdit(true);
+  }
+
+  onCancel(): void {
+    if (this.clientIdentifier) {
+      this._router.navigate(['/clients/view', this.clientIdentifier], {
+        replaceUrl: true,
+      });
+    } else {
+      this._router.navigate(['/clients']);
+    }
   }
 
   onSuccess(client: any) {

@@ -5,7 +5,7 @@ import { BehaviorSubject } from 'rxjs';
   providedIn: 'root',
 })
 export class ClientService {
-  private refreshData: WritableSignal<boolean> = signal<boolean>(false);
+  private refreshData: WritableSignal<number> = signal<number>(0);
   private client: WritableSignal<any> = signal<any>({});
 
   client$ = new BehaviorSubject({});
@@ -20,13 +20,13 @@ export class ClientService {
   updateClient(value: any) {
     this.client.update(() => value);
   }
-
+  
   getRefreshData() {
     return this.refreshData();
   }
 
   updateRefreshData(value: boolean) {
-    this.refreshData.update(() => value);
+    if (value) this.refreshData.update((n) => n + 1);
   }
   getClientCode(): string {
     return this._clientCode();

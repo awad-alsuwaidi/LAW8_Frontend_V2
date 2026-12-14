@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  untracked,
   ViewChild,
 } from '@angular/core';
 import { SharedEmptySectionComponent } from 'src/app/@shared/components/shared-empty-section/shared-empty-section.component';
@@ -81,10 +82,17 @@ export class ClientsComponent implements OnInit, OnDestroy {
   isSmallScreen = signal(false);
   titleKey = '';
 
+  private lastRefreshRequest = this._clientService.getRefreshData();
+  private keepSelectionOnNextLoad = false;
+
   refreshData = effect(() => {
-    if (this._clientService.getRefreshData()) {
+    const request = this._clientService.getRefreshData();
+    if (request === this.lastRefreshRequest) return;
+    this.lastRefreshRequest = request;
+    untracked(() => {
+      this.keepSelectionOnNextLoad = true;
       this.triggerRefresh();
-    }
+    });
   });
 
   emptyConfig: EmptyConfig = {
@@ -130,7 +138,7 @@ export class ClientsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: any) => this.handleResponse(res),
         error: (err) => {
-          console.error('fetch clients failed:', err);
+          console.error('❌ fetch clients failed:', err);
           this.isLoading = false;
           this.isFirstLoad = false;
         },
@@ -169,6 +177,18 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.totalCount = body?.totalCount ?? 0;
     this.isLoading = false;
     this.isFirstLoad = false;
+
+    const keepSelection = this.keepSelectionOnNextLoad;
+    this.keepSelectionOnNextLoad = false;
+
+    const viewedId = this._router.url.match(/\/(?:view|update)\/([^/?#]+)/)?.[1];
+    if (
+      keepSelection &&
+      viewedId &&
+      this.data.some((c: any) => String(c.id) === viewedId)
+    ) {
+      return;
+    }
 
     if (this.data.length > 0) {
       let selectedClient = this.data[0];

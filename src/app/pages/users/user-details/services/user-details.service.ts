@@ -1,5 +1,5 @@
 import { Injectable, signal, WritableSignal } from '@angular/core';
-import { Observable, shareReplay } from 'rxjs';
+import { finalize, Observable, shareReplay } from 'rxjs';
 import { ApiService } from 'src/app/@core/api/api.service';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 
@@ -25,9 +25,14 @@ export class UserDetailsService {
       const request$ = this._apiService
         .get(`${API_Config.users.getById}/${id}`)
         .pipe(
-          shareReplay(1) 
+          finalize(() => {
+            if (this.userRequests.get(id) === request$) {
+              this.userRequests.delete(id);
+            }
+          }),
+          shareReplay(1),
         );
-      
+
       this.userRequests.set(id, request$);
     }
     
