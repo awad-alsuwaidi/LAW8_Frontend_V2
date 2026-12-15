@@ -87,7 +87,6 @@ export class ClientsDetailsComponent implements OnInit, OnDestroy {
         },
       },
 
-      // after add matter طه طه طاااهااا
       {
         label: this._languageService.getTransValue('clients.relatedMatters'),
         command: () => {
@@ -207,9 +206,10 @@ export class ClientsDetailsComponent implements OnInit, OnDestroy {
     this.confirmationRef.onClose.subscribe({
       next: (res) => {
         if (res) {
-          this._clientService.updateRefreshData(true);
-
-          this._router.navigate(['../../'], { relativeTo: this._route });
+          this._clientService.updateRefreshData(true, true);
+          if (this._router.url.startsWith('/clients/details')) {
+            this._router.navigate(['/clients']);
+          }
         }
       },
     });

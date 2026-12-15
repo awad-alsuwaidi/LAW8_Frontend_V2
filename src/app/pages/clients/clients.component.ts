@@ -84,13 +84,16 @@ export class ClientsComponent implements OnInit, OnDestroy {
 
   private lastRefreshRequest = this._clientService.getRefreshData();
   private keepSelectionOnNextLoad = false;
+  private externalRefreshPending = false;
 
   refreshData = effect(() => {
     const request = this._clientService.getRefreshData();
     if (request === this.lastRefreshRequest) return;
     this.lastRefreshRequest = request;
     untracked(() => {
-      this.keepSelectionOnNextLoad = true;
+      this.externalRefreshPending = true;
+      this.keepSelectionOnNextLoad =
+        !this._clientService.shouldRefreshSelectFirst();
       this.triggerRefresh();
     });
   });
@@ -179,7 +182,9 @@ export class ClientsComponent implements OnInit, OnDestroy {
     this.isFirstLoad = false;
 
     const keepSelection = this.keepSelectionOnNextLoad;
+    const externalRefresh = this.externalRefreshPending;
     this.keepSelectionOnNextLoad = false;
+    this.externalRefreshPending = false;
 
     const viewedId = this._router.url.match(/\/(?:view|update)\/([^/?#]+)/)?.[1];
     if (
@@ -207,6 +212,11 @@ export class ClientsComponent implements OnInit, OnDestroy {
         [isInactive ? '/clients/inactive/view' : `${this.basePath}/view`, selectedId],
         { replaceUrl: true },
       );
+    } else if (externalRefresh && /\/(?:view|update)\//.test(this._router.url)) {
+      const isInactive = this._router.url.includes('inactive');
+      this._router.navigate([isInactive ? '/clients/inactive' : this.basePath], {
+        replaceUrl: true,
+      });
     }
   }
 
