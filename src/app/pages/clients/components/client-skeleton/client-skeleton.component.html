@@ -32,10 +32,12 @@
     <div class="col-span-4">
         <div class="flex justify-between items-center mb-2">
             <p-skeleton height="2rem" width="20rem" />
+            @if (!hideActions) {
             <div class="flex gap-2">
                 <p-skeleton width="10rem" height="3rem" borderRadius="16px" />
                 <p-skeleton width="10rem" height="3rem" borderRadius="16px" />
             </div>
+            }
         </div>
         <p-skeleton height="2.5rem" width="100%" styleClass="mb-2"/>
         @for (item of [].constructor(2); track $index) {

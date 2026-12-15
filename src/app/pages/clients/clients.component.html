@@ -10,7 +10,7 @@
   <router-outlet />
 } @else {
   @if (isLoading && isFirstLoad) {
-    <app-client-skeleton></app-client-skeleton>
+    <app-client-skeleton [hideActions]="isPortal"></app-client-skeleton>
   } @else {
     @if (data.length === 0 && !searchText) {
       <app-shared-empty-section [emptyConfig]="emptyConfig" />
