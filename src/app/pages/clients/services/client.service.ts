@@ -20,13 +20,21 @@ export class ClientService {
   updateClient(value: any) {
     this.client.update(() => value);
   }
-  
+
   getRefreshData() {
     return this.refreshData();
   }
 
-  updateRefreshData(value: boolean) {
-    if (value) this.refreshData.update((n) => n + 1);
+  updateRefreshData(value: boolean, selectFirst = false) {
+    if (!value) return;
+    this.refreshSelectsFirst = selectFirst;
+    this.refreshData.update((n) => n + 1);
+  }
+
+  private refreshSelectsFirst = false;
+
+  shouldRefreshSelectFirst(): boolean {
+    return this.refreshSelectsFirst;
   }
   getClientCode(): string {
     return this._clientCode();
