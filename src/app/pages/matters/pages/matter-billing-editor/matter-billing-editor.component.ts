@@ -223,6 +223,8 @@ export class MatterBillingEditorComponent
             explanationId: payload.disbursementExplanation ?? null,
             salesTaxOnDisbursement: payload.expensesTaxRate ?? null,
             salesTaxOnFees: payload.feesTaxRate ?? null,
+
+            billingClaimAmount: payload.claimAmount ?? this.claimAmount ?? 0,
           };
 
           this.originalModel = { ...mappedModel, isDefault: payload.isDefault };
@@ -252,9 +254,12 @@ export class MatterBillingEditorComponent
 
     const field = this.findFieldByKey('defaultTaskTypeId');
     if (field) {
-      field.props.optionsArr = getOptionsArray(filteredTasks, 'id', 'nameEn'); // أو nameAr
+      field.props.optionsArr = getOptionsArray(filteredTasks, 'id', 'nameEn');
     }
   }
+
+
+  private claimAmount: number | null = null;
 
   private loadClaimAmount(): void {
     if (!this.matterIdentifier) return;
@@ -270,6 +275,7 @@ export class MatterBillingEditorComponent
               ? payload
               : (payload?.claimAmount ?? payload?.amount ?? 0);
 
+          this.claimAmount = amount;
           this.formlyModel = {
             ...this.formlyModel,
             billingClaimAmount: amount,
@@ -387,6 +393,11 @@ export class MatterBillingEditorComponent
       taxesEnabled: m.isTaxes === true,
       feesTaxRate: m.salesTaxOnFees ?? null,
       expensesTaxRate: m.salesTaxOnDisbursement ?? null,
+
+      claimAmount:
+        m.billingClaimAmount === '' || m.billingClaimAmount == null
+          ? null
+          : Number(m.billingClaimAmount),
     };
 
     const url = `${API_Config.matterBilling.base}/${this.matterIdentifier}`;
@@ -405,7 +416,9 @@ export class MatterBillingEditorComponent
               res?.message || 'Updated successfully',
             );
             this.viewMode();
-            this.getMatterBillingById(); // reload
+            this.claimAmount = payload.claimAmount;
+            this.getMatterBillingById();
+            this.loadClaimAmount(); 
           } else {
             this._toastrNotifiService.displayError(
               res?.message || 'Update failed',

@@ -244,19 +244,6 @@ export function matterBillingEditorFieldsConfig(
               field.model?.billingTypeId != 1 || !field.model?.billingTypeId,
           },
         },
-        // {
-        //   type: 'input',
-        //   key: 'billingClaimAmount',
-        //   className: 'col-span-1',
-        //   defaultValue: 0,
-        //   props: {
-        //     label: THIS._languageService.getTransValue('matters.claimAmount'),
-        //     type: 'number',
-        //     optionsArr: [],
-        //     loading: false,
-        //   },
-        //   expressions: { 'props.readonly': 'formState.readonly' },
-        // },
         {
           type: 'input',
           key: 'billingClaimAmount',
@@ -265,7 +252,6 @@ export function matterBillingEditorFieldsConfig(
           props: {
             label: THIS._languageService.getTransValue('matters.claimAmount'),
             type: 'number',
-            readonly: true,
           },
           expressions: { 'props.readonly': 'formState.readonly' },
         },

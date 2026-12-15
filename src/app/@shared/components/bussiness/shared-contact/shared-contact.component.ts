@@ -80,6 +80,15 @@ export class SharedContactComponent implements OnInit, OnDestroy {
   });
 
   emptyConfig?: EmptyConfig;
+
+  get isPortal(): boolean {
+    return this._router.url.startsWith('/portal');
+  }
+
+  get canAddContact(): boolean {
+    return !this._router.url.includes('matters/inactive') && !this.isPortal;
+  }
+
   ngOnInit(): void {
     this.routeData = this._route.snapshot.data;
 
@@ -99,7 +108,7 @@ export class SharedContactComponent implements OnInit, OnDestroy {
       addPermission: this.routeData['addPermission'],
     };
 
-    if (!this._router.url.includes('matters/inactive')) {
+    if (this.canAddContact) {
       this.emptyConfig.addButton = {
         label: this._languageService.getTransValue('clients.addNewContact'),
         command: () => this.onOpenContactEditor(),

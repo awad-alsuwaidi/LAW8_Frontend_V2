@@ -15,15 +15,17 @@
     <div class="flex gap-2 max-sm:hidden">
 
 
+        @if (!isPortal) {
         <app-shared-button
             [label]="(_router.url.includes('inactive') ? 'matters.activate' : 'matters.deactivate') | translate"
             [requiredPermission]="_router.url.includes('inactive') ? 'Activate_InactiveClient' : 'Deactivate_Client'"
             [styleClass]="'border border-grey500 text-grey500 !text-sm !py-1 !font-medium !leading-8 hover:border-primary hover:text-primary'"
             (onClick)="toggleStatus()" />
+        }
 
 
 
-@if(!_router.url.includes('inactive')){
+@if(!_router.url.includes('inactive') && !isPortal){
   <app-shared-button 
     [label]="'clients.edit'|translate" 
     [requiredPermission]="'Update_Client'"
@@ -32,7 +34,7 @@
     (onClick)="onGoToEdit()" />
 }
     </div>
-    <div class="md:hidden">
+    <div class="md:hidden" [class.!hidden]="isPortal">
         <p-menu #menu [model]="menuItems" [popup]="true" />
         <app-shared-button [icon]="'icon-more-square text-grey500 !text-base'" [styleClass]="'!py-1 !px-0'"
             (onClick)="menu.toggle($event)" />

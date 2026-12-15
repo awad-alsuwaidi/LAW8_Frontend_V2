@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { SkeletonModule } from 'primeng/skeleton';
 
 @Component({
@@ -9,5 +9,5 @@ import { SkeletonModule } from 'primeng/skeleton';
   styleUrl: './client-skeleton.component.scss'
 })
 export class ClientSkeletonComponent {
-
+  @Input() hideActions = false;
 }

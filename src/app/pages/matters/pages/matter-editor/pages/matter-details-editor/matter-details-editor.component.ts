@@ -278,8 +278,8 @@ getMatterById(matterIdentifier: number) {
           law_ResponsibleLaywerId: r.responsibleLawyerId,
           law_ClientIntroducingId: r.clientIntroducingUserId,
           law_MatterIntroducingLawyerId: r.matterIntroducingLawyerUserId,
-          openDate: r.openDate ? new Date(r.openDate) : null,
-          closeDate: r.closeDate ? new Date(r.closeDate) : null,
+          openDate: this.parseDateOnly(r.openDate),
+          closeDate: this.parseDateOnly(r.closeDate),
           law_AssignedLaywerList: Array.isArray(r.assignedLawyerIds)
             ? r.assignedLawyerIds
             : Array.isArray(r.assignedLawyers)
@@ -693,6 +693,24 @@ private resolveLogoPayload(logo: unknown): string | undefined {
     this._router.navigate(['/matters']);
   }
 
+  private toDateOnly(value: any): string | null {
+    if (!value) return null;
+    const d = value instanceof Date ? value : this.parseDateOnly(value);
+    if (!d || isNaN(d.getTime())) return null;
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${mm}-${dd}`;
+  }
+
+  private parseDateOnly(value: any): Date | null {
+    if (!value) return null;
+    if (value instanceof Date) return value;
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+    if (match) return new Date(+match[1], +match[2] - 1, +match[3]);
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
   override onSubmit(): void {
     if (this.formly.invalid) {
       const text = this._languageService.getTransValue(
@@ -730,8 +748,8 @@ private resolveLogoPayload(logo: unknown): string | undefined {
       wordMark: m.wordMark,
       isCaseSensitive: m.isCaseSensitive,
       trademarkLogo: this.resolveLogoPayload(m.logoFileBase64),
-      openDate: m.openDate,
-      closeDate: m.closeDate,
+      openDate: this.toDateOnly(m.openDate),
+      closeDate: this.toDateOnly(m.closeDate),
       responsibleLawyerId: m.law_ResponsibleLaywerId,
       clientIntroducingUserId: m.law_ClientIntroducingId,
       matterIntroducingLawyerUserId: m.law_MatterIntroducingLawyerId,

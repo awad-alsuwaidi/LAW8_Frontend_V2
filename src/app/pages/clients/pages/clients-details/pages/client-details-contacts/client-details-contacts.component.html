@@ -1,9 +1,11 @@
 <div class="flex justify-between mb-4">
     <p class="font-poppins font-medium text-sm text-grey500 leading-9">{{contacts.length}} records</p>
+    @if (!isPortal) {
     <app-shared-button [icon]="'icon-add-circle text-primary !text-2xl '" [label]="'clients.addContact' | translate" [requiredPermission]="'Add_ClientContact'"
-        [styleClass]=" 
+        [styleClass]="
       'flex text-blue600  !text-sm !py-1 !px-0 !font-medium !leading-8'
     " (onClick)="onOpenContactEditor()" />
+    }
 </div>
 
 @for(contact of contacts;track contact.id){
