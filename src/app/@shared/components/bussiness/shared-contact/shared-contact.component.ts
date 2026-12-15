@@ -81,9 +81,12 @@ export class SharedContactComponent implements OnInit, OnDestroy {
 
   emptyConfig?: EmptyConfig;
 
+  get isPortal(): boolean {
+    return this._router.url.startsWith('/portal');
+  }
+
   get canAddContact(): boolean {
-    const url = this._router.url;
-    return !url.includes('matters/inactive') && !url.startsWith('/portal');
+    return !this._router.url.includes('matters/inactive') && !this.isPortal;
   }
 
   ngOnInit(): void {
