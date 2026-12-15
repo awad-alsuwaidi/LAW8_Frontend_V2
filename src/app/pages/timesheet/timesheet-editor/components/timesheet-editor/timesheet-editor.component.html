@@ -198,7 +198,7 @@
         >
           <ng-template pTemplate="header">
             <tr class="bg-grey100 text-grey700 text-sm font-semibold">
-              <th class="p-3 text-center w-10"><p-tableHeaderCheckbox /></th>
+              <th class="p-3 text-center w-10">@if (hasRowsWithData) {<p-tableHeaderCheckbox />}</th>
               @for (col of columns; track $index) {
                 <th [ngStyle]="col?.style" class="p-3 border-b border-grey200">
                   {{ col.header | translate }}
@@ -233,7 +233,7 @@
             >
               <!-- Checkbox -->
               <td class="text-center px-2 py-3">
-                @if (rowIndex !== getFormArray.length - 1) {
+                @if (rowHasData(rowIndex)) {
                   <p-tableCheckbox [value]="rowData"></p-tableCheckbox>
                 }
               </td>
@@ -307,6 +307,7 @@
                     #description
                     rows="4"
                     (focus)="onExplanationFocus(rowIndex)"
+                    (input)="onDescriptionInput(rowIndex)"
                     class="w-full p-2 pl-2 rounded-md border border-gray-300 focus:border-primary focus:ring-primary resize-y"
                     formControlName="description"
                   ></textarea>
@@ -513,7 +514,7 @@
         >
           <ng-template pTemplate="header">
             <tr class="bg-grey100 text-grey700 text-sm font-semibold">
-              <th class="p-3 text-center w-10"><p-tableHeaderCheckbox /></th>
+              <th class="p-3 text-center w-10">@if (hasRowsWithData) {<p-tableHeaderCheckbox />}</th>
               @for (col of listColumns; track $index) {
                 <th [ngStyle]="col?.style" class="p-3 border-b border-grey200">
                   {{ col.header | translate }}
@@ -559,7 +560,7 @@
               }"
             >
               <td class="text-center px-2 py-3">
-                @if (rowIndex !== getFormArray.length - 1) {
+                @if (rowHasData(rowIndex)) {
                   <p-tableCheckbox [value]="rowData"></p-tableCheckbox>
                 }
               </td>
@@ -649,6 +650,7 @@
                     #description
                     rows="4"
                     (focus)="onExplanationFocus(rowIndex)"
+                    (input)="onDescriptionInput(rowIndex)"
                     class="w-full p-2 pl-2 rounded-md border border-gray-300 focus:border-primary focus:ring-primary resize-y"
                     formControlName="description"
                   ></textarea>

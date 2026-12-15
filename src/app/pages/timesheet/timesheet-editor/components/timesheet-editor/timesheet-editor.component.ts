@@ -12,6 +12,7 @@ import {
   ViewChildren,
 } from '@angular/core';
 import {
+  AbstractControl,
   FormArray,
   FormBuilder,
   FormsModule,
@@ -696,8 +697,17 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
           this.updateLocalSummary();
         }
       }
-      this.addRow();
     }
+  }
+
+  onDescriptionInput(rowIndex: number): void {
+    if (rowIndex !== this.getFormArray.length - 1) return;
+
+    const row = this.getFormArray.at(rowIndex);
+    if (!row?.get('matterId')?.value) return;
+    if (!String(row.get('description')?.value ?? '').trim()) return;
+
+    this.addRow();
   }
 
   hideRow(event: Event | null, index: number): void {
@@ -747,7 +757,7 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
       const id = row.get('id')?.value;
 
       if (!id) {
-        this.loadDrafts();
+        this.removeRowLocally(row);
         this._toastrNotifiService.displaySuccess('Row removed.');
       } else {
         this._apiService
@@ -756,7 +766,7 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
           .subscribe({
             next: (res: any) => {
               if (this.isOk(res)) {
-                this.loadDrafts();
+                this.removeRowLocally(row);
                 this._toastrNotifiService.displaySuccess(
                   'Deleted successfully',
                 );
@@ -773,6 +783,22 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
           });
       }
     });
+  }
+
+
+  private removeRowLocally(row: AbstractControl): void {
+    const index = this.getFormArray.controls.indexOf(row);
+    if (index === -1) return;
+
+    const uid = row.get('_uid')?.value;
+    this.getFormArray.removeAt(index);
+    this.selectedRows = this.selectedRows.filter((r: any) => r._uid !== uid);
+
+    this.ensureTrailingEmpty();
+    this.reindexRows();
+    this.taskCodesByRow = {};
+    this.preloadTaskCodes();
+    this.updateLocalSummary();
   }
 
   trackByUid(index: number, item: any): number {
@@ -1042,8 +1068,21 @@ private buildBatchItems(isSubmit: boolean): BatchRowPayload[] {
       });
   }
 
+  rowHasData(rowIndex: number): boolean {
+    if (rowIndex === this.getFormArray.length - 1) return false;
+    const v = this.getFormArray.at(rowIndex)?.value;
+    if (!v || v.hidden) return false;
+    return !!(v.id || v.matterId || String(v.description ?? '').trim());
+  }
+
+  get hasRowsWithData(): boolean {
+    return this.getFormArray.controls.some((_, i) => this.rowHasData(i));
+  }
+
   onHeaderCheckboxToggle(e: any): void {
-    const rows = this.getFormArray.value.slice(0, -1);
+    const rows = this.getFormArray.value.filter((_: any, i: number) =>
+      this.rowHasData(i),
+    );
     this.selectedRows = e.checked ? [...rows] : [];
   }
 
