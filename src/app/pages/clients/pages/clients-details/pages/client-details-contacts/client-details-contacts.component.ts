@@ -164,6 +164,11 @@ export class ClientDetailsContactsComponent implements OnInit, OnDestroy {
       },
     });
   }
+  
+  get isPortal(): boolean {
+    return this._router.url.startsWith('/portal');
+  }
+
   ngOnDestroy(): void {
     this._unsubscribeService.destroy();
   }

@@ -125,6 +125,10 @@ export class ClientsDetailsComponent implements OnInit, OnDestroy {
       }
     });
   }
+  
+    get isPortal(): boolean {
+    return this._router.url.startsWith('/portal');
+  }
 
   getData(): void {
     this._clientService.client$
