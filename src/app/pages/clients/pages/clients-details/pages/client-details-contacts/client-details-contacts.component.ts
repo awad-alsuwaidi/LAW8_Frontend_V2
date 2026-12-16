@@ -9,7 +9,7 @@ import { ClientDetailsContactsEditorComponent } from './client-details-contacts-
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { ApiRes } from 'src/app/@core/models/apiRes-model';
-import { ActivatedRoute, Params } from '@angular/router';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { SharedConfirmDialogComponent } from 'src/app/@shared/components/shared-confirm-dialog/shared-confirm-dialog.component';
 import { ConfirmDialogType } from 'src/app/@shared/enums/confirm-dialog-type';
@@ -60,6 +60,11 @@ export class ClientDetailsContactsComponent implements OnInit, OnDestroy {
   _unsubscribeService = inject(UnsubscribeService);
   _route = inject(ActivatedRoute);
   _toastrNotifiService = inject(ToastrNotifiService);
+  private _router = inject(Router);
+
+  get isPortal(): boolean {
+    return this._router.url.startsWith('/portal');
+  }
 
   clientId!: number;
 
@@ -164,11 +169,6 @@ export class ClientDetailsContactsComponent implements OnInit, OnDestroy {
       },
     });
   }
-  
-  get isPortal(): boolean {
-    return this._router.url.startsWith('/portal');
-  }
-
   ngOnDestroy(): void {
     this._unsubscribeService.destroy();
   }

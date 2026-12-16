@@ -179,23 +179,21 @@ export class LookupsSubMatterListComponent implements OnInit, OnDestroy {
 
   isRowLocked(row: any): boolean {
     if (this.apiConfigSelected?.values?.includes(row.id)) return true;
-    if (this.groupId === 7 && row.groupName === 'افتراضي') return true;
-    if (this.groupId === 13 && Number(row.id) === 7) return true;
-    return false;
-  }
-
-  canShowRowActions(rowData: any): boolean {
-    if (this.apiConfigSelected?.values?.includes(rowData.id)) return false;
-    if (this.groupId === 7 && rowData.groupName === 'افتراضي') return false;
-    return true;
+    return row?.isEditable === false && row?.isDeletable === false;
   }
 
   isEditDisabled(row: any): boolean {
+    if (row?.isEditable === false) return true;
     if (this.groupId !== 8) return false;
     return [1, 2, 3, 4].includes(Number(row.id));
   }
 
+  canDeleteRow(row: any): boolean {
+    return this.canDelete && row?.isDeletable !== false;
+  }
+
   openSubMatterListEditor(rowData?: any): void {
+    if (rowData && this.isEditDisabled(rowData)) return;
     const ref = this._dialogService.open(LookupsSubMatterListEditorComponent, {
       header: this._languageService.getTransValue(
         rowData ? 'lookups.editSubCategory' : 'lookups.addSubCategory',
@@ -216,6 +214,7 @@ export class LookupsSubMatterListComponent implements OnInit, OnDestroy {
   }
 
   onDelete(rowData: any): void {
+    if (!this.canDeleteRow(rowData)) return;
     this.deleteDialogRef = this._dialogService.open(
       SharedConfirmDialogComponent,
       {

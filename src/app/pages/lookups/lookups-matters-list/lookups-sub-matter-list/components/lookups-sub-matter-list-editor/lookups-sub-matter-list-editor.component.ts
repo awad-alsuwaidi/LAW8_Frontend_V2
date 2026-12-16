@@ -48,7 +48,7 @@ export class LookupsSubMatterListEditorComponent
       };
 
       if (this.groupId === 7) {
-        this.formlyModel.groupId = Number(
+        this.formlyModel.groupId = this.toGroupId(
           this.rowData.taskCodeGroupId ?? this.rowData.groupId,
         );
         this.formlyModel.isBillable = this.rowData.isBillable ?? false;
@@ -112,8 +112,11 @@ export class LookupsSubMatterListEditorComponent
   }
 
   override onSubmit(): void {
-    if (this.formly.invalid) {
+    if (this.formly.invalid || !this.hasRequiredTaskCodeFields()) {
       this.formly.markAllAsTouched();
+      this._toastrNotifiService.displayError(
+        this._languageService.getTransValue('common.pleaseFillRequiredData'),
+      );
       return;
     }
 
@@ -155,6 +158,25 @@ export class LookupsSubMatterListEditorComponent
       });
   }
 
+  private toGroupId(value: any): number | null {
+    const raw =
+      value && typeof value === 'object' ? (value.value ?? value.id) : value;
+    const id = Number(raw);
+    return raw !== null && raw !== '' && Number.isFinite(id) && id > 0
+      ? id
+      : null;
+  }
+
+  private hasRequiredTaskCodeFields(): boolean {
+    if (this.groupId !== 7) return true;
+    const model = this.formlyModel ?? {};
+    const hasGroup = this.toGroupId(model.groupId) !== null;
+    const hasInitial = String(model.initial ?? '').trim() !== '';
+    if (!hasGroup) this.formly.get('groupId')?.setErrors({ required: true });
+    if (!hasInitial) this.formly.get('initial')?.setErrors({ required: true });
+    return hasGroup && hasInitial;
+  }
+
   private buildPayload(): any {
     const model = this.formlyModel ?? {};
     const base: any = {
@@ -164,17 +186,9 @@ export class LookupsSubMatterListEditorComponent
     };
 
     if (this.groupId === 7) {
-      const groupId =
-        typeof model.groupId === 'object'
-          ? (model.groupId?.value ?? model.groupId?.id)
-          : model.groupId;
-
-      base.taskCodeGroupId = groupId;
+      base.taskCodeGroupId = this.toGroupId(model.groupId);
       base.isBillable = model.isBillable ?? false;
-
-      if (model.initial !== undefined) {
-        base.initial = model.initial;
-      }
+      base.initial = String(model.initial ?? '').trim();
     }
 
     if (this.groupId === 8) {

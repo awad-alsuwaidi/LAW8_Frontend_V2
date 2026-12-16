@@ -11,7 +11,7 @@
     </h3>
 
     <app-shared-button
-      [label]="'lookups.addSubItem' | translate"
+      [label]="(groupId === 13 ? 'newTranslations.addBillingTaskGroup' : groupId === 7 ? 'newTranslations.addBillingTaskCode' : 'lookups.addSubItem') | translate"
       [requiredPermission]="apiConfigSelected.addPermission"
       [styleClass]="
         'bg-primary text-white !px-4  !text-sm !py-1.5 !text-xs !font-medium !leading-4 h-8'
@@ -70,7 +70,7 @@
               class="cursor-pointer"
               (click)="onDelete(rowData)"
               [requiredPermission]="apiConfigSelected.deletePermission"
-              *ngIf="canDelete"
+              *ngIf="canDeleteRow(rowData)"
             >
               <i class="icon-trash text-base text-grey500"></i>
             </div>
