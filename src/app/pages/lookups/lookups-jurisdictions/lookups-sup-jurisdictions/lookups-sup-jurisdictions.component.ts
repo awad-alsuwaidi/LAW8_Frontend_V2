@@ -146,7 +146,7 @@ ngOnInit(): void {
 
   openJurisdictionEditor() {
     const ref = this._dialogService.open(LookupsJurisdictionsEditorComponent, {
-      header: this._languageService.getTransValue('lookups.editJurisdictions'),
+      header: this._languageService.getTransValue('lookups.dialogTitles.updateJurisdiction'),
       width: '40vw',
       data: { rowData: this.jurisdiction },
     });
@@ -189,8 +189,8 @@ ngOnInit(): void {
       {
         header: this._languageService.getTransValue(
           rowData
-            ? 'lookups.editSubJurisdiction'
-            : 'lookups.addSubJurisdiction',
+            ? 'lookups.dialogTitles.updateCourt'
+            : 'lookups.dialogTitles.addCourt',
         ),
         width: '40vw',
         data: { rowData, categoryId: this.jurisdictionIdentifier },

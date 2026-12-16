@@ -164,7 +164,15 @@
     "minLength3": "At least 3 characters required",
     "maxLength100": "Maximum 100 characters allowed",
     "englishLettersOnly": "Only English letters allowed",
-    "arabicLettersOnly": "Only Arabic letters allowed"
+    "arabicLettersOnly": "Only Arabic letters allowed",
+        "updateJurisdiction": "Update Jurisdiction",
+    "addCourt": "Add Court",
+    "courts": "Courts",
+    "updateMatterCategory": "Update Matter Category",
+    "addMatterType": "Add Matter Type",
+    "matterTypes": "Matter Types",
+    "addBillingTaskCode": "Add Billing Task Code",
+    "addBillingTaskGroup": "Add Billing Task Group"
   },
   "btn": {
     "signIn": "Sign In",

@@ -113,12 +113,26 @@
     "category": "Category",
     "costCenter": "Cost Center",
     "glAccountId": "GL Account",
-      "control": "Control",
-        "taskGroup": "Task Groups",
-  "createTaskGroup": "Create Task Group",
-  "updateTaskGroup": "Update Task Group",
-  "viewTaskGroup": "View Task Group",
-  "tasksAdded": "Tasks Added",
-  "subAccountOf": "Sub Account Of"
+    "control": "Control",
+    "taskGroup": "Task Groups",
+    "createTaskGroup": "Create Task Group",
+    "updateTaskGroup": "Update Task Group",
+    "viewTaskGroup": "View Task Group",
+    "tasksAdded": "Tasks Added",
+    "subAccountOf": "Sub Account Of",
+    "dialogTitles": {
+      "addJurisdiction": "Add Jurisdiction",
+      "updateJurisdiction": "Update Jurisdiction",
+      "addCourt": "Add Court",
+      "updateCourt": "Update Court",
+      "addMatterCategory": "Add Matter Category",
+      "updateMatterCategory": "Update Matter Category",
+      "addMatterType": "Add Matter Type",
+      "updateMatterType": "Update Matter Type",
+      "addBillingTaskCode": "Add Billing Task Code",
+      "updateBillingTaskCode": "Update Billing Task Code",
+      "addBillingTaskGroup": "Add Billing Task Group",
+      "updateBillingTaskGroup": "Update Billing Task Group"
+    }
   }
 }

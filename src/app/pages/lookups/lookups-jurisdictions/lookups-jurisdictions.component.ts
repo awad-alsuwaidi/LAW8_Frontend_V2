@@ -109,7 +109,7 @@ getData() {
 
   openJurisdictionEditor() {
     const ref = this._dialogService.open(LookupsJurisdictionsEditorComponent, {
-      header: this._languageService.getTransValue('lookups.newJurisdictions'),
+      header: this._languageService.getTransValue('lookups.dialogTitles.addJurisdiction'),
       width: '40vw'
     })
     ref.onClose.pipe(this._unsubscribeService.takeUntilDestroy()).subscribe({

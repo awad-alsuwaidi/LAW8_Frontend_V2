@@ -130,7 +130,7 @@ export class LookupsCategoriesComponent implements OnInit, OnDestroy {
 
   openCategoryEditor() {
     const ref = this._dialogService.open(LookupsCategoryEditorComponent, {
-      header: this._languageService.getTransValue('lookups.newCategory'),
+      header: this._languageService.getTransValue('lookups.dialogTitles.addMatterCategory'),
       width: '40vw',
     });
     ref.onClose.pipe(this._unsubscribeService.takeUntilDestroy()).subscribe({

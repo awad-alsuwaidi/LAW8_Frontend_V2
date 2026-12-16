@@ -60,6 +60,20 @@
     "PREDEFINED_TASKS": "Predefined Tasks",
     "VIEW_PREDEFINED_TASK": "View Predefined Task",
     "UPDATE_PREDEFINED_TASK": "Update Predefined Task",
-    "CREATE_PREDEFINED_TASK": "Create Predefined Task"
+    "CREATE_PREDEFINED_TASK": "Create Predefined Task",
+    "dialogTitles": {
+      "addJurisdiction": "Ajouter une juridiction",
+      "updateJurisdiction": "Mettre à jour la juridiction",
+      "addCourt": "Ajouter un tribunal",
+      "updateCourt": "Mettre à jour le tribunal",
+      "addMatterCategory": "Ajouter une catégorie de dossier",
+      "updateMatterCategory": "Mettre à jour la catégorie de dossier",
+      "addMatterType": "Ajouter un type de dossier",
+      "updateMatterType": "Mettre à jour le type de dossier",
+      "addBillingTaskCode": "Ajouter un code de tâche de facturation",
+      "updateBillingTaskCode": "Mettre à jour le code de tâche de facturation",
+      "addBillingTaskGroup": "Ajouter un groupe de tâches de facturation",
+      "updateBillingTaskGroup": "Mettre à jour le groupe de tâches de facturation"
+    }
   }
 }

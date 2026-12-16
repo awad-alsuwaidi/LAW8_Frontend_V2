@@ -192,12 +192,21 @@ export class LookupsSubMatterListComponent implements OnInit, OnDestroy {
     return this.canDelete && row?.isDeletable !== false;
   }
 
+  private editorTitleKey(rowData?: any): string {
+    const isEdit = !!rowData;
+    if (this.groupId === 7) {
+      return isEdit ? 'lookups.dialogTitles.updateBillingTaskCode' : 'lookups.dialogTitles.addBillingTaskCode';
+    }
+    if (this.groupId === 13) {
+      return isEdit ? 'lookups.dialogTitles.updateBillingTaskGroup' : 'lookups.dialogTitles.addBillingTaskGroup';
+    }
+    return isEdit ? 'lookups.editSubCategory' : 'lookups.addSubCategory';
+  }
+
   openSubMatterListEditor(rowData?: any): void {
     if (rowData && this.isEditDisabled(rowData)) return;
     const ref = this._dialogService.open(LookupsSubMatterListEditorComponent, {
-      header: this._languageService.getTransValue(
-        rowData ? 'lookups.editSubCategory' : 'lookups.addSubCategory',
-      ),
+      header: this._languageService.getTransValue(this.editorTitleKey(rowData)),
       width: '40vw',
       data: {
         rowData,

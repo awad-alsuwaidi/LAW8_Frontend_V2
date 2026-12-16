@@ -190,7 +190,7 @@ export class LookupsSubCategoriesComponent implements OnInit, OnDestroy {
 
   openCategoryEditor(): void {
     const ref = this._dialogService.open(LookupsCategoryEditorComponent, {
-      header: this._languageService.getTransValue('lookups.editCategory'),
+      header: this._languageService.getTransValue('lookups.dialogTitles.updateMatterCategory'),
       width: '40vw',
       data: { rowData: this.category },
     });
@@ -207,7 +207,7 @@ export class LookupsSubCategoriesComponent implements OnInit, OnDestroy {
   openSubCategoryEditor(rowData?: LookupSubCategoryDto): void {
     const ref = this._dialogService.open(LookupsSubCategoryEditorComponent, {
       header: this._languageService.getTransValue(
-        rowData ? 'lookups.editSubCategory' : 'lookups.addSubCategory',
+        rowData ? 'lookups.dialogTitles.updateMatterType' : 'lookups.dialogTitles.addMatterType',
       ),
       width: '40vw',
       data: {
