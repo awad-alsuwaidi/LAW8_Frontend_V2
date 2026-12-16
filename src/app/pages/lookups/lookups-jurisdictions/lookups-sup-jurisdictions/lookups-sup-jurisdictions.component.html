@@ -6,15 +6,15 @@
         }}
     </h1>
     <div class="flex gap-2">
-        <app-shared-button [label]="'lookups.updateSubItem'|translate" [requiredPermission]="'Update_Jurisdiction'"
+        <app-shared-button [label]="'newTranslations.updateJurisdiction'|translate" [requiredPermission]="'Update_Jurisdiction'"
         [styleClass]="'bg-white text-primary border border-primary  !text-sm !py-1 !font-medium !leading-8'" (onClick)="openJurisdictionEditor()" />  
     </div>
 </div>
 
 <div class="p-6 bg-white rounded-2xl">
     <div class="flex justify-between mb-4">
-        <h3 class="text-lg font-bold text-grey500">{{'lookups.subList'|translate}}</h3>
-        <app-shared-button [label]="'lookups.addSubItem'|translate" [requiredPermission]="'Add_Judicature'"
+        <h3 class="text-lg font-bold text-grey500">{{'newTranslations.courts'|translate}}</h3>
+        <app-shared-button [label]="'newTranslations.addCourt'|translate" [requiredPermission]="'Add_Judicature'"
         [styleClass]="'bg-primary text-white !px-4  !text-sm !py-1.5 !text-xs !font-medium !leading-4 h-8'" (onClick)="openSubJurisdictionEditor()" />  
     </div>
       @if(isLoading){

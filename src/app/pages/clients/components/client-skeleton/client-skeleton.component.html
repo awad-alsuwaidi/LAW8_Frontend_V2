@@ -2,10 +2,12 @@
     <div class="col-span-2">
         <div class="flex justify-between p-2 rounded-t-lg bg-white h-14 items-center">
             <p-skeleton height="1rem" width="10rem" />
+            @if (!hideActions) {
             <div class="flex gap-1 items-center">
                 <p-skeleton shape="circle" size="1.5rem" styleClass="mr-2" />
                 <p-skeleton width="2rem" />
             </div>
+            }
         </div>
         <div class="my-2">
             <p-skeleton height="2rem" styleClass="mb-2" borderRadius="16px" />
