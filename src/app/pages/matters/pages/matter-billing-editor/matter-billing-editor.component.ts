@@ -258,7 +258,6 @@ export class MatterBillingEditorComponent
     }
   }
 
-
   private claimAmount: number | null = null;
 
   private loadClaimAmount(): void {

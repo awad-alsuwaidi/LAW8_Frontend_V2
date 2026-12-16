@@ -113,12 +113,26 @@
     "category": "الفئة",
     "costCenter": "مركز التكلفة",
     "glAccountId": "معرّف الحساب العام",
-      "control": "التحكم",
-        "taskGroup": "مجموعات المهام",
-  "createTaskGroup": "إنشاء مجموعة مهام",
-  "updateTaskGroup": "تعديل مجموعة مهام",
-  "viewTaskGroup": "عرض مجموعة المهام",
-  "tasksAdded": "المهام المضافة",
-  "subAccountOf": "الحساب الرئيسي"
+    "control": "التحكم",
+    "taskGroup": "مجموعات المهام",
+    "createTaskGroup": "إنشاء مجموعة مهام",
+    "updateTaskGroup": "تعديل مجموعة مهام",
+    "viewTaskGroup": "عرض مجموعة المهام",
+    "tasksAdded": "المهام المضافة",
+    "subAccountOf": "الحساب الرئيسي",
+    "dialogTitles": {
+      "addJurisdiction": "إضافة اختصاص",
+      "updateJurisdiction": "تحديث الاختصاص",
+      "addCourt": "إضافة محكمة",
+      "updateCourt": "تحديث المحكمة",
+      "addMatterCategory": "إضافة تصنيف قضية",
+      "updateMatterCategory": "تحديث تصنيف القضية",
+      "addMatterType": "إضافة نوع قضية",
+      "updateMatterType": "تحديث نوع القضية",
+      "addBillingTaskCode": "إضافة رمز مهمة فوترة",
+      "updateBillingTaskCode": "تحديث رمز مهمة الفوترة",
+      "addBillingTaskGroup": "إضافة مجموعة مهام فوترة",
+      "updateBillingTaskGroup": "تحديث مجموعة مهام الفوترة"
+    }
   }
 }
