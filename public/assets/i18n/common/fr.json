@@ -76,7 +76,15 @@
 
   "newEntity": "New Entity",
   "editEntity": "Edit Entity",
-  "viewEntity": "View Entity"
+  "viewEntity": "View Entity",
+      "updateJurisdiction": "Mettre à jour la juridiction",
+    "addCourt": "Ajouter un tribunal",
+    "courts": "Tribunaux",
+    "updateMatterCategory": "Mettre à jour la catégorie de dossier",
+    "addMatterType": "Ajouter un type de dossier",
+    "matterTypes": "Types de dossier",
+    "addBillingTaskCode": "Ajouter un code de tâche de facturation",
+    "addBillingTaskGroup": "Ajouter un groupe de tâches de facturation"
 
   },
   "btn": {

@@ -164,7 +164,15 @@
       "minLength3": "يجب إدخال 3 أحرف على الأقل",
     "maxLength100": "الحد الأقصى 100 حرف",
     "englishLettersOnly": "مسموح فقط بالأحرف الإنجليزية",
-    "arabicLettersOnly": "مسموح فقط بالأحرف العربية"
+    "arabicLettersOnly": "مسموح فقط بالأحرف العربية",
+        "updateJurisdiction": "تحديث الاختصاص",
+    "addCourt": "إضافة محكمة",
+    "courts": "المحاكم",
+    "updateMatterCategory": "تحديث تصنيف القضية",
+    "addMatterType": "إضافة نوع قضية",
+    "matterTypes": "أنواع القضايا",
+    "addBillingTaskCode": "إضافة رمز مهمة فوترة",
+    "addBillingTaskGroup": "إضافة مجموعة مهام فوترة"
   },
   "btn": {
     "signIn": "تسجيل الدخول",
