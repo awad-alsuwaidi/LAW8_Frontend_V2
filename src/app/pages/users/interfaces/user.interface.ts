@@ -22,7 +22,7 @@ export interface UserDto {
   timesheetDate: string | null;
   indst: string | null;
   depart: string | null;
-  title: string | null;
+  titleName: string | null;
   profileImageUrl: string | null;
   roles: string[];
   roleLabel: string;
