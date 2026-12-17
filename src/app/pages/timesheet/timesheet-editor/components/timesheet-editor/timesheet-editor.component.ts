@@ -444,9 +444,7 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
   }
 
   private preloadTaskCodes(): void {
-    const lastIdx = this.getFormArray.length - 1;
     for (let i = 0; i < this.getFormArray.length; i++) {
-      if (i === lastIdx) continue;
       const mid = Number(this.getFormArray.at(i)?.get('matterId')?.value);
       if (mid) this.loadTaskCodesByMatterId(mid, i);
     }

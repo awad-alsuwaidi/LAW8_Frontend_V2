@@ -61,7 +61,7 @@
                 ></h1>
                 <p
                   class="font-medium text-grey500 text-xs truncate max-w-[120px]"
-                  [innerHTML]="user.email | highlight: searchValue"
+                  [innerHTML]="(user.titleName ?? '') | highlight: searchValue"
                 ></p>
               </div>
             </div>

@@ -1,6 +1,5 @@
 import {
   Component,
-  DestroyRef,
   inject,
   OnDestroy,
   OnInit,
@@ -11,15 +10,14 @@ import { SharedSearchComponent } from 'src/app/@shared/components/shared-search/
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { UserDto } from '../interfaces/user.interface';
 import { PAGESIZE } from 'src/app/@core/utilities/defines';
-import { filter, finalize, startWith } from 'rxjs';
+import { finalize } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { UsersToggleViewComponent } from '../components/users-toggle-view/users-toggle-view.component';
 import { UsersTimesheetEditorComponent } from '../components/users-timesheet-editor/users-timesheet-editor.component';
-import { NavigationEnd, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { HighlightPipe } from 'src/app/@shared/pipes/highlight.pipe';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-users-view-card',
@@ -105,7 +103,7 @@ export class UsersViewCardComponent implements OnInit, OnDestroy {
           empNo: null,
           initial: '',
           industryId: 0,
-          titleId: 0,
+          titleId: obj.titleId ?? 0,
           departmentId: 0,
           departmentName: obj.departmentName,
           branchId: 0,
@@ -115,7 +113,7 @@ export class UsersViewCardComponent implements OnInit, OnDestroy {
           goal: null,
           indst: null,
           depart: null,
-          title: null,
+          titleName: obj.titleName ?? null,
         })) as any;
 
         this.pagination.totalElements = body?.totalCount ?? 0;

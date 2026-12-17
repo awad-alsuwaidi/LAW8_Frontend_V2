@@ -1,10 +1,8 @@
 import {
   Component,
-  effect,
   EventEmitter,
   inject,
   OnDestroy,
-  OnInit,
   Output,
 } from '@angular/core';
 import { MenuModule } from 'primeng/menu';
@@ -18,7 +16,7 @@ import {
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { ClickOutsideDirective } from '../../../../@shared/directives/click-outside.directive';
 import { SharedModule } from '@shared/shared.module';
-import { AuthService } from 'src/app/@core/services';
+import { AuthService, LanguageService } from 'src/app/@core/services';
 import { UserProfileDto } from 'src/app/pages/profile/interface/user-profile.interface';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
@@ -30,8 +28,6 @@ import {
   isApiSuccess,
   mapProfile,
 } from 'src/app/pages/profile/interface/profile.mapper';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
 @Component({
   selector: 'app-user',
   templateUrl: './app-user.component.html',
@@ -67,25 +63,23 @@ import { filter } from 'rxjs';
     ]),
   ],
 })
-export class AppUserComponent implements OnInit, OnDestroy {
+export class AppUserComponent implements OnDestroy {
   dashboardMode?: 1 | 2 | 3;
   public isOpen = false;
   _authService = inject(AuthService);
   _apiService = inject(ApiService);
   _unsubscribe = inject(UnsubscribeService);
-  userProfile!: UserProfileDto;
   _modeService = inject(DashboardModeService);
-  isLoading = true;
-  private _router = inject(Router);
+  private _languageService = inject(LanguageService);
 
   @Output() dashboardModeChange = new EventEmitter<1 | 2 | 3>();
 
-  constructor() {
-    effect(() => {
-      const user = this._authService.getUserProfile();
-      this.userProfile = user;
-      this.isLoading = !user?.id;
-    });
+  get userProfile(): UserProfileDto {
+    return this._authService.getUserProfile();
+  }
+
+  get isLoading(): boolean {
+    return !this.userProfile?.id;
   }
   changeMode(mode: 1 | 2 | 3) {
     this._modeService.setMode(mode);
@@ -118,63 +112,18 @@ get currentDashboardMode(): DashboardMode | null {
   return this._modeService.getCurrentMode();
 }
 
+  get displayName(): string {
+    const p = this.userProfile;
+    if (!p) return '';
+    return this._languageService.getSelectedLanguage() === 'ar'
+      ? p.nameAr || p.nameEn || p.name
+      : p.nameEn || p.nameAr || p.name;
+  }
+
   toggleMenu() {
     if (!this.userProfile?.id) return;
     this.isOpen = !this.isOpen;
   }
-  ngOnInit(): void {
-    this.getProfileData();
-
-    this._router.events
-      .pipe(
-        filter(
-          (event): event is NavigationEnd => event instanceof NavigationEnd,
-        ),
-        filter((event) => event.urlAfterRedirects.includes('/dashboard')),
-        this._unsubscribe.takeUntilDestroy(),
-      )
-      .subscribe(() => {
-        this.getProfileData();
-      });
-  }
-
-getProfileData(): void {
-  this._apiService
-    .get(API_Config.profile.get)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        if (!isApiSuccess(res)) return;
-
-        const raw = extractPayload(res);
-        const mapped = mapProfile(raw, 'en');
-
-        this.userProfile = mapped;
-        this._authService.updateUserProfile(mapped);
-
-        const dashboardNames: Record<string, 1 | 2 | 3> = {
-          litigation: 1,
-          corporate: 2,
-          manager: 3,
-        };
-
-        const rawMode =
-          raw?.defaultDashboard ??
-          raw?.dashBoardTempletId ??
-          raw?.dashboardTempletId;
-
-        const mode =
-          dashboardNames[String(rawMode).toLowerCase()] ??
-          Number(rawMode);
-
-        if ([1, 2, 3].includes(mode)) {
-          this._modeService.setMode(mode as 1 | 2 | 3);
-        }
-      },
-      error: (err) => console.error('Profile API error:', err),
-    });
-}
-
   get hasUserData(): boolean {
     return !!this.userProfile?.id;
   }

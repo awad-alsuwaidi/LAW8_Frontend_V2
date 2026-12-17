@@ -91,31 +91,12 @@ export class ProfileEditorComponent extends FormBaseClass implements OnInit {
     }, 0);
   }
 
-  private hasDashBoardAdmin(): boolean {
-    try {
-      const token = this._authService.getToken();
-      if (!token) return false;
-
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const roles: string[] = payload?.role ?? [];
-
-      return roles.includes('DashBoardAdmin');
-    } catch {
-      return false;
-    }
-  }
-
   get dashboardTemplateOptions() {
     const options = [
       { label: 'Litigation', value: 1 },
       { label: 'Corporate', value: 2 },
       { label: 'Manager', value: 3 },
     ];
-
-    // if (this.hasDashBoardAdmin()) {
-    //   options.push({ label: 'Manager', value: 3 });
-    // }
-
     return options;
   }
   setFormData() {
