@@ -26,4 +26,13 @@ export class DashboardModeService {
     const mode = modes[String(name ?? '').toLowerCase()];
     if (mode) this.setMode(mode);
   }
+
+  setFromDefault(value: unknown): void {
+    const asNumber = Number(value);
+    if ([1, 2, 3].includes(asNumber)) {
+      this.setMode(asNumber as DashboardMode);
+      return;
+    }
+    this.setFromDashboardName(value as string);
+  }
 }

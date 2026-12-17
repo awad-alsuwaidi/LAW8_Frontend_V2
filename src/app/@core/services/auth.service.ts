@@ -6,6 +6,8 @@ import { USER } from '@core/utilities/defines';
 import { jwtDecode } from 'jwt-decode';
 import { Observable, tap } from 'rxjs';
 import { UserProfileDto } from 'src/app/pages/profile/interface/user-profile.interface';
+import { mapProfile } from 'src/app/pages/profile/interface/profile.mapper';
+import { DashboardModeService } from 'src/app/pages/dashboard/Service/dashboard-mode.service';
 import { Auth_API } from '../api/api-config/auth';
 import { DecodedToken } from '../models/decodedToken.interface';
 import { StorageService } from './storage.service';
@@ -30,9 +32,9 @@ export class AuthService {
   private _storageService = inject(StorageService);
   private _authSync = inject(AuthSyncService);
   private _http = inject(HttpClient);
+  private _dashboardMode = inject(DashboardModeService);
   readonly redirectUri = `${window.location.origin}/auth/callback`;
 
-  //  TEMP
   private readonly TENANT_KEY = 'tenant_subdomain';
 
   user: any;
@@ -52,7 +54,7 @@ export class AuthService {
     if (storedToken) this._accessToken.set(storedToken);
 
     this.user = this._storage.getLocal(USER) || null;
-    this.updateUserProfile(this.user);
+    if (this.user) this.applyUserToProfile(this.user);
 
     this._authSync.messages$.subscribe((msg) => this.handleSyncMessage(msg));
     if (!storedToken) this._authSync.post({ type: 'request-session' });
@@ -117,6 +119,11 @@ export class AuthService {
   setUser(user: any): void {
     this.user = user;
     this._storage.setLocal(USER, user);
+    this.applyUserToProfile(user);
+  }
+  private applyUserToProfile(me: any): void {
+    this.updateUserProfile(mapProfile(me));
+    this._dashboardMode.setFromDefault(me?.defaultDashboard);
   }
 
   getUserProfile(): UserProfileDto {
@@ -348,6 +355,7 @@ export class AuthService {
     this.clearLoginCredentials();
 
     this.user = null;
+    this.userProfile.set({} as UserProfileDto);
     this._storage.clear({ keepKeys: ['lang', 'rememberedUser'] });
 
     this._router.navigate(['/auth/login']);
