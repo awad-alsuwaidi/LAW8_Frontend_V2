@@ -386,7 +386,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     const grid = GridStack.init(options, '.grid-stack');
     if (!grid) return;
     this.grid = grid;
-    this.grid.setStatic(true);
+    this.grid.setStatic(true);   
 
     this.grid.on('change', () => {
       if (!this.ignoreGridChange) {
@@ -600,10 +600,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       {
         header:
           type === 'session'
-            ? this._languageService.getTransValue('newTranslations.updateHearingSession')
+            ? 'Update Hearing Session'
             : mode === 'view'
-              ? this._languageService.getTransValue('newTranslations.viewActivity')
-              : this._languageService.getTransValue('newTranslations.updateActivity'),
+              ? 'View Activity'
+              : 'Update Activity',
         data: { rowData, mode },
         width: '720px',
       },
