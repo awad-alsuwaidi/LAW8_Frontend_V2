@@ -381,7 +381,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       draggable: { handle: '.dashboard-card-header' },
     };
 
-    this.grid = GridStack.init(options, '.grid-stack');
+    if (!document.querySelector('.grid-stack')) return;
+
+    const grid = GridStack.init(options, '.grid-stack');
+    if (!grid) return;
+    this.grid = grid;
     this.grid.setStatic(true);
 
     this.grid.on('change', () => {
@@ -596,10 +600,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       {
         header:
           type === 'session'
-            ? 'Update Hearing Session'
+            ? this._languageService.getTransValue('newTranslations.updateHearingSession')
             : mode === 'view'
-              ? 'View Activity'
-              : 'Update Activity',
+              ? this._languageService.getTransValue('newTranslations.viewActivity')
+              : this._languageService.getTransValue('newTranslations.updateActivity'),
         data: { rowData, mode },
         width: '720px',
       },
