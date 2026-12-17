@@ -381,8 +381,12 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       draggable: { handle: '.dashboard-card-header' },
     };
 
-    this.grid = GridStack.init(options, '.grid-stack');
-    this.grid.setStatic(true);
+    if (!document.querySelector('.grid-stack')) return;
+
+    const grid = GridStack.init(options, '.grid-stack');
+    if (!grid) return;
+    this.grid = grid;
+    this.grid.setStatic(true);   
 
     this.grid.on('change', () => {
       if (!this.ignoreGridChange) {
