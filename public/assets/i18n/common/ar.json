@@ -208,5 +208,29 @@
     "min": "لقد تخطيت الحد الادنى",
     "dateRange": "تاريخ البداية لا يمكن أن يكون أكبر من تاريخ النهاية"
   },
-  "status": {}
+  "status": {},
+    "newTranslations": {
+    "attendees": "الحضور",
+    "selectAttendees": "اختر الحضور",
+    "attendance": "الحضور",
+    "updateHearingSession": "تعديل الجلسة",
+    "viewActivity": "عرض النشاط",
+    "updateActivity": "تعديل النشاط",
+    "noDataFound": "لا توجد بيانات",
+    "groups": "المجموعات",
+    "add": "إضافة",
+    "update": "تعديل",
+    "updateGroup": "تعديل المجموعة",
+    "addNewGroup": "إضافة مجموعة جديدة",
+    "adminCannotBeEdited": "مجموعة 'Admin' لديها كل الصلاحيات دائمًا ولا يمكن تعديلها.",
+    "saved": "تم الحفظ بنجاح",
+    "saveFailed": "فشل الحفظ",
+    "noSectionsMatch": "لا توجد أقسام مطابقة",
+    "permission": "الصلاحية",
+    "read": "قراءة",
+    "delete": "حذف",
+    "search": "بحث",
+    "print": "طباعة",
+    "export": "تصدير"
+  }
 }

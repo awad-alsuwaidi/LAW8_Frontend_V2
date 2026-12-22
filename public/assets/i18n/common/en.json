@@ -208,5 +208,29 @@
     "min": "You have exceeded the minimum limit",
     "dateRange": "Start date cannot be greater than end date"
   },
-  "status": {}
+  "status": {},
+    "newTranslations": {
+    "attendees": "Attendees",
+    "selectAttendees": "Select Attendees",
+    "attendance": "Attendance",
+    "updateHearingSession": "Update Hearing Session",
+    "viewActivity": "View Activity",
+    "updateActivity": "Update Activity",
+    "noDataFound": "No Data Found",
+    "groups": "Groups",
+    "add": "Add",
+    "update": "Update",
+    "updateGroup": "Update Group",
+    "addNewGroup": "Add New Group",
+    "adminCannotBeEdited": "'Admin' always has every permission; it cannot be edited.",
+    "saved": "Saved successfully",
+    "saveFailed": "Save failed",
+    "noSectionsMatch": "No sections match",
+    "permission": "Permission",
+    "read": "Read",
+    "delete": "Delete",
+    "search": "Search",
+    "print": "Print",
+    "export": "Export"
+  }
 }
