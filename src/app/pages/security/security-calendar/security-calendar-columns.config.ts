@@ -2,7 +2,7 @@ export const SECURITY_CALENDAR = [
   {
     header: 'common.initial',
     field: 'initial',
-    sortable: true,            
+    sortable: true,
   },
   {
     header: 'common.name',
@@ -11,24 +11,24 @@ export const SECURITY_CALENDAR = [
   },
   {
     header: 'users.titleuser',
-    field: 'titleName',
-    sortable: true,           
+    field: 'title',
+    sortable: true,
   },
   {
     header: 'matters.view',
-    field: 'canView',
+    field: 'view',
     isCheck: true,
     style: { 'min-width': '100px' },
   },
   {
     header: 'matters.update',
-    field: 'canEdit',
+    field: 'edit',
     isCheck: true,
     style: { 'min-width': '100px' },
   },
   {
     header: 'matters.isPrivate',
-    field: 'canSeePrivate',
+    field: 'private',
     isCheck: true,
     style: { 'min-width': '100px' },
   },

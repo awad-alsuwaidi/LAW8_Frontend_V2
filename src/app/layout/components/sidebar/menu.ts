@@ -7,26 +7,28 @@ export class Menu {
       items: [
         {
           icon: 'icon-home',
+          image: 'dashboard',
           label: 'menu.dashboard',
+          module: 'dashboard',
           route: '/dashboard',
-          // permission: 'dashboard',
         },
 
         {
           icon: 'icon-clients',
+          image: 'clients',
           label: isInhouse ? 'menu.entities' : 'menu.clients',
+          module: 'clients',
           route: '/clients',
-          // permission: 'View_Client',
           children: [
             {
               label: isInhouse ? 'menu.newEntity' : 'menu.newclients',
+              permission: 'Add_Client',
               route: '/clients/add',
-              // permission: 'Add_Client',
             },
             {
               label: isInhouse ? 'menu.entityList' : 'menu.clientsList',
+              permission: 'View_Client',
               route: '/clients',
-              // permission: 'View_Client',
               activeMatchers: [
                 /^\/clients\/view\/[^/]+$/,
                 /^\/clients\/edit\/[^/]+$/,
@@ -39,7 +41,7 @@ export class Menu {
                 ? 'menu.inactiveEntities'
                 : 'menu.inactiveClients',
               route: '/clients/inactive',
-              // permission: 'View_InactiveClient',
+              permission: 'View_InactiveClient',
               activeMatchers: [
                 /^\/clients\/inactive\/view\/[^/]+$/,
                 /^\/clients\/inactive\/edit\/[^/]+$/,
@@ -52,15 +54,16 @@ export class Menu {
 
         {
           icon: 'icon-matters',
+          image: 'matters',
           label: 'menu.matters',
+          module: 'matters',
           route: '/matters',
-          // permission: 'View_Matter',
 
           children: [
             {
               label: 'menu.newMatter',
+              permission: 'Add_Matter',
               route: '/matters/add',
-              // permission: 'Add_Matter',
               activeMatchers: [
                 /^\/matters\/add$/,
                 /^\/matters\/add\/applicant$/,
@@ -71,8 +74,8 @@ export class Menu {
             },
             {
               label: 'menu.menu',
+              permission: 'View_Matter',
               route: '/matters',
-              // permission: 'View_Matter',
               activeMatchers: [
                 /^\/matters\/\d+$/,
                 /^\/matters\/favourite$/,
@@ -93,8 +96,8 @@ export class Menu {
             },
             {
               label: 'menu.inactiveMatters',
+              permission: 'View_InactiveMatters',
               route: '/matters/inactive',
-              // permission: 'Inactivate_MatterList_View',
               activeMatchers: [
                 /^\/matters\/inactive\/\d+$/,
                 /^\/matters\/inactive\/\d+\/details$/,
@@ -114,22 +117,24 @@ export class Menu {
 
         {
           icon: 'icon-contacts',
+          image: 'contacts',
           label: 'common.contacts',
+          module: 'contacts',
           route: '/contacts',
-          // permission: 'View_Contacts1',
         },
 
         {
           icon: 'icon-task',
+          image: 'task-management',
           label: 'menu.taskManagement',
+          module: 'taskManagement',
           route: '/task-management',
-          // permission: 'View_TaskManagement',
 
           children: [
             {
               label: 'menu.tasks',
+              permission: 'View_TaskManagement',
               route: '/task-management/task/my-tasks',
-              // permission: 'View_TaskManagement',
               activeMatchers: [
                 /^\/task-management\/task\/my-tasks$/,
                 /^\/task-management\/task\/assignee-tasks$/,
@@ -138,47 +143,48 @@ export class Menu {
 
             {
               label: 'menu.hearingSession',
+              permission: 'View_TaskManagement',
               route: '/task-management/hearing-session',
-              // permission: 'View_TaskManagement',
             },
             {
               label: 'menu.activity',
+              permission: 'View_TaskManagement',
               route: '/task-management/activity',
-              // permission: 'View_TaskManagement',
             },
             {
               label: 'menu.calendar',
+              permission: 'Calender',
               route: '/task-management/calendar',
-              // permission: 'Calender',
             },
           ],
         },
 
         {
           icon: 'icon-timesheet',
+          image: 'timesheet',
           label: 'menu.timesheet',
+          module: 'timesheet',
           route: '/timesheet',
-          // permission: 'View_Timesheet',
-
           children: [
             {
               label: 'menu.addTimesheet',
+              permission: 'Add_Timesheet',
               route: '/timesheet/add',
-              // permission: 'Add_Timesheet',
             },
             {
               label: 'menu.timesheetlist',
+              permission: 'View_Timesheet',
               route: '/timesheet',
-              // permission: 'View_Timesheet',
             },
           ],
         },
 
         {
           icon: 'icon-users',
+          image: 'users',
           label: 'menu.users',
+          module: 'users',
           route: '/users',
-          // permission: 'View_Users',
           activeMatchers: [
             /^\/users\/.*/,
             /^\/users\/view\/[^/]+$/,
@@ -188,132 +194,138 @@ export class Menu {
 
         {
           icon: 'icon-wallet-money',
+          image: 'billing',
           label: 'menu.billing',
+          module: 'billing',
           route: '/billing',
-          // permission: 'View_Billing',
           children: [
             {
               label: 'menu.preBill',
+              permission: 'PreBill_BillCreation',
               route: '/billing/pre-bill/add',
-              // permission: 'PreBill_BillCreation',
             },
             {
               label: 'menu.createBills',
+              permission: 'Bill_BillCreation',
               route: '/billing/bills/add',
-              // permission: 'Bill_BillCreation',
             },
             {
               label: 'menu.quickBill',
+              permission: 'QuickBill_BillCreation',
               route: '/billing/quick-bill/add',
-              // permission: 'QuickBill_BillCreation',
             },
             {
               label: 'menu.billList',
+              permission: 'View_BillList',
               route: '/billing/bills',
-              // permission: 'View_BillList',
             },
           ],
         },
 
         {
           icon: 'icon-book',
+          image: 'accounts',
           label: 'menu.accounts',
+          module: 'accounts',
           route: '/accounts',
-          // permission: 'View_Accounts1',
           children: [
             {
               label: 'menu.addExpenses',
+              permission: 'Add_Expenses',
               route: '/accounts/expenses/add',
-              // permission: 'Add_Expenses1',
             },
             {
               label: 'menu.expensesList',
+              permission: 'View_Expenses',
               route: '/accounts/expenses',
-              // permission: 'View_Expenses1',
             },
             {
               label: 'menu.receivePayment',
+              permission: 'Add_ReceivePayment',
               route: '/accounts/recieve-payment',
-              // permission: 'View_ReceivePayment1',
             },
             {
               label: 'menu.paymentlist',
+              permission: 'View_Payment',
               route: '/accounts/payments-list',
-              // permission: 'View_Payment1',
             },
             {
               label: 'menu.addfees',
+              permission: 'Add_Fees',
               route: '/accounts/fees/add',
-              // permission: 'Add_Fees1',
             },
             {
               label: 'menu.fees',
+              permission: 'View_Fees',
               route: '/accounts/fees',
-              // permission: 'View_Fees1',
             },
           ],
         },
 
         {
           icon: 'icon-lookups',
+          image: 'lookups',
           label: 'menu.lookups',
+          module: 'lookups',
           route: '/lookups',
           activeMatchers: [/^\/lookups\/.*/],
         },
         {
           icon: 'icon-report',
+          image: 'reports',
           label: 'menu.reports',
+          module: 'reports',
           route: '/reports',
-          // permission: 'View_Report',
 
           children: [
             {
               label: 'menu.activityreport',
+              permission: 'Activity_ViewReports',
               route: '/reports/activity',
-              // permission: 'Activity_ViewReports',
             },
             {
               label: 'menu.activityreport2',
+              permission: 'Activity_ViewReports',
               route: '/reports/activity2',
-              // permission: 'Activity_ViewReports',
             },
             {
               label: 'menu.matterReport',
+              permission: 'Matter_ViewReports',
               route: '/reports/matter',
-              // permission: 'Matter_ViewReports',
             },
             {
               label: isInhouse ? 'menu.entityReport' : 'menu.clientReport',
+              permission: 'Clients_ViewReport',
               route: '/reports/client',
-              // permission: 'Clients_ViewReport',
             },
             {
               label: 'menu.timeSheetReport',
+              permission: 'TimeSheet_ViewReports',
               route: '/reports/timesheet',
-              // permission: 'TimeSheet_ViewReports',
             },
             {
               label: 'menu.productivityReport',
+              permission: 'Productivity_ViewReports',
               route: '/reports/productivity',
-              // permission: 'Productivity_ViewReports',
             },
             {
               label: 'menu.utilizationReport',
+              permission: 'Utilization_ViewReports',
               route: '/reports/utilization',
-              // permission: 'Utilization_ViewReports',
             },
             {
               label: 'menu.documentExpiryTracker',
+              permission: 'DocumentExpiry_ViewReports',
               route: '/reports/document-expiry-tracker',
-              // permission: 'DocumentExpiry_ViewReports',
             },
           ],
         },
         {
           icon: 'icon-omega-circle',
+          image: 'client-portal',
           label: 'menu.clientportal',
+          module: 'clientPortal',
           route: '/portal',
-          // permission: 'ClientPortal',
           activeMatchers: [
             /^\/portal\/.*/,
             /^\/portal\/view\/[^/]+$/,
@@ -322,9 +334,10 @@ export class Menu {
         },
         {
           icon: 'icon-security',
+          image: 'security',
           label: 'menu.security',
+          module: 'security',
           route: '/security',
-          // permission: 'View_Security',
           activeMatchers: [/^\/security\/.*/],
         },
       ],
@@ -335,13 +348,11 @@ export class Menu {
           icon: '',
           label: 'menu.doc8',
           action: 'open-doc8',
-          // permission: 'View_Security',
         },
         {
           icon: '',
           label: 'menu.link8',
           action: 'open-link8',
-          // permission: 'View_Security',
         },
       ],
     },
@@ -349,15 +360,15 @@ export class Menu {
       items: [
         {
           icon: 'icon-setting',
+          image: 'settings-manage',
           label: 'menu.settingsAndManage',
+          module: 'settings',
           route: '/settings',
-          // permission: 'View_Settings1',
         },
         {
           icon: 'icon-help',
+          image: 'get-help',
           label: 'menu.getHelp',
-          // permission: 'View_Settings1',
-          // route: '/',
         },
       ],
     },

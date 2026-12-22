@@ -1,15 +1,41 @@
-import { Component, input, InputSignal } from '@angular/core';
+import {
+  Component,
+  effect,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AccordionModule } from 'primeng/accordion';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TriStateCheckboxModule } from 'primeng/tristatecheckbox';
 import { SharedSearchComponent } from 'src/app/@shared/components/shared-search/shared-search.component';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TranslateModule } from '@ngx-translate/core';
 
+export interface GroupItem {
+  id: string;
+  name: string;
+  isSelected: boolean;
+}
+export interface GroupModule {
+  id: string;
+  name: string;
+  roleModulesItems: GroupItem[];
+}
+export interface GroupMenu {
+  id: string;
+  name: string;
+  modules?: GroupModule[];
+  selectedCount?: number;
+}
+
 @Component({
   selector: 'app-security-group-editor-permissions',
   standalone: true,
   imports: [
+    AccordionModule,
     CheckboxModule,
     FormsModule,
     TriStateCheckboxModule,
@@ -21,94 +47,66 @@ import { TranslateModule } from '@ngx-translate/core';
   styleUrl: './security-group-editor-permissions.component.scss',
 })
 export class SecurityGroupEditorPermissionsComponent {
-  permissionSections: InputSignal<any[]> = input<any[]>([]);
+  menus = input<GroupMenu[]>([]);
   isReadonly = input<boolean>(false);
+  menuOpen = output<GroupMenu>();
 
   searchText = '';
-  selectedKey: string | null = null;
+  current = signal<GroupMenu | null>(null);
+  openTabs = signal<number[]>([]);
 
-  get filteredSections(): any[] {
-    const q = (this.searchText || '').toLowerCase().trim();
-    const list = this.permissionSections() || [];
-    if (!q) return list;
-    return list.filter(
-      (s) =>
-        (s.nameEn || '').toLowerCase().includes(q) ||
-        (s.nameAr || '').toLowerCase().includes(q)
+  constructor() {
+    effect(
+      () => {
+        const menus = this.menus();
+        const currentId = untracked(() => this.current()?.id);
+        const next = menus.find((m) => m.id === currentId) ?? menus[0];
+        if (next) this.selectMenu(next);
+        else this.current.set(null);
+      },
+      { allowSignalWrites: true },
     );
   }
 
-  get currentSection(): any {
-    const list = this.filteredSections;
-    if (!list.length) return null;
-    if (this.selectedKey) {
-      const found = list.find((s) => s.key === this.selectedKey);
-      if (found) return found;
+  get filteredMenus(): GroupMenu[] {
+    const q = this.searchText.toLowerCase().trim();
+    return q
+      ? this.menus().filter((m) => (m.name ?? '').toLowerCase().includes(q))
+      : this.menus();
+  }
+
+  selectMenu(menu: GroupMenu) {
+    this.current.set(menu);
+    if (!menu.modules) {
+      this.openTabs.set([]);
+      this.menuOpen.emit(menu);
+      return;
     }
-    return list[0];
+    this.openTabs.set(
+      menu.modules.flatMap((m, i) =>
+        m.roleModulesItems.some((x) => x.isSelected) ? [i] : [],
+      ),
+    );
   }
 
-  get sectionState(): boolean | null {
-    const perms = this.currentSection?.permissions || [];
-    if (!perms.length) return null;
-    const allTrue = perms.every((p: any) => this.rowAllTrue(p));
-    const allFalse = perms.every((p: any) => this.rowAllFalse(p));
-    return allTrue ? true : allFalse ? false : null;
+  selectedCount(menu: GroupMenu): number | null {
+    if (!menu.modules) {
+      return typeof menu.selectedCount === 'number' ? menu.selectedCount : null;
+    }
+    return menu.modules.reduce(
+      (sum, m) => sum + m.roleModulesItems.filter((x) => x.isSelected).length,
+      0,
+    );
   }
 
-  selectSection(key: string) {
-    this.selectedKey = key;
+  moduleState(module: GroupModule): boolean | null {
+    const on = module.roleModulesItems.filter((x) => x.isSelected).length;
+    return on === 0 ? null : on === module.roleModulesItems.length;
   }
 
-  onSearchChange(term: string) {
-    this.searchText = term;
-  }
-
-  private get lang(): string {
-    return document.documentElement.dir === 'rtl' ? 'ar' : 'en';
-  }
-
-  displayName(obj: any): string {
-    if (!obj) return '';
-    return this.lang === 'ar'
-      ? obj.nameAr || obj.nameEn || ''
-      : obj.nameEn || obj.nameAr || '';
-  }
-
-  toggleSectionAll(value: boolean) {
+  toggleModule(module: GroupModule) {
     if (this.isReadonly()) return;
-    const section = this.currentSection;
-    if (!section) return;
-
-    for (const p of section.permissions || []) {
-      p.canRead = value;
-      p.canUpdate = value;
-      p.canDelete = value;
-      p.canSearch = value;
-      p.canPrint = value;
-      p.canExport = value;
-    }
-  }
-
-  private rowAllTrue(p: any): boolean {
-    return !!(
-      p.canRead &&
-      p.canUpdate &&
-      p.canDelete &&
-      p.canSearch &&
-      p.canPrint &&
-      p.canExport
-    );
-  }
-
-  private rowAllFalse(p: any): boolean {
-    return !(
-      p.canRead ||
-      p.canUpdate ||
-      p.canDelete ||
-      p.canSearch ||
-      p.canPrint ||
-      p.canExport
-    );
+    const value = this.moduleState(module) !== true;
+    module.roleModulesItems.forEach((x) => (x.isSelected = value));
   }
 }

@@ -232,6 +232,7 @@ export class SecurityGroupsAssignedUsersComponent implements OnInit, OnDestroy {
           this._toastrNotifiService.displaySuccess(
             res?.message || 'Role removed.'
           );
+          this._permissionService.refreshMe();
           this.deleteDialogRef?.close();
         },
         error: (err) => {

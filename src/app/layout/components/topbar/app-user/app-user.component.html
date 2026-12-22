@@ -70,8 +70,8 @@
   <span>{{ 'topBar.corporateDashboard' | translate }}</span>
 </li>
 
+@if (canUseManagerDashboard) {
 <li
-  [requiredPermission]="'DashBoardAdmin'"
   (click)="changeMode(3)"
   [ngClass]="{
     'dashboard-item': true,
@@ -80,6 +80,7 @@
   <i class="pi pi-th-large"></i>
   <span>{{ 'topBar.managerDashboard' | translate }}</span>
 </li>
+}
 
 
   <!-- Divider -->

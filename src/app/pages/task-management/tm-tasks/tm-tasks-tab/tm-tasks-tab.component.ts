@@ -1,8 +1,8 @@
+import { PermissionService } from 'src/app/@core/services/permission.service';
 import { Component, inject, Input, OnDestroy, OnInit } from '@angular/core';
 import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { PAGESIZE } from 'src/app/@core/utilities/defines';
 import { SharedConfirmDialogComponent } from 'src/app/@shared/components/shared-confirm-dialog/shared-confirm-dialog.component';
@@ -20,7 +20,6 @@ import { MenuItem } from 'primeng/api';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
 import { TmSessionFilterEditorComponent } from '../../components/tm-session-filter-editor/tm-session-filter-editor.component';
 import { CalenderFilterChipsComponent } from '../../calendar/components/calender-filter-chips/calender-filter-chips.component';
 import { SharedEmptySectionComponent } from '../../../../@shared/components/shared-empty-section/shared-empty-section.component';
@@ -29,7 +28,6 @@ import { Matter_My_Task_Columns } from './tm-my-tasks-columns.config';
 import { Matter_Assignee_Tasks_Columns } from './tm-assignee-tasks-columns.config';
 import { TasksRefreshService } from 'src/app/@core/services/tasks-refresh.service';
 import { SharedSkeletonComponent } from 'src/app/@shared/components/shared-skeleton/shared-skeleton.component';
-import { finalize } from 'rxjs';
 
 interface StatusMenuItem extends MenuItem {
   value: any;
@@ -101,7 +99,11 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
       this.getTask();
     });
   }
+  private _permissionService = inject(PermissionService);
+
   openTaskEditor(rowData?: MatterTaskDto, mode?: string) {
+    if (mode === 'edit' && !this._permissionService.hasPermission('Update_TaskManagement')) return;
+
     const ref = this._dialogService.open(TmTaskTabEditorComponent, {
       header: mode ? (mode === 'view' ? 'View Task' : 'Edit Task') : 'Add Task',
       data: { rowData, matterIdentifier: this.matterIdentifier, mode },
@@ -171,7 +173,6 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
       {
         modal: true,
         styleClass: 'w-[400px]',
-        // width: '30vw',
         data: {
           type: ConfirmDialogType.Danger,
           title: this._languageService.getTransValue(

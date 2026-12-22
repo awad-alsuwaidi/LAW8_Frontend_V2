@@ -53,4 +53,6 @@ export interface MeResponse {
   capabilities: UserCapabilities;
   dashboards: string[];
   defaultDashboard: string;
+  legacyKeys?: string[];
+  modules?: string[];
 }

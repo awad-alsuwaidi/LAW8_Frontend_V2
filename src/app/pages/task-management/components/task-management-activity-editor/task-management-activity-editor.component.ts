@@ -1,3 +1,4 @@
+import { PermissionService } from 'src/app/@core/services/permission.service';
 import {
   Component,
   inject,
@@ -64,6 +65,7 @@ export class TaskManagementActivityEditorComponent
   _datePipe = inject(DatePipe);
   _fileService = inject(FileService);
   _cdr = inject(ChangeDetectorRef);
+  private _permissionService = inject(PermissionService);
   liveDateIntervals: Record<string, any> = {};
   selectedMatterDocIds: (string | number)[] = [];
   hearingAttachmentsFieldInstance: any;
@@ -510,6 +512,7 @@ export class TaskManagementActivityEditorComponent
   }
 
   onEdit() {
+    if (!this._permissionService.hasPermission('Update_TaskManagement')) return;
     this.formlyOptions.formState.readonly = false;
     this._dynamicDialogConfig.header = this._languageService.getTransValue(
       'matters.editContact',

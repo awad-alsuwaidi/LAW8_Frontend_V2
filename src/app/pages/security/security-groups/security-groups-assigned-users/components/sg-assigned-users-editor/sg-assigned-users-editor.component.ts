@@ -1,3 +1,4 @@
+import { PermissionService } from 'src/app/@core/services/permission.service';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { ApiService } from 'src/app/@core/api/api.service';
@@ -29,6 +30,7 @@ export class SgAssignedUsersEditorComponent implements OnInit, OnDestroy {
   _dynamicDialogRef    = inject(DynamicDialogRef);
   _toastrNotifiService = inject(ToastrNotifiService);
   _languageService     = inject(LanguageService);
+  private _permissionService = inject(PermissionService);
 
   isLoading = false;
   data: any[] = [];
@@ -166,6 +168,7 @@ export class SgAssignedUsersEditorComponent implements OnInit, OnDestroy {
           this._toastrNotifiService.displaySuccess(
             this._languageService.getTransValue('messages.createdSuccessfully')
           );
+          this._permissionService.refreshMe();
           this._dynamicDialogRef.close({ success: true });
         },
         error: (err) => {

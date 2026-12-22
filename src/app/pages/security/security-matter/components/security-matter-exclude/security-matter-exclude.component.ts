@@ -10,6 +10,8 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { Matter_Security_API } from 'src/app/@core/api/api-config/security/matter-security';
 
+const ALL_ITEMS_KEY = '*';
+
 @Component({
   selector: 'app-security-matter-exclude',
   standalone: true,
@@ -39,20 +41,11 @@ export class SecurityMatterExcludeComponent implements OnDestroy {
   signalEffect = effect(() => {
     const uid = this.userId();
     const sel = this.selected() || [];
+    this.target = uid ? [...sel] : [];
+    const key = uid || ALL_ITEMS_KEY;
 
-    if (!uid) {
-      this.source = [];
-      this.target = [];
-      this.available = [];
-      this.availableFetched = false;
-      this.lastUserId = '';
-      return;
-    }
-
-    this.target = [...sel];
-
-    if (uid !== this.lastUserId) {
-      this.lastUserId = uid;
+    if (key !== this.lastUserId) {
+      this.lastUserId = key;
       this.searchTerm = '';
       this.fetchAvailable();
     } else if (this.availableFetched) {
@@ -65,8 +58,15 @@ export class SecurityMatterExcludeComponent implements OnDestroy {
     this.searchTimer = setTimeout(() => this.fetchAvailable(), 400);
   }
 
-  // GET /api/v1/MatterSecurity/users/{id}/exclude-candidates?searchTerm=&pageNumber=1&pageSize=100
   private fetchAvailable() {
+    const uid = this.userId();
+    if (!uid) {
+      this.available = [];
+      this.source = [];
+      this.availableFetched = false;
+      return;
+    }
+
     const params: any = {
       pageNumber: 1,
       pageSize: 100,
@@ -74,14 +74,13 @@ export class SecurityMatterExcludeComponent implements OnDestroy {
     if (this.searchTerm) params.searchTerm = this.searchTerm;
 
     this._apiService
-      .get(Matter_Security_API.excludeCandidates(this.userId()), params)
+      .get(Matter_Security_API.excludeCandidates(uid), params)
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: any) => {
           const raw = res?.data ?? res?.result ?? {};
           const items: any[] = raw?.items ?? [];
 
-          // exclude-candidates أصلاً بيرجّع name جاهز ("code - descr")
           this.available = items.map((m: any) => ({
             ...m,
             id:   m.id,
@@ -100,7 +99,6 @@ export class SecurityMatterExcludeComponent implements OnDestroy {
     this.source = this.available.filter((a) => !targetIds.has(a.id));
   }
 
-  // PUT /api/v1/MatterSecurity/users/{id}/exclude  { ids }
   onSubmit() {
     if (!this.userId()) return;
     this.isSubmitted = true;
