@@ -31,6 +31,7 @@ export interface GroupMenu {
   selectedCount?: number;
 }
 
+
 @Component({
   selector: 'app-security-group-editor-permissions',
   standalone: true,

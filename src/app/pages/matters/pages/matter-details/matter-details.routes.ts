@@ -63,7 +63,7 @@ export const Matter_Details_Routes: Routes = [
     data: {
       endpoint: API_Config.matterRelatedMatter,
       idKey: 'relatedToMatterId',
-      permission: 'View_Matter',
+      permission: 'View_Related_Matters',
     },
   },
   {

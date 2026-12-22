@@ -89,6 +89,10 @@ export class ClientsDetailsComponent implements OnInit, OnDestroy {
 
       {
         label: this._languageService.getTransValue('clients.relatedMatters'),
+       
+        visible:
+          !this.isPortal ||
+          this._permissionService.hasPermission('Tap_matter_Portal'),
         command: () => {
           this._router.navigate(['./related-matters'], {
             relativeTo: this._route,

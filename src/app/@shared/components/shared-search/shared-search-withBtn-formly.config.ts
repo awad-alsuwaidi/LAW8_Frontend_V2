@@ -25,7 +25,7 @@ export function sharedSearchWithBtnFormlyConfig(THIS: SharedSearchComponent): Fo
                         icon: 'icon-search !text-lg',
                         class:'!px-3 bg-primary text-white !py-1 rounded-s-none',
                         onClick: () => {
-                            THIS.searchValueChange.emit(THIS.formly?.get('search')?.value);
+                            THIS.emitNow(THIS.formly?.get("search")?.value);
                         }
                     }
                 }

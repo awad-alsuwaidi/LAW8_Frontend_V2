@@ -161,7 +161,7 @@ export class MatterDetailsComponent implements OnInit, OnDestroy, OnChanges {
       {
         label: this._languageService.getTransValue('matters.relatedmatters'),
         routerLink: 'related-matters',
-        visible: this._permissionService.hasPermission('View_Matter'),
+        visible: this._permissionService.hasPermission('View_Related_Matters'),
       },
       {
         label: this._languageService.getTransValue('matters.timesheet'),

@@ -42,6 +42,8 @@ export class SecurityMatterIncludeComponent implements OnDestroy {
   signalEffect = effect(() => {
     const uid = this.userId();
     const sel = this.selected() || [];
+
+
     this.target = uid ? [...sel] : [];
     const key = uid || ALL_ITEMS_KEY;
 

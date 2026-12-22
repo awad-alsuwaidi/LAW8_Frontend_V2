@@ -6,13 +6,15 @@ import {
   animate,
 } from '@angular/animations';
 import { LocationStrategy } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { FormlyFieldConfig } from '@ngx-formly/core';
+import { catchError, debounceTime, of, Subject, switchMap } from 'rxjs';
+import { SEARCH_DEBOUNCE_MS } from 'src/app/@shared/components/shared-search/shared-search.component';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { ApiService } from 'src/app/@core/api/api.service';
-import { ApiRes } from 'src/app/@core/models/apiRes-model';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
 import { HighlightPipe } from 'src/app/@shared/pipes/highlight.pipe';
@@ -79,6 +81,7 @@ searchResult: {
   private router = inject(Router);
   ngOnInit(): void {
     this.initForm();
+    this.listenToSearch();
   }
 
   openInNewTab() {
@@ -116,31 +119,44 @@ searchResult: {
   }
 
 
-onSearch(event: any): void {
-  const input = (event.target as HTMLInputElement)?.value?.trim();
+  private query$ = new Subject<string>();
+  private _destroyRef = inject(DestroyRef);
 
-  if (!input || input.length < 2) {
-    this.searchResult = [];
-    this.isOpen = false;
-    this.loading = false;
-    return;
+  onSearch(event: any): void {
+    const input = ((event.target as HTMLInputElement)?.value ?? '').trim();
+    if (input.length < 2) {
+      this.searchResult = [];
+      this.isOpen = false;
+      this.loading = false;
+    } else {
+      this.isOpen = true;
+      this.loading = true;
+    }
+    this.query$.next(input);
   }
 
-  this.isOpen = true;
-  this.loading = true;
-
-  const params = { q: input, lang: 'en' };
-
-  this._apiService
-    .get(API_Config.search.quickSearch, params)
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        console.log('Quick Search Response:', res);
-
+  private listenToSearch(): void {
+    this.query$
+      .pipe(
+        debounceTime(SEARCH_DEBOUNCE_MS),
+        switchMap((q) =>
+          q.length < 2
+            ? of(null)
+            : this._apiService
+                .get(API_Config.search.quickSearch, { q, lang: 'en' })
+                .pipe(catchError(() => of({ __error: true }))),
+        ),
+        takeUntilDestroyed(this._destroyRef),
+      )
+      .subscribe((res: any) => {
+        if (res === null) return;
+        if (res?.__error) {
+          this.searchResult = [];
+          this.loading = false;
+          return;
+        }
         const responseData = res?.result ?? res?.data ?? res;
         const groups = responseData?.groups ?? [];
-
         this.searchResult = groups.flatMap((group: any) =>
           (group.items ?? []).map((item: any) => ({
             code: item.matterCode ?? String(item.id),
@@ -150,20 +166,11 @@ onSearch(event: any): void {
             id: item.id,
             matterId: item.matterId,
             clientId: item.clientId,
-          }))
+          })),
         );
-
-        console.log('Quick Search Results:', this.searchResult);
-
         this.loading = false;
-      },
-      error: (err) => {
-        console.error('Quick Search Error:', err);
-        this.searchResult = [];
-        this.loading = false;
-      },
-    });
-}
+      });
+  }
 
 selectItem(item: any): void {
   let targetRoute: any[] = [];

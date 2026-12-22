@@ -15,7 +15,7 @@ export function sharedSearchFormlyConfig(THIS:SharedSearchComponent):FormlyField
             autocomplete: 'off'
           },
           input: (e: any) => {
-            THIS.searchValueChange.emit(e.target.value)
+            THIS.onTyped(e.target.value)
           },
         },
 
