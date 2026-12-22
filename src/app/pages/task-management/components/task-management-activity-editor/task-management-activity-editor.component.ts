@@ -6,7 +6,7 @@ import {
   OnDestroy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { combineLatest, finalize } from 'rxjs';
+import { combineLatest, finalize, of } from 'rxjs';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
 import { ApiRes } from 'src/app/@core/models/apiRes-model';
@@ -107,11 +107,13 @@ export class TaskManagementActivityEditorComponent
           'activityStatuses,activityTypes,adjournmentReasons,finalJudgements,taskPriorities',
       }),
       users: this._apiService.get(API_Config.matterActivity.usersLookup),
-      matters: this._apiService.get(API_Config.matterActivity.mattersLookup, {
-        pageNumber: 1,
-        pageSize: 20,
-        searchTerm: '',
-      }),
+      matters: this._dynamicDialogConfig?.data?.rowData?.id
+        ? of(null)
+        : this._apiService.get(API_Config.matterActivity.mattersLookup, {
+            pageNumber: 1,
+            pageSize: 20,
+            searchTerm: '',
+          }),
     })
       .pipe(
         finalize(() => (this.isLoading = false)),
@@ -139,13 +141,10 @@ export class TaskManagementActivityEditorComponent
             }));
           };
 
-          // ⭐ الفلترة الخاصة بـ Activity Type
           let activityTypes = lookupsData.activityTypes || [];
           if (this._router.url.includes('hearing-session')) {
-            // لو إحنا في صفحة الهيرنج، بنعرض بس الـ Hearing Session
             activityTypes = activityTypes.filter((t: any) => t.id === 1);
           } else if (this._router.url.includes('activity')) {
-            // لو إحنا في صفحة الاكتيفيتي، بنشيل الـ Hearing Session من الاختيارات
             activityTypes = activityTypes.filter((t: any) => t.id !== 1);
           }
 
@@ -153,7 +152,7 @@ export class TaskManagementActivityEditorComponent
             activityStatus: {
               result: mapToIdAndName(lookupsData.activityStatuses),
             },
-            activityType: { result: mapToIdAndName(activityTypes) }, // ⭐ هنا بنحط الداتا المفلترة
+            activityType: { result: mapToIdAndName(activityTypes) }, 
             adjournmentReasons: {
               result: mapToIdAndName(lookupsData.adjournmentReasons),
             },
@@ -460,6 +459,7 @@ export class TaskManagementActivityEditorComponent
             this.isProgrammaticMatterUpdate = true;
             this.lastMatterId = data.matterId;
 
+            this.addMatterOption(data);
             this.formlyFields = taskManagementActivityEditorFields(this);
             this.formly.patchValue(this.formlyModel);
 
@@ -487,11 +487,10 @@ export class TaskManagementActivityEditorComponent
           },
         });
     } else {
-      // ⭐ التعديل هنا: بنحط القيم الافتراضية في الـ Model في وضع الإضافة
       this.formlyModel = {
         ...this.formlyModel,
         law_ActivityTypeId: this._router.url.includes('activity') ? null : 1,
-        law_ActivityStatusId: 1, // Created
+        law_ActivityStatusId: 1, 
       };
       
       this.formly.patchValue(this.formlyModel);
@@ -985,6 +984,19 @@ export class TaskManagementActivityEditorComponent
         }, 50);
       }
     });
+  }
+
+  private addMatterOption(data: any) {
+    if (!data?.matterId) return;
+    const list = this.lookupsData?.matterCode?.result ?? [];
+    if (list.some((m: any) => Number(m.id) === Number(data.matterId))) return;
+    const name =
+      [data.matterCode, data.matterDescr ?? data.matterDescription ?? data.matterTitle]
+        .filter(Boolean)
+        .join(' | ') || String(data.matterId);
+    this.lookupsData.matterCode = {
+      result: [...list, { id: Number(data.matterId), name }],
+    };
   }
 
   private updateFieldsSelectedObj(key: string, lookupPath: string) {
