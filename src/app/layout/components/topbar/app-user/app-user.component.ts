@@ -1,3 +1,4 @@
+import { PermissionService } from 'src/app/@core/services/permission.service';
 import {
   Component,
   EventEmitter,
@@ -71,6 +72,17 @@ export class AppUserComponent implements OnDestroy {
   _unsubscribe = inject(UnsubscribeService);
   _modeService = inject(DashboardModeService);
   private _languageService = inject(LanguageService);
+  private _permissionService = inject(PermissionService);
+
+  get canUseManagerDashboard(): boolean {
+    return (
+      this._permissionService.isAdmin() ||
+      this._permissionService
+        .dashboards()
+        .some((d) => String(d).toLowerCase() === 'manager') ||
+      !!this._permissionService.capabilities()?.canUseManagerDashboard
+    );
+  }
 
   @Output() dashboardModeChange = new EventEmitter<1 | 2 | 3>();
 

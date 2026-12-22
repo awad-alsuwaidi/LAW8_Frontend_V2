@@ -116,6 +116,8 @@
               <div
                 class="cursor-pointer"
                 (click)="openTaskEditor(rowData, 'edit')"
+                [requiredPermission]="'Update_TaskManagement'"
+                title="Edit"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"

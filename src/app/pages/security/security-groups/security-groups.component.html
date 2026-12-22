@@ -59,7 +59,8 @@
 
             @if (hasPermission('Update_Security_Groups')) {
               <div class="cursor-pointer"
-                   [routerLink]="['/security/groups/update', rowData?.id]">
+                   [routerLink]="['/security/groups/update', rowData?.id]"
+                   [state]="{ role: rowData }">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
                      viewBox="0 0 24 24" fill="none" class="stroke-grey500 stroke-2">
                   <path d="M11 2.00012H9C4 2.00012 2 4.00012 2 9.00012V15.0001C2 20.0001 4 22.0001 9 22.0001H15C20 22.0001 22 20.0001 22 15.0001V13.0001"

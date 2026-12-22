@@ -10,6 +10,9 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { Matter_Security_API } from 'src/app/@core/api/api-config/security/matter-security';
 
+
+const ALL_ITEMS_KEY = '*';
+
 @Component({
   selector: 'app-security-matter-include',
   standalone: true,
@@ -39,20 +42,11 @@ export class SecurityMatterIncludeComponent implements OnDestroy {
   signalEffect = effect(() => {
     const uid = this.userId();
     const sel = this.selected() || [];
+    this.target = uid ? [...sel] : [];
+    const key = uid || ALL_ITEMS_KEY;
 
-    if (!uid) {
-      this.source = [];
-      this.target = [];
-      this.available = [];
-      this.availableFetched = false;
-      this.lastUserId = '';
-      return;
-    }
-
-    this.target = [...sel];
-
-    if (uid !== this.lastUserId) {
-      this.lastUserId = uid;
+    if (key !== this.lastUserId) {
+      this.lastUserId = key;
       this.searchTerm = '';
       this.fetchAvailable();
     } else if (this.availableFetched) {

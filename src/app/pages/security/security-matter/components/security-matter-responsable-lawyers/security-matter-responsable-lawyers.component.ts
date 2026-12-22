@@ -8,6 +8,9 @@ import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubsc
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { Matter_Security_API } from 'src/app/@core/api/api-config/security/matter-security';
 
+
+const ALL_ITEMS_KEY = '*';
+
 @Component({
   selector: 'app-security-matter-responsable-lawyers',
   standalone: true,
@@ -35,19 +38,11 @@ export class SecurityMatterResponsableLawyersComponent implements OnDestroy {
     const uid = this.userId();
     const sel = this.selected() || [];
 
-    if (!uid) {
-      this.source = [];
-      this.target = [];
-      this.available = [];
-      this.availableFetched = false;
-      this.lastUserId = '';
-      return;
-    }
+    this.target = uid ? [...sel] : [];
+    const key = uid || ALL_ITEMS_KEY;
 
-    this.target = [...sel];
-
-    if (uid !== this.lastUserId) {
-      this.lastUserId = uid;
+    if (key !== this.lastUserId) {
+      this.lastUserId = key;
       this.fetchAvailable();
     } else if (this.availableFetched) {
       this.recomputeSource();
@@ -82,7 +77,6 @@ export class SecurityMatterResponsableLawyersComponent implements OnDestroy {
     this.source = this.available.filter((a) => !targetIds.has(a.id));
   }
 
-  // PUT /api/v1/MatterSecurity/users/{id}/responsible-lawyers  { userIds }
   onSubmit() {
     if (!this.userId()) return;
     this.isSubmitted = true;

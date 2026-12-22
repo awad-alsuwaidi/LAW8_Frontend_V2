@@ -17,7 +17,7 @@ import { PermissionService } from 'src/app/@core/services/permission.service';
 export class MenuService implements OnDestroy {
   private _showSidebar = signal(true);
   private _showMobileMenu = signal(false);
-  private _pagesMenu: WritableSignal<MenuItem[]> = signal<MenuItem[]>([]); //signal<MenuItem[]>([]);
+  private _pagesMenu: WritableSignal<MenuItem[]> = signal<MenuItem[]>([]);
   private _subscription = new Subscription();
 
   refreshMenu = effect(
@@ -26,25 +26,23 @@ export class MenuService implements OnDestroy {
         this.setMenu();
       }
     },
-    { allowSignalWrites: true }
+    { allowSignalWrites: true },
   );
   constructor(
     private router: Router,
-    private _permissionService: PermissionService
+    private _permissionService: PermissionService,
   ) {}
   setMenu() {
-    /** Set dynamic menu */
     console.log('constructor');
     this._pagesMenu.set(
       this.filterMenuByPermissions(
         Menu.pages,
-        this._permissionService.getUserPermissions()
-      )
+        this._permissionService.getUserPermissions(),
+      ),
     );
 
     let sub = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
-        /** Expand menu base on active route */
         this._pagesMenu().forEach((menu) => {
           let activeGroup = false;
           menu.items.forEach((subMenu: any) => {
@@ -107,31 +105,30 @@ export class MenuService implements OnDestroy {
       matrixParams: 'ignored',
     });
   }
-  /**
-   * Filters the menu items based on the provided permissions.
-   * @param pages The array of menu items to filter.
-   * @param permissions The array of permissions to check against.
-   * @returns The filtered array of menu items.
-   */
 
   private filterMenuByPermissions(
     pages: MenuItem[],
-    permissions: string[]
+    permissions: string[],
   ): MenuItem[] {
+    const isAdmin = this._permissionService.isAdmin();
     const filterSubMenuItems = (items: SubMenuItem[]): SubMenuItem[] => {
       return items
         .map((item) => {
           const filteredChildren = item.children
             ? filterSubMenuItems(item.children)
             : undefined;
+          if (item.module && !this._permissionService.hasModule(item.module)) {
+            return null;
+          }
 
-          const hasPermission = item.permission
-            ? permissions.includes(item.permission)
-            : true;
-          const includeItem =
-            hasPermission || (filteredChildren && filteredChildren.length > 0);
-
-          if (!includeItem) return null;
+          if (
+            item.permission &&
+            !isAdmin &&
+            !permissions.includes(item.permission)
+          ) {
+            return null;
+          }
+          if (item.children?.length && !filteredChildren?.length) return null;
 
           return {
             ...item,

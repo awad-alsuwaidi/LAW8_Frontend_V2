@@ -1,7 +1,6 @@
 export const Calendar_Security_API = {
-    calendarSecurity: {
-      get: 'Law_SEC_UsrCal/GetListForCal',
-      update: 'Law_SEC_UsrCal/Update',
-    }
-  };
-  
+  calendarSecurity: {
+    get: 'tenant/security/calendar',
+    update: 'tenant/security/calendar',
+  },
+};

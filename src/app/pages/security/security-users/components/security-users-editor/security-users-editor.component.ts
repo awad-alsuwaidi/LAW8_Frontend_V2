@@ -1,3 +1,4 @@
+import { PermissionService } from 'src/app/@core/services/permission.service';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
@@ -26,6 +27,7 @@ export class SecurityUsersEditorComponent implements OnInit, OnDestroy {
   _toastrNotifiService = inject(ToastrNotifiService);
   _languageService     = inject(LanguageService);
   _router              = inject(Router);
+  private _permissionService = inject(PermissionService);
 
   isLoading = false;
   data: any[] = [];
@@ -114,6 +116,8 @@ export class SecurityUsersEditorComponent implements OnInit, OnDestroy {
             'messages.updateSuccessfully'
           );
           this._toastrNotifiService.displaySuccess(msg);
+          // The edited user may be the current user.
+          this._permissionService.refreshMe();
 
           this._dynamicDialogRef.close(true);
         },

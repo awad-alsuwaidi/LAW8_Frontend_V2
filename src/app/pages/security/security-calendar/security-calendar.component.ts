@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { ApiService } from 'src/app/@core/api/api.service';
+import { API_Config } from 'src/app/@core/api/api-config/api.config';
 import { LanguageService, ToastrNotifiService } from 'src/app/@core/services';
 import { PAGESIZE } from 'src/app/@core/utilities/defines';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
@@ -33,20 +34,22 @@ export class SecurityCalendarComponent implements OnDestroy {
   _toastrNotifiService = inject(ToastrNotifiService);
   private _permissionService = inject(PermissionService);
 
-  protected allData: any[] = [];
   protected data: any[] = [];
   private previousState = new Map<string, any>();
+  private changes = new Map<string, any>();
+  private searchTimer: any;
 
   protected columns: any[] = [];
   protected pagination: any = {
     pagSize: PAGESIZE || 10,
     pageNum: 1,
+    orderBy: 'name',
     orderByDirection: 'ASC',
     search: '',
     userId: null,
     totalElements: 0,
   };
-  protected first!: number;
+  protected first = 0;
   protected isLoading = false;
   protected isSubmitted = false;
   protected canUpdateCalendar = false;
@@ -56,266 +59,149 @@ export class SecurityCalendarComponent implements OnDestroy {
       'Update_Security_Calendar',
     );
 
-    this.columns = SECURITY_CALENDAR.filter((col) => {
-      if (
-        !this.canUpdateCalendar &&
-        ['canView', 'canEdit', 'canSeePrivate'].includes(col.field)
-      ) {
-        return false;
-      }
-      return true;
-    });
+    this.columns = SECURITY_CALENDAR.filter(
+      (col) =>
+        this.canUpdateCalendar ||
+        !['view', 'edit', 'private'].includes(col.field),
+    );
   }
 
-  private sharesUrl(viewerUserId: string): string {
-    return `Calendar/shares/${viewerUserId}`;
-  }
-
+  // ───────────────────────── Filter ─────────────────────────
   onFilter(e: any) {
-    // ── Normalize اسم حقل البحث لو الفلتر بيبعته باسم مختلف
-    const normalized: any = { ...e };
-    if (
-      normalized.searchTerm !== undefined &&
-      normalized.search === undefined
-    ) {
-      normalized.search = normalized.searchTerm;
-    }
-    if (
-      normalized.searchText !== undefined &&
-      normalized.search === undefined
-    ) {
-      normalized.search = normalized.searchText;
-    }
-
-    // ── لو الفلتر لسه بيبعت الشكل القديم، حوّله للشكل الجديد
-    if (
-      normalized.orderByDirection !== undefined &&
-      normalized.isDescending === undefined
-    ) {
-      normalized.isDescending =
-        String(normalized.orderByDirection).toUpperCase() === 'DESC';
-    }
-    if (normalized.orderBy !== undefined && normalized.sortBy === undefined) {
-      normalized.sortBy = normalized.orderBy;
-    }
-    // خلاص مبقاش في داعي نبعتهم للـ API
-    delete normalized.orderByDirection;
-    delete normalized.orderBy;
-
-    // ── ابقِ sortBy/isDescending الحاليين لو الفلتر مبعتهومش
-    normalized.sortBy = normalized.sortBy ?? this.pagination.sortBy;
-    normalized.isDescending =
-      normalized.isDescending ?? this.pagination.isDescending;
-
     const prevUserId = this.pagination.userId;
     const prevSearch = this.pagination.search ?? '';
 
-    this.pagination = { ...this.pagination, ...normalized };
+    const userId = e?.userId ?? null;
+    const search = e?.search ?? e?.searchTerm ?? e?.searchText ?? '';
+    this.pagination = { ...this.pagination, userId, search };
 
-    const currentUserId = this.pagination.userId;
-    const currentSearch = this.pagination.search ?? '';
+    if (!userId) {
+      this.resetRows();
+      return;
+    }
 
-    // 1) مستخدم جديد → fetch
-    if (currentUserId && currentUserId !== prevUserId) {
-      this.allData = [];
-      this.data = [];
-      this.previousState.clear();
-      this.pagination.pageNum = 1;
+    if (userId !== prevUserId) {
+      this.changes.clear();
+      this.goToFirstPage();
       this.getData();
       return;
     }
 
-    if (currentUserId && currentSearch !== prevSearch) {
-      this.pagination.pageNum = 1;
-      this.applyPagination();
-      return;
-    }
-    if (!currentUserId) {
-      this.allData = [];
-      this.data = [];
-      this.pagination.totalElements = 0;
+    if (search !== prevSearch) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => {
+        this.goToFirstPage();
+        this.getData();
+      }, 300);
     }
   }
 
+  // ───────────────────────── Sort / Page ─────────────────────────
   onSort(e: any) {
-    const field = e?.field ?? e?.sortField ?? e?.column?.field ?? e?.dataField;
-    let order: number;
-
-    if (typeof e?.order === 'number') order = e.order;
-    else if (typeof e?.sortOrder === 'number') order = e.sortOrder;
-    else if (typeof e?.isDescending === 'boolean')
-      order = e.isDescending ? -1 : 1;
-    else order = 1;
-
+    const field = e?.field ?? e?.sortBy;
     if (!field) return;
+    const isDesc =
+      typeof e?.isDescending === 'boolean' ? e.isDescending : e?.order === -1;
 
-    console.log('[Calendar] onSort', { field, order });
-
-    this.pagination.sortBy = field;
-    this.pagination.isDescending = order === -1;
-    this.pagination.orderByDirection = this.pagination.isDescending
-      ? 'DESC'
-      : 'ASC';
-    this.pagination.pageNum = 1; // ارجع لأول صفحة بعد التغيير
-
-    this.applyPagination();
-  }
-
-  onCheck(e: any) {
-    const key = e?.ownerUserId ?? e?.id;
-    if (!key) return;
-
-    const prev = this.previousState.get(key);
-    if (!prev) return;
-
-    const updated = { ...e };
-
-    if (prev.canView && !updated.canView) {
-      updated.canEdit = false;
-      updated.canSeePrivate = false;
-    }
-    if (
-      (!prev.canEdit && updated.canEdit) ||
-      (!prev.canSeePrivate && updated.canSeePrivate)
-    ) {
-      updated.canView = true;
-    }
-
-    const idx = this.allData.findIndex((r) => (r.ownerUserId ?? r.id) === key);
-    if (idx !== -1) this.allData[idx] = updated;
-    this.previousState.set(key, { ...updated });
-
-    this.applyPagination();
+    this.pagination.orderBy = field;
+    this.pagination.orderByDirection = isDesc ? 'DESC' : 'ASC';
+    this.goToFirstPage();
+    this.getData();
   }
 
   onPageChange(e: any) {
-    this.pagination.pagSize = Number(e.rows) || 10;
-    this.pagination.pageNum =
-      Math.floor((e.first || 0) / (Number(e.rows) || 10)) + 1;
-    this.first = e?.first;
-    this.applyPagination();
+    const rows = Number(e?.rows) || 10;
+    this.pagination.pagSize = rows;
+    this.pagination.pageNum = Math.floor((e?.first || 0) / rows) + 1;
+    this.first = e?.first ?? 0;
+    this.getData();
   }
 
-  getData() {
-    const userId = this.pagination.userId;
-    if (!userId) {
-      console.warn('[Calendar] getData: no userId');
-      return;
+  // ───────────────────────── Checkbox (View is the master) ─────────────────────────
+  onCheck(e: any) {
+    const key = e?.id;
+    if (!key) return;
+
+    const prev = this.previousState.get(key);
+    const updated = { ...e };
+
+    if (prev) {
+      if (prev.view && !updated.view) {
+        updated.edit = false;
+        updated.private = false;
+      }
+      if (
+        (!prev.edit && updated.edit) ||
+        (!prev.private && updated.private)
+      ) {
+        updated.view = true;
+      }
     }
 
-    this.isLoading = true;
-    const url = this.sharesUrl(userId);
-    console.log('[Calendar] GET', url);
+    const idx = this.data.findIndex((r) => r.id === key);
+    if (idx !== -1) {
+      this.data[idx] = updated;
+      this.data = [...this.data];
+    }
+    this.previousState.set(key, { ...updated });
+    this.changes.set(key, { ...updated });
+  }
 
+  // ───────────────────────── GET ─────────────────────────
+  getData() {
+    const userId = this.pagination.userId;
+    if (!userId) return;
+
+    const params: any = {
+      userId,
+      pagSize: this.pagination.pagSize,
+      pageNum: this.pagination.pageNum,
+      orderBy: this.pagination.orderBy,
+      orderByDirection: this.pagination.orderByDirection,
+    };
+    if (this.pagination.search) params.search = this.pagination.search;
+
+    this.isLoading = true;
     this._apiService
-      .get(url)
+      .get(API_Config.calendarSecurity.get, params)
       .pipe(
         finalize(() => (this.isLoading = false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
         next: (res: any) => {
-          console.log('[Calendar] response', res);
-
-          const ok = res?.success ?? res?.isSuccess;
-          if (!ok) {
-            console.warn('[Calendar] success=false, skip');
+          if (!res?.isSuccess) {
+            this.showError(res);
             return;
           }
 
-          const list: any[] = Array.isArray(res?.data)
-            ? res.data
-            : Array.isArray(res?.result)
-              ? res.result
-              : Array.isArray(res?.result?.dataList)
-                ? res.result.dataList
-                : [];
+          const page = res.result ?? {};
+          const list: any[] = page.dataList ?? [];
 
-          console.log('[Calendar] list length:', list.length);
-
-          this.allData = list.map((item) => ({
-            ...item,
-            id: item.ownerUserId ?? item.id,
-          }));
-
-          this.previousState = new Map(
-            this.allData.map((item) => [
-              item.ownerUserId ?? item.id,
-              { ...item },
-            ]),
+          this.data = list.map((row) => {
+            const id = row.id ?? row.userId;
+            return this.changes.get(id) ?? {
+              ...row,
+              id,
+              view: !!row.view,
+              edit: !!row.edit,
+              private: !!row.private,
+            };
+          });
+          this.data.forEach((row) =>
+            this.previousState.set(row.id, { ...row }),
           );
 
-          this.pagination.pageNum = 1;
-          this.applyPagination();
-          console.log(
-            '[Calendar] this.data length after applyPagination:',
-            this.data.length,
-          );
+          this.pagination = {
+            ...this.pagination,
+            totalElements: page.totalCount ?? list.length,
+          };
         },
-        error: (err) => console.error('[Calendar] HTTP error', err),
+        error: (err) => this.showError(err?.error ?? err),
       });
   }
 
-
-private applyPagination() {
-  const search = (this.pagination.search || '')
-    .toString()
-    .toLowerCase()
-    .trim();
-
-  // 1) Filter
-  const filtered = search
-    ? this.allData.filter(
-        (item) =>
-          (item.initial || '').toString().toLowerCase().includes(search) ||
-          (item.name || '').toString().toLowerCase().includes(search) ||
-          (item.titleName || '').toString().toLowerCase().includes(search),
-      )
-    : this.allData.slice();   // ← copy عشان sort ما يعدلش allData
-
-  // 2) Sort  ← الجزء الجديد
-  const sortBy = this.pagination.sortBy || 'name';
-  const isDesc = !!this.pagination.isDescending;
-  filtered.sort((a, b) => {
-    const av = (a?.[sortBy] ?? '').toString().toLowerCase();
-    const bv = (b?.[sortBy] ?? '').toString().toLowerCase();
-    const cmp = av.localeCompare(bv);
-    return isDesc ? -cmp : cmp;
-  });
-
-  // 3) Paginate
-  const total = filtered.length;
-  const rawSize = Number(this.pagination.pagSize);
-  const pageSize = Number.isFinite(rawSize) && rawSize > 0 ? rawSize : 10;
-
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  if (!this.pagination.pageNum || this.pagination.pageNum < 1)
-    this.pagination.pageNum = 1;
-  if (this.pagination.pageNum > totalPages)
-    this.pagination.pageNum = totalPages;
-
-  const start = (this.pagination.pageNum - 1) * pageSize;
-  const end = start + pageSize;
-
-  this.data = filtered.slice(start, end);
-
-  console.log('[Calendar] applyPagination', {
-    total,
-    pageSize,
-    pageNum: this.pagination.pageNum,
-    sortBy,
-    isDescending: isDesc,
-    dataLength: this.data.length,
-    search,
-  });
-
-  this.pagination = {
-    ...this.pagination,
-    pagSize: pageSize,
-    totalElements: total,
-  };
-}
-
+  // ───────────────────────── POST (Tahaaaa Note this is changed rows only) ─────────────────────────
   onSubmit() {
     const userId = this.pagination?.userId;
     if (!userId) {
@@ -326,59 +212,69 @@ private applyPagination() {
       return;
     }
 
-    const model = {
-      items: this.allData.map((item) => ({
-        ownerUserId: item.ownerUserId ?? item.id,
-        canView: !!item.canView,
-        canSeePrivate: !!item.canSeePrivate,
-        canEdit: !!item.canEdit,
+    if (!this.changes.size) {
+      this._toastrNotifiService.displayError('No changes to save');
+      return;
+    }
+
+    const body = {
+      userId,
+      tmsList: Array.from(this.changes.values()).map((r) => ({
+        userId: r.id,
+        view: !!r.view,
+        edit: !!r.edit,
+        private: !!r.private,
       })),
     };
 
     this.isSubmitted = true;
-    console.log('[Calendar] PUT', this.sharesUrl(userId), model);
-
     this._apiService
-      .put(this.sharesUrl(userId), model)
+      .post(API_Config.calendarSecurity.update, body)
       .pipe(
         finalize(() => (this.isSubmitted = false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
         next: (res: any) => {
-          const ok = res?.success ?? res?.isSuccess;
-          if (!ok) return;
-
-          const list = Array.isArray(res?.data)
-            ? res.data
-            : Array.isArray(res?.result)
-              ? res.result
-              : null;
-
-          if (Array.isArray(list)) {
-            this.allData = list.map((item: any) => ({
-              ...item,
-              id: item.ownerUserId ?? item.id,
-            }));
-            this.previousState = new Map(
-              this.allData.map((item) => [
-                item.ownerUserId ?? item.id,
-                { ...item },
-              ]),
-            );
-            this.applyPagination();
+          if (!res?.isSuccess) {
+            this.showError(res);
+            return;
           }
-
-          const text = this._languageService.getTransValue(
-            'messages.updateSuccessfully',
+          this.changes.clear();
+          this._toastrNotifiService.displaySuccess(
+            this._languageService.getTransValue('messages.updateSuccessfully'),
           );
-          this._toastrNotifiService.displaySuccess(text);
+          this.getData();
         },
-        error: (err) => console.error('[Calendar] PUT error', err),
+        error: (err) => this.showError(err?.error ?? err),
       });
   }
 
+  // ───────────────────────── Helpers ─────────────────────────
+  private goToFirstPage() {
+    this.pagination.pageNum = 1;
+    this.first = 0;
+  }
+
+  private resetRows() {
+    this.data = [];
+    this.changes.clear();
+    this.previousState.clear();
+    this.pagination.totalElements = 0;
+    this.goToFirstPage();
+  }
+
+  private showError(body: any) {
+    const msg =
+      (Array.isArray(body?.error) ? body.error[0] : body?.error) ||
+      (Array.isArray(body?.errors) ? body.errors[0] : null) ||
+      body?.message ||
+      'Something went wrong';
+    this._toastrNotifiService.displayError(String(msg));
+  }
+
   ngOnDestroy(): void {
+    clearTimeout(this.searchTimer);
     this._unsubscribe.destroy();
   }
 }

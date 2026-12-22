@@ -1,15 +1,3 @@
-// export interface SubMenuItem {
-//   icon?: string;
-//   label: string;
-//   route?: string;
-//   expanded?: boolean;
-//   active?: boolean;
-//   queryParams?: any;
-//   children?: Array<SubMenuItem>;
-//   permission?: string;
-//   permissions?: string[];
-// }
-
 export interface MenuItem {
   separator?: boolean;
   selected?: boolean;
@@ -22,6 +10,8 @@ export interface SubMenuItem {
   label: string;
   route?: string;
   icon?: string;
+  image?: string;
+  module?: string;
   permission?: string;
   expanded?: boolean;
   children?: SubMenuItem[];

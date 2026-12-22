@@ -9,3 +9,10 @@
 }
 
 }
+
+::ng-deep .partial-mark {
+  display: block;
+  width: 10px;
+  height: 2px;
+  background: #fff;
+}

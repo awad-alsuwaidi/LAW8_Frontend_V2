@@ -16,7 +16,15 @@
           "
           class="pointer-events-none absolute m-2"
         >
-          <i [class]="item.icon"></i>
+          @if (item.image) {
+            <img
+              [src]="'assets/icons/sidebaricon/' + item.image + '@4x.png'"
+              alt=""
+              class="w-6 h-6 object-contain"
+            />
+          } @else {
+            <i [class]="item.icon"></i>
+          }
         </div>
 
         <!-- Condition -->
