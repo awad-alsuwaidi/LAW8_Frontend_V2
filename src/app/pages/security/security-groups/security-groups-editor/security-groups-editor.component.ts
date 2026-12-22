@@ -45,16 +45,12 @@ export class SecurityGroupsEditorComponent
 
   permissionsTree: GroupMenu[] = [];
   private _permissionService = inject(PermissionService);
-  /** System roles keep their name; only their permissions can be changed. */
   isSystemRole = false;
-  /** Admin can't be changed at all: not its name, not its permissions. */
   isAdmin = false;
   items: MenuItem[] | undefined;
 
-  /** True once the tree is in: saving before that would send an empty list and wipe the group. */
   treeLoaded = false;
 
-  /** The role's name as loaded, sent back unchanged for a system role. */
   private originalName: { name: string; nameAr: string | null } | null = null;
 
   ngOnInit(): void {
@@ -103,12 +99,6 @@ export class SecurityGroupsEditorComponent
     ];
   }
 
-  /**
-   * One call, GET tenant/groups/tree?roleId=: the role's name, foreign name and
-   * isSystemRole, plus every menu with its screens and actions, already ticked for the
-   * role, so every count shows at once. The role info comes from the server, never
-   * from router state.
-   */
   private loadTree() {
     this.treeLoaded = false;
     this._apiService
@@ -165,7 +155,6 @@ export class SecurityGroupsEditorComponent
     this.initForm();
   }
 
-  /** The ids of the ticked actions over all the menus (the API replaces the group's actions with these). */
   private selectedItemIds(): string[] {
     return this.permissionsTree.flatMap((menu) =>
       (menu.modules ?? []).flatMap((module) =>
@@ -230,16 +219,13 @@ export class SecurityGroupsEditorComponent
               this._languageService.getTransValue('newTranslations.saved'),
           );
 
-          // The user may have changed their own group: refresh what they can see.
           this._permissionService.refreshMe();
 
           if (roleId) {
-            // Stay on this group, on the same menu, and reload it from the server.
             this.loadTree();
             return;
           }
 
-          // A new group: open it for editing instead of going back to the list.
           const created = res?.data ?? res?.result;
           const newId = typeof created === 'string' ? created : created?.id;
           if (newId) {
