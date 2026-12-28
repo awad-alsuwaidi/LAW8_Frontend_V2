@@ -103,7 +103,7 @@ export function tmSessionAdditionalFilterFields(
             label: THIS._languageService.getTransValue('matters.user'),
             optionsArr: getOptionsArray(
               THIS.lookupsData.user.result,
-              'id',
+              THIS._router.url.includes('tasks') ? 'userId' : 'id',
               'name',
               'object'
             ),

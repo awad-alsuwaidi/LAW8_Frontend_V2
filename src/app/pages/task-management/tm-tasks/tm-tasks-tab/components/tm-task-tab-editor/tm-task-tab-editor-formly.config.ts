@@ -21,12 +21,12 @@ export function matterTaskEditorFields(
           expressions: { 'props.readonly': 'formState.readonly' },
         },
         {
-          key: 'title', 
-          type: 'input',
+          key: 'title',
+          type: 'textarea',
           className: 'col-span-2',
           props: {
             required: true,
-            label: THIS._languageService.getTransValue('matters.taskTitle'),
+            label: THIS._languageService.getTransValue('matters.description'),
           },
           expressions: { 'props.readonly': 'formState.readonly' },
         },
@@ -85,7 +85,8 @@ export function matterTaskEditorFields(
           type: 'select',
           props: {
             label: THIS._languageService.getTransValue('matters.status'),
-            selectedObj: {}, 
+            required: true,
+            selectedObj: {},
             optionsArr: getOptionsArray(THIS.lookupsData.taskStatus.result, 'id', 'name'),
           },
           expressions: { 'props.readonly': 'formState.readonly' },

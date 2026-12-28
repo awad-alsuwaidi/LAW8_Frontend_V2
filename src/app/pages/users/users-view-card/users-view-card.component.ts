@@ -69,11 +69,21 @@ export class UsersViewCardComponent implements OnInit, OnDestroy {
     this.getData();
   }
 
+  private requestParams() {
+    const params: any = {
+      pageNumber: this.pagination.pageNum,
+      pageSize: this.pagination.pagSize,
+      isDescending: this.pagination.orderByDirection === 'DESC',
+    };
+    if (this.pagination.search) params.searchTerm = this.pagination.search;
+    return params;
+  }
+
   getData() {
     this.isLoading = true;
 
     this._apiService
-      .get(API_Config.users.get, this.pagination)
+      .get(API_Config.users.get, this.requestParams())
       .pipe(
         finalize(() => (this.isLoading = false)),
         this._unsubscribe.takeUntilDestroy(),

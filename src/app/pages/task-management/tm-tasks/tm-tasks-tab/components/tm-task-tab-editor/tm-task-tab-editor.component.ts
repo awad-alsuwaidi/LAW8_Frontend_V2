@@ -41,7 +41,7 @@ export class TmTaskTabEditorComponent extends FormBaseClass implements OnInit {
 
     combineLatest({
       lookups: this._apiService.get(API_Config.matterTask.lookups, {
-        types: 'matterTaskStatuses,taskPriorities',
+        types: 'activityStatuses,taskPriorities',
       }),
       users: this._apiService.get(API_Config.matterTask.usersLookup),
       matters: this._apiService.get(API_Config.matterTask.mattersLookup, {
@@ -78,7 +78,7 @@ export class TmTaskTabEditorComponent extends FormBaseClass implements OnInit {
 
           this.lookupsData = {
             taskStatus: {
-              result: (lookupsData.matterTaskStatuses || []).map(
+              result: (lookupsData.activityStatuses || []).map(
                 (item: any) => ({
                   ...item,
                   name: item.nameEn,
@@ -109,6 +109,8 @@ export class TmTaskTabEditorComponent extends FormBaseClass implements OnInit {
 
           if (this._dynamicDialogConfig?.data?.rowData) {
             this.setFormData();
+          } else {
+            this.setAddDefaults();
           }
         },
         error: (err: any) => {
@@ -219,6 +221,32 @@ export class TmTaskTabEditorComponent extends FormBaseClass implements OnInit {
       });
   }
 
+  setAddDefaults(): void {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    this.formlyModel = {
+      ...this.formlyModel,
+      startDate: new Date(today),
+      dueDate: new Date(today),
+    };
+
+    this.preselectByName('priorityId', this.lookupsData?.taskPriority?.result, 'normal');
+    this.preselectByName('matterTaskStatusId', this.lookupsData?.taskStatus?.result, 'created');
+  }
+
+  private preselectByName(key: string, list: any[] | undefined, name: string): void {
+    const item = (list || []).find(
+      (x: any) => String(x.nameEn ?? x.name ?? '').trim().toLowerCase() === name,
+    );
+    if (!item) return;
+
+    this.formlyModel = { ...this.formlyModel, [key]: Number(item.id) };
+
+    const field: any = findField(this.formlyFields, key);
+    if (field) field.props['selectedObj'] = { label: item.name, value: item.id };
+  }
+
   setMatterValue() {
     const selected = this.lookupsData?.matterCode?.result.find(
       (obj: any) => Number(obj.id) === Number(this.formlyModel?.matterId),
@@ -250,6 +278,13 @@ export class TmTaskTabEditorComponent extends FormBaseClass implements OnInit {
       : null;
   }
 
+  private toDateOnly(value: any): string {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+    const d = new Date(value);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
   override onSubmit(): void {
     if (this.formly.invalid) return;
     this.isSubmitted = true;
@@ -269,13 +304,13 @@ export class TmTaskTabEditorComponent extends FormBaseClass implements OnInit {
     if (this.formlyModel.startDate) {
       formData.append(
         'startDate',
-        new Date(this.formlyModel.startDate).toISOString(),
+        this.toDateOnly(this.formlyModel.startDate),
       );
     }
     if (this.formlyModel.dueDate) {
       formData.append(
         'dueDate',
-        new Date(this.formlyModel.dueDate).toISOString(),
+        this.toDateOnly(this.formlyModel.dueDate),
       );
     }
 
