@@ -8,18 +8,6 @@ export function matterTaskEditorFields(THIS: MatterTaskEditorComponent) {
       fieldGroup: [
         {
           key: 'title',
-          type: 'input',
-          className: 'col-span-2',
-          props: {
-            required: true,
-            label: THIS._languageService.getTransValue('matters.taskTitle'),
-          },
-          expressions: {
-            'props.readonly': 'formState.readonly',
-          },
-        },
-        {
-          key: 'description',
           type: 'textarea',
           className: 'col-span-2',
           props: {
@@ -31,9 +19,19 @@ export function matterTaskEditorFields(THIS: MatterTaskEditorComponent) {
           },
         },
         {
+          key: 'description',
+          type: 'textarea',
+          className: 'col-span-2',
+          props: {
+            label: THIS._languageService.getTransValue('matters.notes'),
+          },
+          expressions: {
+            'props.readonly': 'formState.readonly',
+          },
+        },
+        {
           key: 'startDate',
           type: 'date',
-          defaultValue: new Date(),
           props: {
             label: THIS._languageService.getTransValue('matters.startDate'),
             required: true,
@@ -45,7 +43,6 @@ export function matterTaskEditorFields(THIS: MatterTaskEditorComponent) {
         {
           key: 'dueDate',
           type: 'date',
-          defaultValue: new Date(),
           props: {
             label: THIS._languageService.getTransValue('matters.dueDate'),
             required: true,
@@ -60,6 +57,7 @@ export function matterTaskEditorFields(THIS: MatterTaskEditorComponent) {
           className: 'col-span-2',
           props: {
             label: THIS._languageService.getTransValue('matters.assignee'),
+            required: true,
             selectedObj: {},
             optionsArr: getOptionsArray(
               THIS.lookupsData.lawyers.result,
@@ -74,7 +72,6 @@ export function matterTaskEditorFields(THIS: MatterTaskEditorComponent) {
         {
           key: 'priorityId',
           type: 'select',
-          defaultValue: 4,
           props: {
             label: THIS._languageService.getTransValue('matters.priority'),
             optionsArr: getOptionsArray(
@@ -91,26 +88,15 @@ export function matterTaskEditorFields(THIS: MatterTaskEditorComponent) {
         {
           key: 'matterTaskStatusId',
           type: 'select',
-          defaultValue: 1,
           props: {
             label: THIS._languageService.getTransValue('matters.status'),
+            required: true,
             optionsArr: getOptionsArray(
               THIS.lookupsData.taskStatus.result,
               'id',
               'name'
             ),
             selectedObj: {},
-          },
-          expressions: {
-            'props.readonly': 'formState.readonly',
-          },
-        },
-        {
-          key: 'note',
-          type: 'textarea',
-          className: 'col-span-2',
-          props: {
-            label: THIS._languageService.getTransValue('matters.notes'),
           },
           expressions: {
             'props.readonly': 'formState.readonly',

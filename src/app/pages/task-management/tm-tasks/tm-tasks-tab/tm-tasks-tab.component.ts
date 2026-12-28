@@ -145,8 +145,6 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
   }
 
   onFilter(e: any) {
-    console.log('Filter triggered with:', e);
-
     this.filter = { ...e };
 
     if (!e.FromDate) delete e.ToDate;
@@ -158,12 +156,11 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
       AvailabilityId: e.AvailabilityId?.value ?? null,
       FromDate: e.FromDate ?? null,
       ToDate: e.ToDate ?? null,
-      priorityId: e.priorityId?.value ?? null,
+      priorityId: (e.periorityId ?? e.priorityId)?.value ?? null,
       UserId: e.UserId?.value ?? null,
       search: e.search ?? null,
+      pageNum: 1,
     };
-
-    console.log('Calling getData with pagination:', this.pagination);
     this.getTask();
   }
 
@@ -205,7 +202,8 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
 
   getTask() {
     this.isLoading = true;
-    const requestParams = {
+    const searchTerm = String(this.pagination.search ?? '').trim();
+    const requestParams: any = {
       pageNumber: this.pagination.pageNum,
       pageSize: this.pagination.pagSize,
       sortBy: this.pagination.orderBy,
@@ -214,6 +212,15 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
         ? 'createdByMe'
         : 'mine',
     };
+    if (searchTerm) requestParams.searchTerm = searchTerm;
+
+    const p = this.pagination;
+    if (p.StatusId) requestParams['filters[statusId]'] = p.StatusId;
+    if (p.AvailabilityId) requestParams['filters[availability]'] = p.AvailabilityId;
+    if (p.priorityId) requestParams['filters[priorityId]'] = p.priorityId;
+    if (p.UserId) requestParams['filters[userId]'] = p.UserId;
+    if (p.FromDate) requestParams['filters[from]'] = p.FromDate;
+    if (p.ToDate) requestParams['filters[to]'] = p.ToDate;
 
     this._apiService
       .get(API_Config.matterTask.get, requestParams)
@@ -252,14 +259,14 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
 
   getStatusMenu() {
     this._apiService
-      .get(API_Config.matterTask.lookups, { types: 'matterTaskStatuses' })
+      .get(API_Config.matterTask.lookups, { types: 'activityStatuses' })
       .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: any) => {
           const isSuccess = res?.success ?? res?.isSuccess;
           const data = res?.data ?? res?.result;
           if (isSuccess && data) {
-            const statuses = data.matterTaskStatuses || [];
+            const statuses = data.activityStatuses || [];
             this.statusItems = statuses.map((s: any) => ({
               label: s.nameEn,
               value: s.id,

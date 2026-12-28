@@ -100,10 +100,19 @@ export class TmSessionFilterAdditionalEditorComponent
   reset(): void {
     this.formlyModel = {};
     this.formly.reset();
-    this.initForm();
+    this._dynamicDialogRef.close({});
   }
 
   onSubmit(): void {
-    this._dynamicDialogRef.close(this.formly.value);
+    const value: any = { ...this.formly.value };
+    Object.keys(value).forEach((key) => {
+      if (value[key] instanceof Date) value[key] = this.toDateString(value[key]);
+    });
+    this._dynamicDialogRef.close(value);
+  }
+
+  private toDateString(d: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 }

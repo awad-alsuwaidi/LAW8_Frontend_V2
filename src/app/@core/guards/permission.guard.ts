@@ -9,27 +9,7 @@ import { LanguageService, ToastrNotifiService } from '@core/services';
 import { PermissionService } from '@core/services/permission.service';
 import { PermissionAction } from '@core/models/permission.interface';
 
-/**
- * ★ أشكال الـ permission المدعومة في الـ route data:
- *
- *   1) string القديم:
- *      data: { permission: 'View_MatterCategory' }
- *
- *   2) object الجديد:
- *      data: { permission: { routeName: 'MatterCategories', action: 'canRead' } }
- *
- *   3) أي واحدة من مجموعة (anyOf):
- *      data: { permission: { anyOf: [
- *        { routeName: 'MatterStatuses', action: 'canRead' },
- *        { routeName: 'MatterStages',   action: 'canRead' },
- *      ] } }
- *
- *   4) كل المجموعة (allOf):
- *      data: { permission: { allOf: [
- *        { routeName: 'Clients', action: 'canUpdate' },
- *        { routeName: 'Clients', action: 'canDelete' },
- *      ] } }
- */
+
 export type PermissionData =
   | string
   | {
@@ -39,7 +19,6 @@ export type PermissionData =
       allOf?: Array<{ routeName: string; action?: PermissionAction }>;
     };
 
-/** ★ يبحث في route والـ parents عن data.permission */
 function getRequiredPermission(
   route: ActivatedRouteSnapshot
 ): PermissionData | null {
@@ -52,33 +31,27 @@ function getRequiredPermission(
   return null;
 }
 
-/** ★ الفحص الأساسي — يدعم كل الأشكال */
 function checkPermission(
   perm: PermissionData | null,
   permissionService: PermissionService
 ): boolean {
-  if (!perm) return true; // مفيش صلاحية مطلوبة → افتح
+  if (!perm) return true; 
 
-  // الشكل 1: string قديم
   if (typeof perm === 'string') {
     return permissionService.hasPermission(perm);
   }
 
-  // الشكل 3: anyOf
   if (perm.anyOf?.length) {
     return perm.anyOf.some((c) =>
       permissionService.hasPermission(c.routeName, c.action ?? 'canRead')
     );
   }
-
-  // الشكل 4: allOf
   if (perm.allOf?.length) {
     return perm.allOf.every((c) =>
       permissionService.hasPermission(c.routeName, c.action ?? 'canRead')
     );
   }
 
-  // الشكل 2: object عادي
   if (perm.routeName) {
     return permissionService.hasPermission(
       perm.routeName,
@@ -86,7 +59,6 @@ function checkPermission(
     );
   }
 
-  // data.permission موجود بس فاضي → افتح
   return true;
 }
 
@@ -104,8 +76,6 @@ export const permissionGuard: CanActivateFn = (
   const allowed = checkPermission(requiredPermission, _permissionService);
 
   if (!allowed) {
-    console.warn('🚫 Access denied:', requiredPermission, '| URL:', state.url);
-
     _toastrNotifiService.displayError(
       _languageService.getTransValue('matters.dontHavePermission')
     );

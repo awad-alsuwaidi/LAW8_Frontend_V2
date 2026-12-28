@@ -23,11 +23,11 @@ export function matterTaskEditorFields(THIS: TmTasksEditorComponent) {
         },
         {
           key: 'title',
-          type: 'input',
+          type: 'textarea',
           className: 'col-span-2',
           props: {
             required: true,
-            label: THIS._languageService.getTransValue('matters.taskTitle'),
+            label: THIS._languageService.getTransValue('matters.description'),
           },
           expressions: { 'props.readonly': 'formState.readonly' },
         },
@@ -66,7 +66,7 @@ export function matterTaskEditorFields(THIS: TmTasksEditorComponent) {
           className: 'col-span-2',
           props: {
             label: THIS._languageService.getTransValue('matters.assignee'),
-            // ⭐ بياخد من userId والـ name اللي عملناه
+            required: true,
             optionsArr: getOptionsArray(
               THIS.lookupsData?.users?.result || [],
               'userId',
@@ -93,6 +93,7 @@ export function matterTaskEditorFields(THIS: TmTasksEditorComponent) {
           type: 'select',
           props: {
             label: THIS._languageService.getTransValue('matters.status'),
+            required: true,
             optionsArr: getOptionsArray(
               THIS.lookupsData?.taskStatus?.result || [],
               'id',

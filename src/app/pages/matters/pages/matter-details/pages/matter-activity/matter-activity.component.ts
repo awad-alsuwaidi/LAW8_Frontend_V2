@@ -81,14 +81,20 @@ export class MatterActivityComponent implements OnInit, OnDestroy {
     this.getActivity();
   }
 
-  getActivity() {
-    this.pagination.Filters = {
-      ...this.pagination.Filters,
-      MatterId: this.matterIdentifier,
+  private requestParams() {
+    return {
+      pageNumber: this.pagination.PageNumber,
+      pageSize: this.pagination.PageSize,
+      sortBy: this.pagination.SortBy,
+      isDescending: !!this.pagination.IsDescending,
+      'filters[matterId]': this.matterIdentifier,
     };
+  }
+
+  getActivity() {
     this.isLoading = true;
     this._apiService
-      .get(API_Config.matterActivity.get, this.pagination)
+      .get(API_Config.matterActivity.get, this.requestParams())
       .pipe(
         this._unsubscribeService.takeUntilDestroy(),
         finalize(() => (this.isLoading = false)),

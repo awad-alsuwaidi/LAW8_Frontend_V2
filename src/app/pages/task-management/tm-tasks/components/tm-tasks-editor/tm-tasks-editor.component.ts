@@ -37,7 +37,7 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
     
     combineLatest({
       lookups: this._apiService.get(API_Config.matterTask.lookups, {
-        types: 'matterTaskStatuses,taskPriorities'
+        types: 'activityStatuses,taskPriorities'
       }),
       users: this._apiService.get(API_Config.matterTask.usersLookup),
       matters: this._apiService.get(API_Config.matterTask.mattersLookup, {
@@ -66,7 +66,7 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
 
           console.log('Lookups from API:', lookupsObj);
 
-          const mappedStatuses = (lookupsObj?.matterTaskStatuses || []).map((s: any) => ({
+          const mappedStatuses = (lookupsObj?.activityStatuses || []).map((s: any) => ({
             ...s,
             name: s.nameEn || s.nameAr || '---'
           }));
@@ -138,7 +138,35 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
     this.formlyFields = matterTaskEditorFields(this);
     if (this._dynamicDialogConfig?.data?.rowData) {
       this.setFormData();
+    } else {
+      this.setAddDefaults();
     }
+  }
+
+  setAddDefaults(): void {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    this.formlyModel = {
+      ...this.formlyModel,
+      startDate: new Date(today),
+      dueDate: new Date(today),
+    };
+
+    this.preselectByName('priorityId', this.lookupsData?.taskPriority?.result, 'normal');
+    this.preselectByName('matterTaskStatusId', this.lookupsData?.taskStatus?.result, 'created');
+  }
+
+  private preselectByName(key: string, list: any[] | undefined, name: string): void {
+    const item = (list || []).find(
+      (x: any) => String(x.code ?? x.nameEn ?? x.name ?? '').trim().toLowerCase() === name,
+    );
+    if (!item) return;
+
+    this.formlyModel = { ...this.formlyModel, [key]: Number(item.id) };
+
+    const field: any = findField(this.formlyFields, key);
+    if (field) field.props['selectedObj'] = { label: item.name, value: item.id };
   }
 
   setFormData(): void {
@@ -209,6 +237,13 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
     };
   }
 
+  private toDateOnly(value: any): string {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+    const d = new Date(value);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
   override onSubmit(): void {
     if (this.formly.invalid) return;
     this.isLoading = true;
@@ -216,10 +251,9 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
     const isEdit = !!this._dynamicDialogConfig?.data?.rowData?.id;
     const formData = new FormData();
 
-    // ⭐ 1. تجهيز الحقول زي السواجر بالظبط
     formData.append('matterId', String(this.formlyModel.matterId || ''));
-    formData.append('title', this.formlyModel.title || ''); // Description
-    formData.append('description', this.formlyModel.description || ''); // Notes
+    formData.append('title', this.formlyModel.title || ''); 
+    formData.append('description', this.formlyModel.description || '');
     formData.append('priorityId', String(this.formlyModel.priorityId || ''));
     formData.append(
       'matterTaskStatusId',
@@ -229,17 +263,16 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
     if (this.formlyModel.startDate) {
       formData.append(
         'startDate',
-        new Date(this.formlyModel.startDate).toISOString(),
+        this.toDateOnly(this.formlyModel.startDate),
       );
     }
     if (this.formlyModel.dueDate) {
       formData.append(
         'dueDate',
-        new Date(this.formlyModel.dueDate).toISOString(),
+        this.toDateOnly(this.formlyModel.dueDate),
       );
     }
 
-    // ⭐ 2. الـ Assigned Users (بتتبعت كـ assignedUserIds متكررة)
     if (Array.isArray(this.formlyModel.assignedUserIds)) {
       this.formlyModel.assignedUserIds.forEach((user: any) => {
         const userId = user.value || user;
@@ -247,17 +280,14 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
       });
     }
 
-    // ⭐ 3. المرفقات (بتتبعت كـ files)
     const attachments = this.formlyModel.attachments || [];
     attachments.forEach((item: any) => {
       const file = item instanceof File ? item : item.file;
       if (file && !item.id) {
-        // لو ملف جديد
         formData.append('files', file, file.name);
       }
     });
 
-    // 4. لو تعديل بنضيف المرفقات اللي اتشالت
     if (isEdit) {
       const attachmentField = findField(this.formlyFields, 'attachments');
       const deletedIds = attachmentField?.props?.['deletedAttachmentIds'] || [];
