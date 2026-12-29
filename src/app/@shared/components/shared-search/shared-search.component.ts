@@ -15,7 +15,7 @@ import { FormlyConfigModule } from '../../modules/formly-config/formly-config.mo
 import { sharedSearchFormlyConfig } from './shared-search-formly.config';
 import { sharedSearchWithBtnFormlyConfig } from './shared-search-withBtn-formly.config';
 
-export const SEARCH_DEBOUNCE_MS = 400;
+export const SEARCH_DEBOUNCE_MS = 750;
 
 @Component({
   selector: 'app-shared-search',

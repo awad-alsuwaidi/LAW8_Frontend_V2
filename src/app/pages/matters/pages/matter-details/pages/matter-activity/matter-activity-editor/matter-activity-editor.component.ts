@@ -675,7 +675,7 @@ export class MatterActivityEditorComponent
               law_FinalJudgementId: result.finalJudgementId,
               litigatorId: result.litigatorId,
               mtrNo: result.matterCode,
-              rollNumber: result.rollNumber ?? 0,
+              rollNumber: result.rollNumber ?? null,
               decission: result.decision ?? '',
               cassation_Or_AppealPeriod: result.appealPeriodDays ?? 0,
               users: result.assignedUserIds || [],

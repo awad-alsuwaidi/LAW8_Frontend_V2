@@ -95,11 +95,10 @@ export class MatterTimesheetComponent implements OnInit, OnDestroy {
     }
 
     this.isLoading = true;
-
-    // ← الريكوست بيتبعت بالأسماء الجديدة مباشرة
     const params = {
       ...this.filterOptions,
-      matterId: this._matterIdentifier,
+      'filters[view]': 'matter',
+      'filters[matterId]': this._matterIdentifier,
     };
 
     this._apiService

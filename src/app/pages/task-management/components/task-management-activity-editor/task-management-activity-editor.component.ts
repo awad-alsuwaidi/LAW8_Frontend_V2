@@ -263,10 +263,10 @@ export class TaskManagementActivityEditorComponent
     formData.append('remark', this.formlyModel.remark || '');
 
     if (startDateValue) {
-      formData.append('startDate', new Date(startDateValue).toISOString());
+      formData.append('startDate', this.getDate(startDateValue) || '');
     }
     if (this.formlyModel.endDate) {
-      formData.append('endDate', new Date(this.formlyModel.endDate).toISOString());
+      formData.append('endDate', this.getDate(this.formlyModel.endDate) || '');
     }
     if (this.formlyModel.location) {
       formData.append('location', this.formlyModel.location);
@@ -972,6 +972,7 @@ export class TaskManagementActivityEditorComponent
       if (statusControl && Number(statusControl.value) !== 4) {
         statusControl.setValue(4, { emitEvent: false });
       }
+      if (this.formlyModel) this.formlyModel.law_ActivityStatusId = 4;
 
       const newSessionControl = this.formly?.get('isNewHearingSession');
       if (newSessionControl) {

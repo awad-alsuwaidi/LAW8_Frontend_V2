@@ -27,7 +27,7 @@ export class TmSessionFilterEditorComponent implements OnInit {
   additionalFilterValues: any;
   private _destroyRef = inject(DestroyRef);
   private typed$ = new Subject<string>();
-  debounceMs = input(150);
+  debounceMs = input(700);
   private lastSearch: string | null = null;
 
   ngOnInit(): void {

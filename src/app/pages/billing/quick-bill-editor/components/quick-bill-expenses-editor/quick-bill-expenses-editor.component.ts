@@ -22,7 +22,6 @@ import { PAGESIZE } from 'src/app/@core/utilities/defines';
 import { UnsubscribeService } from 'src/app/@shared/services/unsubscribe/unsubscribe.service';
 import { Quick_Bill_Time_Fees_Columns } from './quick-bill-expenses-columns.config';
 import { DialogService } from 'primeng/dynamicdialog';
-import { ExpensesEditorComponent } from 'src/app/pages/accounts/expenses/expenses-editor/expenses-editor.component';
 import { QuickBillCreateExpensesEditorComponent } from './components/quick-bill-create-expenses-editor/quick-bill-create-expenses-editor.component';
 import { ToastrService } from 'ngx-toastr';
 
@@ -103,9 +102,7 @@ export class QuickBillExpensesEditorComponent {
   }
 
   private updateButtonLoadingState() {
-    const buttonField = this.fields?.[0]?.fieldGroup?.find(
-      (field: any) => field.type === 'button',
-    );
+    const buttonField = this.findLoadButton(this.fields);
 
     if (buttonField) {
       buttonField.props = {
@@ -118,7 +115,15 @@ export class QuickBillExpensesEditorComponent {
     }
   }
 
-  /** yyyy-MM-dd from the local date (toISOString would shift the day in UTC+ zones). */
+  private findLoadButton(fields: any[] | undefined): any {
+    for (const field of fields || []) {
+      if (field?.type === 'button' && field?.props?.label === 'Load') return field;
+      const found = this.findLoadButton(field?.fieldGroup);
+      if (found) return found;
+    }
+    return null;
+  }
+
   private toDateParam(value: any): string | null {
     if (!value) return null;
     const d = new Date(value);
@@ -138,42 +143,26 @@ export class QuickBillExpensesEditorComponent {
   }
 
   onSort(e: any) {
-  this.pagination = {
-    ...this.pagination,
-    orderBy: e.field,
-    orderByDirection: e.order === 1 ? 'ASC' : 'DESC',
-    pageNum: 1,
-  };
+    const orderByDirection = e.order === 1 ? 'ASC' : 'DESC';
+    if (
+      e.field === this.pagination.orderBy &&
+      orderByDirection === this.pagination.orderByDirection
+    ) {
+      return;
+    }
 
-  this.first = 0;
+    this.pagination = {
+      ...this.pagination,
+      orderBy: e.field,
+      orderByDirection,
+      pageNum: 1,
+    };
+    this.first = 0;
 
-  this.loadEverything();
-}
+    this.sortAllRecords();
+    this.applyClientPagination();
+  }
 
-  // onSort(e: any) {
-  //   if (this.isSorting) return;
-  //   this.isSorting = true;
-
-  //   const field = e.field;
-  //   if (!field) {
-  //     this.isSorting = false;
-  //     return;
-  //   }
-
-  //   if (this.pagination.orderBy !== field) {
-  //     this.pagination.orderBy = field;
-  //     this.pagination.orderByDirection = 'DESC';
-  //   } else {
-  //     this.pagination.orderByDirection =
-  //       this.pagination.orderByDirection === 'DESC' ? 'ASC' : 'DESC';
-  //   }
-
-  //   this.pagination.pageNum = 1;
-  //   this.first = 0;
-  //   this.loadEverything();
-  // }
-
-  /** Expenses list of GET MatterInvoices/unbilled/{matterId}; holdName comes from the API. */
   private extractRows(res: ApiRes): any[] {
     const result: any = res.result;
     return (result?.expenses || []).map((item: any) => ({

@@ -276,24 +276,27 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
       });
   }
 
-  updateStatus(newStatusId: number, rowData: any) {
-    const originalStatus = rowData.matterTaskStatusId;
-    const originalStatusName = rowData.matterTaskStatusName;
+  updateStatus(newStatusId: number | string, rowData: any) {
+    const statusId = Number(newStatusId);
+    const original = {
+      matterTaskStatusId: rowData.matterTaskStatusId,
+      matterTaskStatusName: rowData.matterTaskStatusName,
+      status: rowData.status,
+      statusName: rowData.statusName,
+    };
 
-    rowData.matterTaskStatusId = newStatusId;
-    const statusItem = this.statusItems.find(
-      (item) => item.value === newStatusId,
-    );
-    rowData.matterTaskStatusName = statusItem
-      ? statusItem.label
-      : originalStatusName;
+    const statusItem: any = this.statusItems.find((item: any) => Number(item.value) === statusId);
+    const statusName = statusItem ? statusItem.label : original.matterTaskStatusName;
+    this.applyStatus(rowData, statusId, statusName);
+
+    const revert = () => Object.assign(rowData, original);
 
     const url = API_Config.matterTask.changeStatus.includes('{id}')
       ? API_Config.matterTask.changeStatus.replace('{id}', String(rowData.id))
       : `${API_Config.matterTask.changeStatus}/${rowData.id}/status`;
 
     const payload = {
-      matterTaskStatusId: Number(newStatusId),
+      matterTaskStatusId: statusId,
       percentComplete: rowData.percentComplete || 0,
     };
 
@@ -304,16 +307,38 @@ export class TmTasksTabComponent implements OnInit, OnDestroy {
         next: (res: any) => {
           const isSuccess = res?.success ?? res?.isSuccess;
           if (!isSuccess) {
-            rowData.matterTaskStatusId = originalStatus;
-            rowData.matterTaskStatusName = originalStatusName;
+            revert();
+            this._toastrNotifiService.displayError(res?.message || 'Failed to update status');
+            return;
           }
-          this.getTask();
+
+          const saved = res?.data ?? res?.result;
+          if (saved) {
+            this.applyStatus(
+              rowData,
+              Number(saved.matterTaskStatusId ?? statusId),
+              saved.matterTaskStatusName ?? statusName,
+            );
+            rowData.percentComplete = saved.percentComplete ?? rowData.percentComplete;
+            rowData.isCompleted = saved.isCompleted ?? rowData.isCompleted;
+            if ('completedDate' in saved) rowData.completedDate = saved.completedDate;
+          }
+
+          this._toastrNotifiService.displaySuccess(res?.message || 'Status updated successfully');
+          if (this.pagination.StatusId) this.getTask();
         },
-        error: () => {
-          rowData.matterTaskStatusId = originalStatus;
-          rowData.matterTaskStatusName = originalStatusName;
+        error: (err: any) => {
+          revert();
+          this._toastrNotifiService.displayError(err?.error?.message || 'Failed to update status');
         },
       });
+  }
+
+  private applyStatus(rowData: any, statusId: number, statusName: string) {
+    rowData.matterTaskStatusId = statusId;
+    rowData.matterTaskStatusName = statusName;
+    rowData.status = statusId;
+    rowData.statusName = statusName;
   }
 
   deleteTask(TaskId: number) {

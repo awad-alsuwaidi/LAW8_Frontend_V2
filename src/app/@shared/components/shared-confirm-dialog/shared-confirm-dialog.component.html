@@ -11,6 +11,7 @@
     @for (btn of _dynamicDialogConfig.data.btns; track btn) {
     <div [class]="_dynamicDialogConfig.data.btns.length==2?'w-full':''">
       <app-shared-button [label]="btn.label" [styleClass]="btn.styleClass" [requiredPermission]="btn.requiredPermission"
+        [isLoading]="btn.isLoading ? btn.isLoading() : false"
         (onClick)="btn.command();" />
     </div>
     }

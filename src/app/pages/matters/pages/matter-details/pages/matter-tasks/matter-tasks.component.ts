@@ -234,48 +234,64 @@ export class MatterTasksComponent implements OnInit, OnDestroy {
         error: (err) => {},
       });
   }
-updateStatus(newStatusId: string, rowData: any) {
-  const originalStatus = rowData.matterTaskStatusId;
-  const originalStatusName = rowData.matterTaskStatusName;
+  updateStatus(newStatusId: number | string, rowData: any) {
+    const statusId = Number(newStatusId);
+    const original = {
+      matterTaskStatusId: rowData.matterTaskStatusId,
+      matterTaskStatusName: rowData.matterTaskStatusName,
+    };
 
-  rowData.matterTaskStatusId = newStatusId;
-  const statusItem = this.statusItems.find(
-    (item) => (item as any).value === newStatusId,
-  );
-  rowData.matterTaskStatusName = statusItem
-    ? statusItem.label
-    : originalStatusName;
+    const statusItem: any = this.statusItems.find((item: any) => Number(item.value) === statusId);
+    const statusName = statusItem ? statusItem.label : original.matterTaskStatusName;
+    this.applyStatus(rowData, statusId, statusName);
 
-  const url = API_Config.matterTask.changeStatus.includes('{id}')
-    ? API_Config.matterTask.changeStatus.replace('{id}', String(rowData.id))
-    : `${API_Config.matterTask.changeStatus}/${rowData.id}/status`;
+    const revert = () => Object.assign(rowData, original);
 
-  const payload = {
-    matterTaskStatusId: Number(newStatusId),
-    percentComplete: rowData.percentComplete || 0,
-  };
+    const url = API_Config.matterTask.changeStatus.includes('{id}')
+      ? API_Config.matterTask.changeStatus.replace('{id}', String(rowData.id))
+      : `${API_Config.matterTask.changeStatus}/${rowData.id}/status`;
 
-  this._apiService
-    .patch(url, payload) 
-    .pipe(this._unsubscribe.takeUntilDestroy())
-    .subscribe({
-      next: (res: any) => {
-        const isSuccess = res?.success ?? res?.isSuccess;
-        if (isSuccess) {
-          this._toastrNotifiService.displaySuccess(
-            'Status updated successfully',
-          );
-        } else {
-          rowData.matterTaskStatusId = originalStatus;
-          rowData.matterTaskStatusName = originalStatusName;
-        }
-      },
-      error: () => {
-        rowData.matterTaskStatusId = originalStatus;
-        rowData.matterTaskStatusName = originalStatusName;
-      },
-    });
-}
+    const payload = {
+      matterTaskStatusId: statusId,
+      percentComplete: rowData.percentComplete || 0,
+    };
+
+    this._apiService
+      .patch(url, payload)
+      .pipe(this._unsubscribe.takeUntilDestroy())
+      .subscribe({
+        next: (res: any) => {
+          const isSuccess = res?.success ?? res?.isSuccess;
+          if (!isSuccess) {
+            revert();
+            this._toastrNotifiService.displayError(res?.message || 'Failed to update status');
+            return;
+          }
+          const saved = res?.data ?? res?.result;
+          if (saved) {
+            this.applyStatus(
+              rowData,
+              Number(saved.matterTaskStatusId ?? statusId),
+              saved.matterTaskStatusName ?? statusName,
+            );
+            rowData.percentComplete = saved.percentComplete ?? rowData.percentComplete;
+            rowData.isCompleted = saved.isCompleted ?? rowData.isCompleted;
+            if ('completedDate' in saved) rowData.completedDate = saved.completedDate;
+          }
+
+          this._toastrNotifiService.displaySuccess(res?.message || 'Status updated successfully');
+        },
+        error: (err: any) => {
+          revert();
+          this._toastrNotifiService.displayError(err?.error?.message || 'Failed to update status');
+        },
+      });
+  }
+
+  private applyStatus(rowData: any, statusId: number, statusName: string) {
+    rowData.matterTaskStatusId = statusId;
+    rowData.matterTaskStatusName = statusName;
+  }
 
   ngOnDestroy(): void {
     this._unsubscribe.destroy();
