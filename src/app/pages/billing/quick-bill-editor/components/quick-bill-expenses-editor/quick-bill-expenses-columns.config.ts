@@ -29,10 +29,6 @@ export const Quick_Bill_Time_Fees_Columns = [
     class: 'amount-col',
   },
   {
-    field: 'currency',
-    header: 'Currency',
-  },
-  {
     field: 'holdName',
     header: 'Hold',
   },

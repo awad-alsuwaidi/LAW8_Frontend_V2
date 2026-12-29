@@ -252,8 +252,8 @@ export class TmTasksEditorComponent extends FormBaseClass implements OnInit {
     const formData = new FormData();
 
     formData.append('matterId', String(this.formlyModel.matterId || ''));
-    formData.append('title', this.formlyModel.title || ''); 
-    formData.append('description', this.formlyModel.description || '');
+    formData.append('title', this.formlyModel.title || '');
+    formData.append('description', this.formlyModel.description || ''); 
     formData.append('priorityId', String(this.formlyModel.priorityId || ''));
     formData.append(
       'matterTaskStatusId',

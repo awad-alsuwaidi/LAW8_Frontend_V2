@@ -72,13 +72,23 @@ override onSubmit(): void {
     return;
   }
 
+  const practiceAreaId = Number(
+    this.formly.get('practsAreaId')?.value ?? 0,
+  );
+  if (!(practiceAreaId > 0)) {
+    const control = this.formly.get('practsAreaId');
+    control?.setErrors({ required: true });
+    control?.markAsTouched();
+    return;
+  }
+
   const isUpdate = !!this.rowData;
 
   const payload = {
     nameEn: this.formlyModel.nameEn,
     nameAr: this.formlyModel.nameAr,
     isActive: this.formlyModel.active ?? true,
-    practiceAreaId: this.formlyModel.practsAreaId ?? this.formlyModel.practiceAreaId,
+    practiceAreaId,
   };
 
   const url = isUpdate
@@ -89,7 +99,6 @@ override onSubmit(): void {
     ? this._apiService.put<ApiRes>(url, payload)   
     : this._apiService.post<ApiRes>(url, payload); 
 
-  console.log(`📤 ${isUpdate ? 'PUT' : 'POST'} ${url}`, payload);
 
   this.isSubmitted = true;
   request$

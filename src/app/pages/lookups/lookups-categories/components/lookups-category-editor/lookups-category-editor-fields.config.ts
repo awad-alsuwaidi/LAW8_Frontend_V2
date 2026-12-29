@@ -39,7 +39,13 @@ export function lookupsCategoryEditorConfig(THIS: LookupsCategoryEditorComponent
 
                     props: {
                         label: THIS._languageService.getTransValue('common.practiceArea'),
+                        required: true,
                         optionsArr: getOptionsArray(THIS.lookupsData.result, 'id', 'name'),
+                    },
+                    validation: {
+                        messages: {
+                            required: () => THIS._languageService.getTransValue('validation.practiceAreaRequired'),
+                        },
                     },
                 },
                 {

@@ -722,6 +722,9 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const id = row.get('id')?.value;
+    let isDeleting = false;
+
     const ref: DynamicDialogRef = this._dialogService.open(
       SharedConfirmDialogComponent,
       {
@@ -742,47 +745,50 @@ export class TimesheetEditorComponent implements OnInit, OnDestroy {
             {
               label: this._languageService.getTransValue('timesheet.delete'),
               styleClass: 'bg-textErrorBase text-white',
-              command: () => ref.close(true),
+              isLoading: () => isDeleting,
+              command: () => {
+                if (isDeleting) return;
+
+                if (!id) {
+                  this.removeRowLocally(row);
+                  this._toastrNotifiService.displaySuccess('Row removed.');
+                  ref.close(true);
+                  return;
+                }
+
+                isDeleting = true;
+                this._apiService
+                  .delete(`${API_Config.timesheet.list}/${id}`)
+                  .pipe(
+                    finalize(() => (isDeleting = false)),
+                    this._unsubscribe.takeUntilDestroy(),
+                  )
+                  .subscribe({
+                    next: (res: any) => {
+                      if (this.isOk(res)) {
+                        this.removeRowLocally(row);
+                        this._toastrNotifiService.displaySuccess(
+                          'Deleted successfully',
+                        );
+                        ref.close(true);
+                      } else {
+                        this._toastrNotifiService.displayError(
+                          res?.message || 'Delete failed.',
+                        );
+                      }
+                    },
+                    error: (err) => {
+                      const msg = err?.error?.message || 'Delete failed.';
+                      this._toastrNotifiService.displayError(msg);
+                    },
+                  });
+              },
             },
           ],
         },
       },
     );
-
-    ref.onClose.subscribe((ok) => {
-      if (!ok) return;
-
-      const id = row.get('id')?.value;
-
-      if (!id) {
-        this.removeRowLocally(row);
-        this._toastrNotifiService.displaySuccess('Row removed.');
-      } else {
-        this._apiService
-          .delete(`${API_Config.timesheet.list}/${id}`)
-          .pipe(this._unsubscribe.takeUntilDestroy())
-          .subscribe({
-            next: (res: any) => {
-              if (this.isOk(res)) {
-                this.removeRowLocally(row);
-                this._toastrNotifiService.displaySuccess(
-                  'Deleted successfully',
-                );
-              } else {
-                this._toastrNotifiService.displayError(
-                  res?.message || 'Delete failed.',
-                );
-              }
-            },
-            error: (err) => {
-              const msg = err?.error?.message || 'Delete failed.';
-              this._toastrNotifiService.displayError(msg);
-            },
-          });
-      }
-    });
   }
-
 
   private removeRowLocally(row: AbstractControl): void {
     const index = this.getFormArray.controls.indexOf(row);

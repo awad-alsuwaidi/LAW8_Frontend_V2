@@ -198,6 +198,7 @@
   "validation": {
     "required": "This field is required!",
     "url": "URL must be valid!",
+        "practiceAreaRequired": "Practice Area can't be left empty",
     "email": "Please enter a valid email",
     "phone": "Please enter a valid phone number",
     "password": "Password must contain at least one lowercase letter, one uppercase letter, one number, one special character, and be between 8 to 16 characters long",

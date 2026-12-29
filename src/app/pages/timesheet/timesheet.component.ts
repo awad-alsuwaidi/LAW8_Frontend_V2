@@ -182,8 +182,10 @@ export class TimesheetComponent implements OnInit, OnDestroy {
 
   onFilter(e: any): void {
     const f: any = {};
-    if (e?.matterId?.value) f.matterId = e.matterId.value;
-    if (e?.taskId?.value) f.taskCodeId = e.taskId.value;
+    const matterId = e?.matterId?.value ?? e?.matterId;
+    const taskId = e?.taskId?.value ?? e?.taskId;
+    if (matterId) f.matterId = matterId;
+    if (taskId) f.taskCodeId = taskId;
     if (e?.rateId?.value) f.rateId = e.rateId.value;
     if (e?.statusCode) f.statusCode = e.statusCode;
 
@@ -245,7 +247,7 @@ export class TimesheetComponent implements OnInit, OnDestroy {
       SharedConfirmDialogComponent,
       {
         modal: true,
-        styleClass: 'w-[400px]',
+        styleClass: 'w-[450px]',
         data: {
           type: ConfirmDialogType.Danger,
           title: this._languageService.getTransValue('messages.deleteTitle', {
@@ -261,11 +263,9 @@ export class TimesheetComponent implements OnInit, OnDestroy {
               command: () => this.deleteDialogRef.close(),
             },
             {
-              label: this.isDeleting
-                ? 'Deleting...'
-                : this._languageService.getTransValue('lookups.delete'),
+              label: this._languageService.getTransValue('lookups.delete'),
               styleClass: 'bg-textErrorBase text-white',
-              disabled: this.isDeleting,
+              isLoading: () => this.isDeleting,
               command: () => this.deleteRow(rowData?.id),
             },
           ],
