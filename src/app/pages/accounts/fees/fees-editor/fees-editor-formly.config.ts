@@ -1,6 +1,7 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { FeesEditorComponent } from './fees-editor.component';
 import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
+import { toYmd } from 'src/app/@core/utilities/functions/to-ymd';
 
 export function feesEditorFormlyFields(
   THIS: FeesEditorComponent,
@@ -83,7 +84,7 @@ export function feesEditorFormlyFields(
               key: 'tmDate',
               type: 'date',
               className: 'col-span-2',
-              defaultValue: new Date().toISOString().split('T')[0],
+              defaultValue: toYmd(new Date()),
               props: {
                 label: THIS._languageService.getTransValue('timesheet.date'),
                 required: true,

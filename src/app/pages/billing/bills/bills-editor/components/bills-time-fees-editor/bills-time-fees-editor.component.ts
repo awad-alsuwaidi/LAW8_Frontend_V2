@@ -123,7 +123,6 @@ export class BillsTimeFeesEditorComponent {
     }
   }
 
-  /** GET MatterInvoices/unbilled/{matterId}: timesheet + fees go in this grid. */
   async loadEverything() {
     this.formly.updateValueAndValidity();
 

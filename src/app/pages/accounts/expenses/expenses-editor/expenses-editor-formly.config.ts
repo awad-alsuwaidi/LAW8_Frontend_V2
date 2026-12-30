@@ -1,6 +1,35 @@
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { ExpensesEditorComponent } from './expenses-editor.component';
-import { getOptionsArray } from 'src/app/@core/utilities/functions/get-options-arr';
+
+function currentUser(THIS: ExpensesEditorComponent): { id: string; name: string } | null {
+  const token: any = THIS._authService.getDecodedToken() ?? {};
+  const profile: any = THIS._authService.getUserProfile() ?? {};
+  const id = token.Id ?? token.id ?? token.sub ?? profile.id;
+  if (!id) return null;
+  const name = profile.nameEn || token.NameEn || token.UserName || profile.userName || "";
+  return { id: String(id), name };
+}
+
+const sameId = (a: any, b: any) =>
+  a != null && b != null && String(a).toLowerCase() === String(b).toLowerCase();
+
+function lawyerOptions(THIS: ExpensesEditorComponent): { value: any; label: string }[] {
+  const options = (THIS.lookupsData?.lawyers ?? []).map((item: any) => ({
+    value: item.userId,
+    label: item.nameEn,
+  }));
+  const me = currentUser(THIS);
+  if (me && !options.some((o: any) => sameId(o.value, me.id))) {
+    options.unshift({ value: me.id, label: me.name || me.id });
+  }
+  return options;
+}
+
+function currentLawyerId(THIS: ExpensesEditorComponent): any {
+  const me = currentUser(THIS);
+  if (!me) return null;
+  return lawyerOptions(THIS).find((o) => sameId(o.value, me.id))?.value ?? me.id;
+}
 
 export function expensesEditorFormlyFields(
   THIS: ExpensesEditorComponent,
@@ -153,13 +182,10 @@ export function expensesEditorFormlyFields(
         {
           key: 'lawyerId',
           type: 'select',
-          defaultValue: THIS._authService.getDecodedToken()['Id'],
+          defaultValue: currentLawyerId(THIS),
           props: {
             label: THIS._languageService.getTransValue('billing.lawyer'),
-            optionsArr: (THIS.lookupsData?.lawyers ?? []).map((item: any) => ({
-              value: item.userId,
-              label: item.nameEn,
-            })),
+            optionsArr: lawyerOptions(THIS),
             onChange: (e: any) => {
               const lawyerNameControl = THIS.formly?.get('lawyerName');
               if (lawyerNameControl) {

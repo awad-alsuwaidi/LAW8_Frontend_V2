@@ -87,10 +87,14 @@ export function recievePaymentReferenceEditorFields(
             class:
               'text-primary border border-primary !px-8 !py-3 !w-[auto] h-10 !leading-3 !text-sm',
 
-            isLoading: THIS.isLoadingInvoices,
-            disabled: THIS.isLoadingInvoices,
-
-            onClick: () => THIS.getInvoiceList(),
+            onClick: () => {
+              if (THIS.isLoadingInvoices) return; 
+              THIS.getInvoiceList();
+            },
+          },
+          expressions: {
+            'props.isLoading': () => THIS.isLoadingInvoices,
+            'props.disabled': () => THIS.isLoadingInvoices,
           },
         },
         {

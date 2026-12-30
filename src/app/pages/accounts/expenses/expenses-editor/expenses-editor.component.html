@@ -8,6 +8,15 @@
     }}
   </h1>
 
+  @if (isLoading) {
+  <div class="grid gap-4 md:grid-cols-2 bg-surfaceLevel2 rounded-2xl my-4 p-6">
+    <app-shared-skeleton-grid [size]="3" [styleClass]="'p-6 bg-grey100 rounded-2xl grid md:grid-cols-2 gap-4 custom'" />
+    <app-shared-skeleton-grid [size]="3" [styleClass]="'p-6 bg-grey100 rounded-2xl grid md:grid-cols-2 gap-4 custom'" />
+  </div>
+  <div class="bg-white rounded-2xl my-4 p-6">
+    <app-shared-skeleton-grid [size]="5" [styleClass]="'grid md:grid-cols-3 gap-4 custom-1'" />
+  </div>
+  } @else {
   <form [formGroup]="formly" (ngSubmit)="onSubmit()">
     <formly-form [form]="formly" [fields]="formlyFields" [model]="formlyModel">
     </formly-form>
@@ -32,4 +41,5 @@
       />
     </div>
   </form>
+  }
 </section>

@@ -228,7 +228,6 @@ export class PreBillExpensesEditorComponent {
     this.syncTotalsFromGlobalSelection();
   }
 
-  /** GET MatterInvoices/unbilled/{matterId}: the expenses list goes in this grid. */
   async loadEverything() {
     this.formly.updateValueAndValidity();
 

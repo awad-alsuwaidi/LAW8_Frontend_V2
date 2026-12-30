@@ -1,13 +1,15 @@
+const T = 'common.receivePaymentTable';
+
 export const recievePaymentInvoicesColumns = [
-  { key: 'date', label: 'Date', sortable: true },
-  { key: 'invoiceNumber', label: 'Invoice Number', sortable: true },
-  { key: 'matter', label: 'Matter', sortable: true },
-  { key: 'totalFees', label: 'Total Fees', sortable: true },
-  { key: 'taxes', label: 'Taxes', sortable: true },
-  { key: 'disb', label: 'Disbursements', sortable: true },
-  { key: 'taxe', label: 'Tax', sortable: true },
-  { key: 'grandTotal', label: 'Grand Total', sortable: true }, 
-  { key: 'paid', label: 'Paid', sortable: true },
-  { key: 'remain', label: 'Remaining', sortable: true }, 
-  { key: 'payment', label: 'Payment', sortable: true },
+  { key: 'date', header: `${T}.date` },
+  { key: 'invoiceNumber', header: `${T}.invoice` },
+  { key: 'matter', header: `${T}.matter` },
+  { key: 'totalFees', header: `${T}.fees` },
+  { key: 'taxes', header: `${T}.feesTax` },
+  { key: 'disb', header: `${T}.disb` },
+  { key: 'taxe', header: `${T}.disbTax` },
+  { key: 'grandTotal', header: `${T}.total` },
+  { key: 'paid', header: `${T}.paid` },
+  { key: 'remain', header: `${T}.remaining` },
+  { key: 'payment', header: `${T}.payment` },
 ];

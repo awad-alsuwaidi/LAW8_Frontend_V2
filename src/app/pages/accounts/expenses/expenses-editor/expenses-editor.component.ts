@@ -49,10 +49,7 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
         'types[1]': 'billingHolds',
       }),
     })
-      .pipe(
-        finalize(() => (this.isLoading = false)),
-        this._unsubscribe.takeUntilDestroy(),
-      )
+      .pipe(this._unsubscribe.takeUntilDestroy())
       .subscribe({
         next: (res: any) => {
           this.lookupsData = {
@@ -83,6 +80,7 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
         },
 
         error: (err) => {
+          this.isLoading = false;
           console.error('Expenses Lookups Error:', err);
           this._toastrNotifiService.displayError(
             'Failed to load expenses dropdowns',
@@ -98,11 +96,20 @@ export class ExpensesEditorComponent extends FormBaseClass implements OnInit {
   setFormData(): void {
     const expenseId = this.expensesIdentifier();
 
-    if (!expenseId) return;
+    if (!expenseId) {
+      this.isLoading = false;
+      return;
+    }
 
     this._apiService
       .get(`${API_Config.billingExpenses.getById}/${expenseId}`)
-      .pipe(this._unsubscribe.takeUntilDestroy())
+      .pipe(
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        }),
+        this._unsubscribe.takeUntilDestroy(),
+      )
       .subscribe({
         next: (res: any) => {
           const expense = res?.data ?? res?.result;

@@ -14,6 +14,7 @@ import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { feesEditorFormlyFields } from './fees-editor-formly.config';
+import { toYmd } from 'src/app/@core/utilities/functions/to-ymd';
 import { AuthService } from 'src/app/@core/services';
 import { SharedSkeletonGridComponent } from 'src/app/@shared/components/shared-skeleton-grid/shared-skeleton-grid.component';
 
@@ -144,15 +145,22 @@ private mapApiToForm(raw: any) {
     matterId: raw.matterId,
     mtrNo: raw.matterCode,
     law_LawerId: raw.userId,
-    tmDate: raw.date
-      ? new Date(raw.date).toISOString().split('T')[0]
-      : null,
+    tmDate: raw.date ? toYmd(raw.date) || null : null,
     explanationExplanation: raw.description ?? '',
     amount: raw.amount ?? 0,
     currency: raw.currency ?? 'AED',
     holdId: Number(raw.hold ?? 1),
   };
 }
+
+  private toApiDate(value: any): string | null {
+    if (!value) return null;
+    const ymd =
+      typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)
+        ? value.slice(0, 10)
+        : toYmd(value);
+    return ymd ? `${ymd}T00:00:00.000Z` : null;
+  }
 
   override onSubmit(): void {
     if (this.formly.invalid) {
@@ -165,7 +173,7 @@ private mapApiToForm(raw: any) {
     const payload = {
       matterId: Number(m.matterId),
       userId: m.law_LawerId,
-      date: m.tmDate ? new Date(m.tmDate).toISOString() : null,
+      date: this.toApiDate(m.tmDate),
       description: m.explanationExplanation ?? '',
       amount: Number(m.amount ?? 0),
       currency: m.currency ?? 'AED',
