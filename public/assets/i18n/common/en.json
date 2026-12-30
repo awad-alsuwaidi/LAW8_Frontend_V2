@@ -1,5 +1,18 @@
 {
   "common": {
+    "receivePaymentTable": {
+      "date": "Date",
+      "invoice": "Invoice",
+      "matter": "Matter",
+      "fees": "Fees",
+      "feesTax": "Fees Tax",
+      "disb": "Disb",
+      "disbTax": "Disb Tax",
+      "total": "Total",
+      "paid": "Paid",
+      "remaining": "Remaining",
+      "payment": "Payment"
+    },
     "name": "Name",
     "category": "Category",
     "clientNo": "Client No.",
@@ -44,7 +57,7 @@
     "taskCodebillinggroup": "Billing Task Group",
     "taskCodebilling": "Billing Task Code",
     "pleaseFillRequiredData": "Please Fill All Required Data",
-        "Matter": "Matter",
+    "Matter": "Matter",
     "Client": "Client",
     "Contact": "Contact",
     "Party": "Party",
@@ -102,15 +115,15 @@
     "partiesDescription": "Parties Description",
     "adjournmentReasons": "Adjournment Reasons",
     "sapIntegration": "SAP Integration",
-"taxes": "Taxes",
-  "bankAccount": "Bank Account",
-  "receipt": "Receipt",
-  "amount": "Amount",
-  "date": "Date",
-  "paymentMethod": "Payment Method",
-  "originalBank": "Original Bank",
-"systemCurrency": "System Currency",
-"companyLogo": "Company Logo",
+    "taxes": "Taxes",
+    "bankAccount": "Bank Account",
+    "receipt": "Receipt",
+    "amount": "Amount",
+    "date": "Date",
+    "paymentMethod": "Payment Method",
+    "originalBank": "Original Bank",
+    "systemCurrency": "System Currency",
+    "companyLogo": "Company Logo",
     "timesheet": "Timesheet",
     "initial": "Initial",
     "load": "Load",
@@ -151,13 +164,10 @@
     "entityname": "Entity Name",
     "entityGroup": "Entity Group",
     "entityGroups": "Entities Groups",
-
     "activeEntity": "Active Entity",
     "activeEntities": "Active Entities",
-
     "inactiveEntity": "Inactive Entity",
     "inactiveEntities": "Inactive Entities",
-
     "newEntity": "New Entity",
     "editEntity": "Edit Entity",
     "viewEntity": "View Entity",
@@ -197,8 +207,8 @@
   },
   "validation": {
     "required": "This field is required!",
+    "practiceAreaRequired": "Practice Area can't be left empty",
     "url": "URL must be valid!",
-        "practiceAreaRequired": "Practice Area can't be left empty",
     "email": "Please enter a valid email",
     "phone": "Please enter a valid phone number",
     "password": "Password must contain at least one lowercase letter, one uppercase letter, one number, one special character, and be between 8 to 16 characters long",
@@ -210,7 +220,7 @@
     "dateRange": "Start date cannot be greater than end date"
   },
   "status": {},
-    "newTranslations": {
+  "newTranslations": {
     "attendees": "Attendees",
     "selectAttendees": "Select Attendees",
     "attendance": "Attendance",
@@ -224,6 +234,7 @@
     "updateGroup": "Update Group",
     "addNewGroup": "Add New Group",
     "adminCannotBeEdited": "'Admin' always has every permission; it cannot be edited.",
+    "noPermissionReceivePayment": "You don't have permission to receive payments. Contact your administrator.",
     "saved": "Saved successfully",
     "saveFailed": "Save failed",
     "noSectionsMatch": "No sections match",

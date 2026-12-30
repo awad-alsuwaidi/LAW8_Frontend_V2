@@ -335,7 +335,8 @@ export function matterActivityEditorFields(
               const isEdit = !!THIS._dynamicDialogConfig?.data?.rowData;
               if (!isEdit) return false;
               const activityStatus =
-                THIS._dynamicDialogConfig?.data?.rowData?.law_ActivityStatusId;
+                THIS._dynamicDialogConfig?.data?.rowData?.activityStatusId ??
+              THIS._dynamicDialogConfig?.data?.rowData?.law_ActivityStatusId;
               return activityStatus === MatterActivityType.Completed;
             },
           },
@@ -504,6 +505,7 @@ export function matterActivityEditorFields(
         hide: () => {
           return (
             !THIS.formly.get('law_AdjournmentReasonsId')?.value ||
+            !!THIS._dynamicDialogConfig?.data?.rowData?.adjournmentReasonId ||
             !!THIS._dynamicDialogConfig?.data?.rowData?.law_AdjournmentReasonsId
           );
         },

@@ -1,6 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { PermissionService } from 'src/app/@core/services/permission.service';
 import { FormBaseClass } from 'src/app/@core/classes/form-base.class';
 import { SharedButtonComponent } from 'src/app/@shared/components/shared-button/shared-button.component';
+import { SharedSkeletonGridComponent } from 'src/app/@shared/components/shared-skeleton-grid/shared-skeleton-grid.component';
+import { SkeletonModule } from 'primeng/skeleton';
 import { FormlyConfigModule } from 'src/app/@shared/modules/formly-config/formly-config.module';
 import { SharedModule } from 'src/app/@shared/shared.module';
 import { API_Config } from 'src/app/@core/api/api-config/api.config';
@@ -28,7 +31,13 @@ import {
 @Component({
   selector: 'app-recieve-payment-editor',
   standalone: true,
-  imports: [SharedModule, FormlyConfigModule, SharedButtonComponent],
+  imports: [
+    SharedModule,
+    FormlyConfigModule,
+    SharedButtonComponent,
+    SharedSkeletonGridComponent,
+    SkeletonModule,
+  ],
   templateUrl: './recieve-payment-editor.component.html',
   styleUrl: './recieve-payment-editor.component.scss',
 })
@@ -40,6 +49,15 @@ export class RecievePaymentEditorComponent
   sumPaymentsExceedAmount: boolean = false;
   isInhouse = environment.brand === 'inhouse';
   isLoadingInvoices = false;
+  _permissionService = inject(PermissionService);
+  isForbidden = false;
+
+  get canSubmit(): boolean {
+    return (
+      !this.isForbidden &&
+      this._permissionService.hasPermission('Add_ReceivePayment')
+    );
+  }
   mattersOptions: any[] = [];
   clientsOptions: any[] = [];
   invoiceNumbersOptions: any[] = [];
@@ -236,6 +254,11 @@ export class RecievePaymentEditorComponent
       });
   }
 
+  private setLoadingInvoices(value: boolean): void {
+    this.isLoadingInvoices = value;
+    this.formlyModel = { ...this.formlyModel };
+  }
+
   getInvoiceList() {
     const extractId = (v: any): number | string | undefined => {
       if (v === null || v === undefined) return undefined;
@@ -267,12 +290,12 @@ export class RecievePaymentEditorComponent
       return;
     }
 
-    this.isLoadingInvoices = true;
+    this.setLoadingInvoices(true);
 
     this._apiService
       .get(API_Config.recievePayment.getOpenInvoices, params)
       .pipe(
-        finalize(() => (this.isLoadingInvoices = false)),
+        finalize(() => this.setLoadingInvoices(false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
@@ -394,7 +417,23 @@ export class RecievePaymentEditorComponent
     });
   }
 
+  private getErrorMessage(body: any): string {
+    if (typeof body === 'string' && body.trim()) return body;
+    if (body?.message) return body.message;
+    if (Array.isArray(body?.error) && body.error.length) return body.error.join('\n');
+    if (typeof body?.error === 'string') return body.error;
+    if (body?.errors) return Object.values(body.errors).flat().join('\n');
+    if (body?.title) return body.title;
+    return 'Failed to record payment';
+  }
+
   override onSubmit(): void {
+    if (this.isSubmitted) return;
+    if (!this.canSubmit) {
+      this._toastrNotifiService.displayError(this.noPermissionMessage());
+      return;
+    }
+
     this.calcUnallocated();
 
     if (this.formly.invalid || this.sumPaymentsExceedAmount) {
@@ -408,26 +447,30 @@ export class RecievePaymentEditorComponent
       return;
     }
 
-    this.isLoading = true;
+    this.isSubmitted = true;
     const m = this.formlyModel;
 
+    const lines = (m.invoicesDetails ?? [])
+      .map((obj: any) => ({
+        invoiceId: Number(obj.id ?? obj.invoiceId),
+        amount: Number(obj.payment ?? 0),
+      }))
+      .filter((l: any) => l.invoiceId && l.amount > 0);
+
     const payload = {
-      direction: 0,
+      direction: 1, 
       amount: Number(m.amount ?? 0),
       currency: m.currency ?? 'AED',
       paymentDate: m.date,
       paymentMethodId: m.paymentMethodId,
       bankAccountId: m.accId?.id ?? m.accId,
       clientId: m.clientId?.id ?? m.clientId,
-      matterId: m.matterId,
+      matterId: m.matterId?.id ?? m.matterId,
       referenceNumber: m.clientCheckNo ?? m.receipt,
       payerName: m.fromName,
       payerBank: m.originalBank,
-      lines: (m.invoicesDetails ?? []).map((obj: any) => ({
-        invoiceId: Number(obj.id ?? obj.invoiceId),
-        amount: Number(obj.payment ?? 0),
-      })),
-      allocateOldestFirst: true,
+      lines,
+      allocateOldestFirst: false,
       transferToTrust: Number(m.transferToTrust ?? 0),
       refundToClient: Number(m.sendRefundToClient ?? 0),
     };
@@ -435,15 +478,33 @@ export class RecievePaymentEditorComponent
     this._apiService
       .post(API_Config.recievePayment.receive, payload)
       .pipe(
-        finalize(() => (this.isLoading = false)),
+        finalize(() => (this.isSubmitted = false)),
         this._unsubscribe.takeUntilDestroy(),
       )
       .subscribe({
         next: (res: ApiRes) => {
           if (res.isSuccess) {
             this._toastrNotifiService.displaySuccess(res.message);
+          } else {
+            this._toastrNotifiService.displayError(this.getErrorMessage(res));
           }
         },
+        error: (err: any) => {
+          if (err?.status === 403) {
+            this.isForbidden = true;
+            this._toastrNotifiService.displayError(this.noPermissionMessage());
+            return;
+          }
+          this._toastrNotifiService.displayError(
+            this.getErrorMessage(err?.error ?? err),
+          );
+        },
       });
+  }
+
+  private noPermissionMessage(): string {
+    return this._languageService.getTransValue(
+      'common.noPermissionReceivePayment',
+    );
   }
 }
